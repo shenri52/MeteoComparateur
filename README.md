@@ -48,3 +48,4 @@ Le dépôt commence par le cadrage fonctionnel et technique. Le squelette Androi
 - [Architecture envisagée](docs/ARCHITECTURE.md)
 - [Fournisseurs et conditions d'accès](docs/FOURNISSEURS.md)
 - [Guide pas-à-pas pour créer les accès API gratuits](docs/GUIDE_CONFIGURATION_API.md)
+- [Compilation automatique de l'APK et publication des Releases](docs/BUILD_ET_RELEASE.md)
