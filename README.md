@@ -47,3 +47,4 @@ Le dépôt commence par le cadrage fonctionnel et technique. Le squelette Androi
 - [Cahier des charges](docs/CAHIER_DES_CHARGES.md)
 - [Architecture envisagée](docs/ARCHITECTURE.md)
 - [Fournisseurs et conditions d'accès](docs/FOURNISSEURS.md)
+- [Guide pas-à-pas pour créer les accès API gratuits](docs/GUIDE_CONFIGURATION_API.md)
