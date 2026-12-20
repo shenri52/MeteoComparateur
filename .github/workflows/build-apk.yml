@@ -53,6 +53,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Reuse the same Android debug keystore between CI runs so test updates remain installable.
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: meteocomparateur-debug-signing-key-v1
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -69,12 +76,14 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MeteoComparateur.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MeteoComparateur-debug-${{ github.sha }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: MeteoComparateur-APK
+          path: app/build/outputs/apk/debug/MeteoComparateur.apk
           if-no-files-found: error
           retention-days: 14
