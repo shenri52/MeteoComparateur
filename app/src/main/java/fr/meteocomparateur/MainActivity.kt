@@ -52,7 +52,7 @@ class MainActivity : Activity() {
         cityInput = EditText(this).apply {
             hint = "Ex. : Metz"
             textSize = 16f
-            singleLine = true
+            setSingleLine(true)
             setText(prefs.getString("city", ""))
             setPadding(dp(16), 0, dp(16), 0)
             background = rounded(Color.WHITE, 14)
