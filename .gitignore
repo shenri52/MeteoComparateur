@@ -1,0 +1,25 @@
+# Android / Gradle
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Local API credentials: never commit these files
+secrets.properties
+secrets.properties.local
+.env
+.env.*
+
+# Signing keys and certificates
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+# Generated outputs
+*.apk
+*.aab
