@@ -187,16 +187,8 @@ class MainActivity : Activity() {
         panel.addView(label("Infoclimat : API GFS intégrée • aucune saisie nécessaire", 13f, ink))
         panel.addView(label("Open-Meteo : sans clé • MET Norway : sans jeton", 13f, ink))
         AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
-            .setPositiveButton("Enregistrer") { _, _ ->
-                val entered = tokenInput.text.toString().trim()
-                if (entered.isNotEmpty()) SecureSecretStore.save(this, "infoclimat_auth", entered)
-                if (entered.isNotEmpty()) weatherStatus.text = "Accès Infoclimat enregistré sur cet appareil."
-            }
-            .setNegativeButton("Fermer", null)
-            .setNeutralButton("Effacer le jeton") { _, _ ->
-                SecureSecretStore.save(this, "infoclimat_auth", "")
-                weatherStatus.text = "Accès Infoclimat effacé."
-            }.show()
+            .setPositiveButton("Fermer", null)
+            .show()
     }
 
     private fun searchCities() {
