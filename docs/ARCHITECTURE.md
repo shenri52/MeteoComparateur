@@ -52,18 +52,18 @@ Les champs absents restent absents : aucune valeur ne doit être inventée.
 ## Fournisseurs déjà connectés
 
 - **Open-Meteo** : conditions actuelles et prévisions horaires pour la ville sélectionnée.
-- **MET Norway Locationforecast** : température, humidité, vent et précipitations de la prochaine heure lorsqu'elles sont fournies.
+- **MET Norway Locationforecast** : prévisions horaires pour les échéances fournies par le flux, avec température, humidité, vent et précipitations de la prochaine heure lorsqu'elles sont disponibles.
 - Les vitesses de vent MET Norway, livrées en m/s, sont converties en km/h pour l'affichage.
 - MET Norway exige un User-Agent identifiable. L'application utilise l'URL publique du dépôt comme identifiant.
 - Le cache local MET Norway dure trois heures, conformément à la fréquence maximale de requête recommandée hors zone nordique.
-- La comparaison actuellement affichée porte sur les dernières conditions disponibles ; les heures de référence peuvent différer. L'alignement exact des échéances horaires reste à réaliser.
+- L'interface affiche séparément les échéances horaires de chaque fournisseur dans des listes horizontales. Les échéances MET Norway peuvent être espacées différemment (notamment au-delà des premières heures) ; l'alignement strict entre fournisseurs reste à réaliser.
 
 ## Actualisation et cache
 
 - Chargement à l'ouverture de l'application.
 - Actualisation manuelle par bouton.
 - Pas de WorkManager, alarme ou service en arrière-plan pour la météo en V1.
-- Cache local avec durée de validité configurable par source selon ses conditions.
+- Cache local avec durée de validité configurable par source selon ses conditions.\n- Actualisation à l'ouverture et à la reprise de l'application, ainsi que par action manuelle.
 - Éviter les appels si les données en cache sont encore valides.
 - Afficher l'heure de dernière récupération et l'état de chaque source.
 
