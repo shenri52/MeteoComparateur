@@ -25,6 +25,7 @@ import android.view.inputmethod.InputMethodManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.Geocoder
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
@@ -49,6 +50,7 @@ class MainActivity : Activity() {
     private lateinit var weatherStatus: TextView
     private lateinit var providersContainer: LinearLayout
     private lateinit var comparisonContainer: LinearLayout
+    private val providerHourScrolls = mutableListOf<HorizontalScrollView>()
     private lateinit var refreshButton: Button
     private var refreshInProgress = false
     private var firstResume = true
@@ -381,6 +383,7 @@ class MainActivity : Activity() {
 
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
+                providerHourScrolls.clear()
                 val arome = align(aromeForecasts)
                 val icon = align(iconForecasts)
                 val info = align(infoclimatForecasts)
@@ -391,9 +394,9 @@ class MainActivity : Activity() {
                 addProviderSection("Infoclimat", "Modèle GFS • précipitations : cumul sur 3 h", info, infoclimatStatus)
                 addProviderSection("MET Norway", "", met, metNorwayStatus)
                 weatherStatus.text = if (allInstants.isEmpty()) {
-                    "Aucune échéance horaire reçue • ${selectedCity.text}"
+                    "Aucune échéance horaire reçue"
                 } else {
-                    "Prévisions sur 24 h • ${selectedCity.text}"
+                    "Prévisions sur 24 h"
                 }
                 refreshInProgress = false
                 refreshButton.isEnabled = true
@@ -413,7 +416,13 @@ class MainActivity : Activity() {
             val horizontal = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
                 clipToPadding = false
+                setOnScrollChangeListener { view: View, scrollX: Int, _: Int, _: Int, _: Int ->
+                    providerHourScrolls.forEach { other ->
+                        if (other !== view && other.scrollX != scrollX) other.scrollTo(scrollX, 0)
+                    }
+                }
             }
+            providerHourScrolls.add(horizontal)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             forecasts.forEach { forecast ->
                 row.addView(hourCard(forecast), LinearLayout.LayoutParams(dp(132), -2).apply { rightMargin = dp(8) })
@@ -457,26 +466,64 @@ class MainActivity : Activity() {
     private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         comparisonContainer.removeAllViews()
         if (sources.all { it.second.none { f -> f.temperature != null || f.precipitationMm != null } }) return
-        comparisonContainer.addView(sectionTitle("Résumé comparatif • 24 h"))
-        val summary = card()
-        sources.forEach { (name, values) ->
-            val t = values.mapNotNull { it.temperature }; val p = values.mapNotNull { it.precipitationMm }
-            val w = values.mapNotNull { it.windKmh }; val g = values.mapNotNull { it.gustKmh }
-            val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.0f / %.0f °C", t.minOrNull(), t.maxOrNull())
-            val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
-            val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f", it) } ?: "—"
-            val gust = g.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f", it) } ?: "—"
-            summary.addView(title(name, 13f))
-            summary.addView(label("Temp. min/max : $temp   •   Pluie : $rain", 12f, ink))
-            summary.addView(label("Vent max / rafales max : $wind / $gust km/h", 12f, muted))
+        comparisonContainer.addView(sectionTitle("Comparaison sur 24 h"))
+        val table = card()
+        fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                if (header) setBackgroundColor(Color.rgb(235, 241, 249))
+                else if (shaded) setBackgroundColor(Color.rgb(248, 250, 253))
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+            }
+            val weights = listOf(1.45f, 1.25f, 0.85f, 0.95f)
+            values.forEachIndexed { index, value ->
+                val cell = label(value, if (header) 10f else 11f, if (header) muted else ink, header || index == 0)
+                cell.gravity = if (index == 0) Gravity.CENTER_VERTICAL else Gravity.CENTER
+                cell.maxLines = 2
+                row.addView(cell, LinearLayout.LayoutParams(0, -2, weights[index]))
+            }
+            table.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
-        comparisonContainer.addView(summary, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
+        tableRow(listOf("Modèle", "Temp. min/max", "Pluie", "Vent max"), header = true)
+        sources.forEachIndexed { index, (name, values) ->
+            val t = values.mapNotNull { it.temperature }
+            val p = values.mapNotNull { it.precipitationMm }
+            val w = values.mapNotNull { it.windKmh }
+            val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
+            val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
+            val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
+            val shortName = when (name) {
+                "Météo-France" -> "Météo-France"
+                "DWD / ICON EU" -> "Allemagne (DWD)"
+                else -> name
+            }
+            tableRow(listOf(shortName, temp, rain, wind), shaded = index % 2 == 1)
+        }
+        comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         comparisonContainer.addView(sectionTitle("Évolution des températures"))
-        val chart = card(); chart.addView(TemperatureChartView(sources))
+        val chart = card()
+        chart.addView(TemperatureChartView(sources))
         val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
-        sources.forEachIndexed { i, item -> chart.addView(label("●  " + item.first, 11f, colors[i])) }
+        val legend = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (rowIndex in 0..1) {
+            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (column in 0..1) {
+                val index = rowIndex * 2 + column
+                val item = sources.getOrNull(index) ?: continue
+                val name = when (item.first) { "DWD / ICON EU" -> "Allemagne (DWD)"; else -> item.first }
+                val entry = label("●  $name", 10f, colors[index])
+                entry.maxLines = 1
+                legendRow.addView(entry, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            legend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        }
+        chart.addView(legend)
         comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
         comparisonContainer.addView(sectionTitle("Pluie annoncée • par tranche de 3 h"))
+        comparisonContainer.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.", 11f, muted).apply {
+            setPadding(dp(2), 0, dp(2), dp(8))
+        })
         val rainCard = card()
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
         for (block in 0 until 8) {
@@ -557,12 +604,32 @@ class MainActivity : Activity() {
         }catch(_:SecurityException){weatherStatus.text="Autorisation de localisation refusée."}
     }
 
-    private fun saveCurrentLocation(location:Location){
-        getSharedPreferences("meteo_preferences",MODE_PRIVATE).edit().putString("city","Ma position")
-            .putString("latitude",location.latitude.toString()).putString("longitude",location.longitude.toString())
-            .putString("timezone",java.time.ZoneId.systemDefault().id).putString("country","Position actuelle").apply()
-        selectedCity.text="Ma position";cityInput.setText("");searchVisible=false;searchPanel.visibility=View.GONE
-        refreshWeather(forceRefresh=true)
+    private fun saveCurrentLocation(location:Location) {
+        weatherStatus.text = "Recherche du nom de la commune…"
+        worker.execute {
+            val locality = try {
+                @Suppress("DEPRECATION")
+                val addresses = Geocoder(this, Locale.FRANCE).getFromLocation(location.latitude, location.longitude, 1)
+                val address = addresses?.firstOrNull()
+                address?.locality ?: address?.subLocality ?: address?.subAdminArea ?: address?.adminArea
+            } catch (_: Exception) { null }
+            val cityName = locality?.takeIf { it.isNotBlank() } ?: "Position actuelle"
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+                    .putString("city", cityName)
+                    .putString("latitude", location.latitude.toString())
+                    .putString("longitude", location.longitude.toString())
+                    .putString("timezone", java.time.ZoneId.systemDefault().id)
+                    .putString("country", "France")
+                    .apply()
+                selectedCity.text = cityName
+                cityInput.setText("")
+                searchVisible = false
+                searchPanel.visibility = View.GONE
+                refreshWeather(forceRefresh = true)
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
