@@ -288,7 +288,8 @@ class MainActivity : Activity() {
         heading("À propos", true)
         heading("MétéoComparateur", true)
         paragraph("MétéoComparateur compare les prévisions de quatre modèles ou sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.")
-        paragraph("Développeur : shenri52")
+        paragraph("Idée : Samuel HENRI")
+        paragraph("Développement : IA")
         link("Dépôt GitHub : github.com/shenri52/MeteoComparateur")
         panel.addView(View(this).apply {
             setBackgroundColor(Color.rgb(215, 223, 234))
@@ -508,15 +509,10 @@ class MainActivity : Activity() {
     private fun renderProviderGrid(items: List<ProviderSection>) {
         providersContainer.removeAllViews()
         providersContainer.addView(sectionTitle("Détail horaire"))
-        for (pairStart in items.indices step 2) {
-            val gridRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
-            items.subList(pairStart, minOf(pairStart + 2, items.size)).forEach { item ->
-                gridRow.addView(providerCard(item), LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    if (gridRow.childCount == 1) leftMargin = dp(6)
-                    rightMargin = dp(6)
-                })
-            }
-            providersContainer.addView(gridRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        items.forEach { item ->
+            providersContainer.addView(providerCard(item), LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
         }
     }
 
