@@ -138,7 +138,13 @@ def fetch_model(city, model_id, issued_at):
 def fetch_noaa_observations(station_id, years):
     observations = {}
     for year in sorted(set(years)):
-        body = request(S3_YEAR.format(year=year, station=station_id), "text/plain")
+        try:
+            body = request(S3_YEAR.format(year=year, station=station_id), "text/plain")
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                print(f"NOAA: fichier absent pour {station_id}, année {year} (404).")
+                continue
+            raise
         lines = body.decode("utf-8", errors="replace").splitlines()
         if not lines or "NoSuchKey" in lines[0] or lines[0].lstrip().startswith("<"):
             continue
@@ -277,7 +283,7 @@ def main():
                 "models": new_models,
             })
 
-        if station:
+        if candidates:
             oldest = now - timedelta(days=RETENTION_DAYS + OBSERVATION_DELAY_HOURS // 24 + 2)
             relevant = [
                 r for r in records
@@ -285,10 +291,24 @@ def main():
                 datetime.fromisoformat(r["issued_at"].replace("Z", "+00:00")) >= oldest
             ]
             years = [oldest.year, now.year]
-            try:
-                observations = fetch_noaa_observations(station["id"], years)
+            observation_errors = []
+            observations = None
+            working_station = None
+            ordered_candidates = ([station] if station else []) + [s for s in candidates if not station or s["id"] != station["id"]]
+            for candidate in ordered_candidates:
+                try:
+                    candidate_observations = fetch_noaa_observations(candidate["id"], years)
+                    if candidate_observations:
+                        observations = candidate_observations
+                        working_station = candidate
+                        break
+                    observation_errors.append(f"{candidate['name']}: aucun relevé horaire exploitable.")
+                except Exception as error:
+                    observation_errors.append(f"{candidate['name']}: {str(error)[:180]}")
+            if observations is not None and working_station is not None:
+                status["selected_station"] = working_station
                 aggregates, newly_scored = score_records(
-                    relevant, observations, city_id, city["name"], station, already_scored
+                    relevant, observations, city_id, city["name"], working_station, already_scored
                 )
                 for key, values in aggregates.items():
                     month_key = "|".join(key)
@@ -304,9 +324,9 @@ def main():
                 status["newly_scored_pairs"] = len(newly_scored)
                 status["observation_status"] = "ok"
                 status["observation_count_loaded"] = len(observations)
-            except Exception as error:
+            else:
                 status["observation_status"] = "error"
-                status["observation_error"] = str(error)[:300]
+                status["observation_error"] = " | ".join(observation_errors)[:500]
         else:
             status["observation_status"] = "no_station_within_80km"
         city_status.append(status)
@@ -385,6 +405,10 @@ def main():
     print(f"Collecte terminée : {len(cities)} ville(s), {len(records)} exécutions conservées.")
     for item in city_status:
         print(f"- {item['city']}: NOAA={item.get('observation_status')}, erreurs modèles={len(item['model_errors'])}")
+        for error in item.get("model_errors", []):
+            print(f"  Modèle {error['model']}: {error['error']}")
+        if item.get("observation_error"):
+            print(f"  Observations: {item['observation_error']}")
 
 
 if __name__ == "__main__":
