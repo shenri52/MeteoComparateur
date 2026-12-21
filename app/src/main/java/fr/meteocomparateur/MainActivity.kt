@@ -196,61 +196,96 @@ class MainActivity : Activity() {
         providersContainer.visibility = View.VISIBLE
     }
     private fun showReliability() {
-        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
-        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
-        if (latitude == null || longitude == null) {
-            AlertDialog.Builder(this).setMessage("Choisissez d'abord une ville.").setPositiveButton("Fermer", null).show()
-            return
-        }
         val progress = AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
-            .setMessage("Recherche d'une station météo proche et comparaison avec les observations NOAA…")
+            .setMessage("Récupération des statistiques centralisées…")
             .setNegativeButton("Fermer", null).create()
         progress.show()
         worker.execute {
             try {
-                val history = ForecastHistoryStore.read(this, "$latitude,$longitude")
-                if (history.isEmpty()) throw IllegalStateException("L'historique des prévisions est encore vide. L'application doit enregistrer des prévisions avant de pouvoir les vérifier.")
-                val cutoff = Instant.now().minusSeconds(96 * 3600L)
-                val earliest = history.minOf { it.validAt }
-                if (!earliest.isBefore(cutoff)) throw IllegalStateException("Les prévisions sont archivées. Il faut attendre au moins 4 jours pour que les observations horaires soient publiées et comparables.")
-                val from = maxOf(earliest, cutoff.minusSeconds(14 * 24 * 3600L))
-                val observations = NoaaObservationClient.fetch(this, latitude, longitude, from, cutoff)
-                val scores = ForecastVerification.calculate(history, observations.observations)
+                val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/feature/android-foundation/data/reliability-summary.json"
+                val connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 15000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val summary = try {
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    if (status !in 200..299) throw IllegalStateException("Serveur de statistiques : HTTP $status.")
+                    org.json.JSONObject(body)
+                } finally { connection.disconnect() }
+
+                val general = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
+                val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                val monthly = summary.optJSONArray("monthly_scores") ?: org.json.JSONArray()
+                val report = buildString {
+                    append("Statistiques centralisées sur GitHub\\n")
+                    append("Mise à jour : ").append(summary.optString("updated_at", "inconnue")).append("\\n")
+                    append("Collecte prévue toutes les 6 heures • délai observations : 96 h\\n\\n")
+                    append("FIABILITÉ GÉNÉRALE (moyenne équilibrée par ville)\\n")
+                    if (general.length() == 0) append("Pas encore de score : les observations de référence doivent d'abord être validées et accumulées.\\n")
+                    for (i in 0 until general.length()) {
+                        val item = general.optJSONObject(i) ?: continue
+                        append(item.optString("provider")).append("\\n")
+                        append("Température : ")
+                        append(item.optDouble("temperature_mae_equal_city", Double.NaN).takeIf { it.isFinite() }?.let { String.format(Locale.FRANCE, "MAE %.2f °C", it) } ?: "—")
+                        append(" • villes : ").append(item.optInt("temperature_cities")).append("\\n")
+                        append("Vent : ")
+                        append(item.optDouble("wind_mae_equal_city", Double.NaN).takeIf { it.isFinite() }?.let { String.format(Locale.FRANCE, "MAE %.2f km/h", it) } ?: "—")
+                        append(" • villes : ").append(item.optInt("wind_cities")).append("\\n\\n")
+                    }
+                    append("VILLES ET STATIONS\\n")
+                    for (i in 0 until cities.length()) {
+                        val city = cities.optJSONObject(i) ?: continue
+                        append("\\n").append(city.optString("city")).append("\\n")
+                        val selected = city.optJSONObject("selected_station")
+                        if (selected != null) {
+                            append("Référence : ").append(selected.optString("name"))
+                                .append(" • ").append(selected.optString("distance_km")).append(" km\\n")
+                        } else append("Station de référence non validée.\\n")
+                        val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
+                        for (j in 0 until candidates.length()) {
+                            val station = candidates.optJSONObject(j) ?: continue
+                            append("  - ").append(station.optString("name"))
+                                .append(" : ").append(station.optString("distance_km")).append(" km\\n")
+                        }
+                        append("Observations : ").append(city.optString("observation_status", "inconnues")).append("\\n")
+                        if (city.has("observation_error")) append("Détail : ").append(city.optString("observation_error")).append("\\n")
+                    }
+                    if (monthly.length() > 0) {
+                        append("\\nDÉTAIL MENSUEL\\n")
+                        for (i in 0 until monthly.length()) {
+                            val item = monthly.optJSONObject(i) ?: continue
+                            append(item.optString("city")).append(" • ").append(item.optString("provider"))
+                                .append(" • ").append(item.optString("month")).append("\\n")
+                            val temp = item.optJSONObject("temperature")
+                            if (temp != null) append("Température : ").append(temp.optString("mae", "—"))
+                                .append(" °C • n=").append(temp.optInt("samples")).append("\\n")
+                        }
+                    }
+                    append("\\nMAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Les résultats restent indicatifs tant que l'échantillon est limité.")
+                }
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     progress.dismiss()
-                    val report = buildString {
-                        append("Station de référence : ${observations.station.name}\n")
-                        append(String.format(Locale.FRANCE, "Distance : %.1f km\n", observations.distanceKm))
-                        append("Source : NOAA GHCNh • observations horaires contrôlées\n\n")
-                        if (scores.isEmpty()) append("Pas encore assez de prévisions et d'observations communes.")
-                        scores.forEach { score ->
-                            append(score.provider).append('\n')
-                            append("Température : ")
-                            append(score.temperatureMae?.let { String.format(Locale.FRANCE, "MAE %.1f °C", it) } ?: "—")
-                            append(" • biais ")
-                            append(score.temperatureBias?.let { String.format(Locale.FRANCE, "%+.1f °C", it) } ?: "—")
-                            append(" • n=").append(score.temperatureSamples).append('\n')
-                            append("Vent : ").append(score.windMae?.let { String.format(Locale.FRANCE, "MAE %.1f km/h", it) } ?: "—")
-                            append(" • n=").append(score.windSamples).append("\n\n")
-                        }
-                        append("MAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Le biais indique une tendance à surestimer (+) ou sous-estimer (−).\n\n")
-                        append("Les précipitations ne sont pas encore notées : les périodes de cumul des stations doivent être alignées avec celles des modèles avant de calculer un score fiable.")
-                    }
-                    AlertDialog.Builder(this).setTitle("Fiabilité des modèles").setMessage(report).setPositiveButton("Fermer", null).show()
+                    AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
+                        .setMessage(report).setPositiveButton("Fermer", null).show()
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     progress.dismiss()
                     AlertDialog.Builder(this).setTitle("Fiabilité indisponible")
-                        .setMessage(error.message ?: "Impossible de comparer les observations.")
+                        .setMessage(error.message ?: "Impossible de récupérer les statistiques centralisées.")
                         .setPositiveButton("Fermer", null).show()
                 }
             }
         }
     }
+
     private fun showHelp() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
