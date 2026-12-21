@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-21T19:00:00+00:00",
+  "collection_interval_hours": 6,
+  "observation_delay_hours": 96,
+  "raw_retention_days": 14,
+  "minimum_samples_for_ranking": 24,
+  "station_selection": "Deux stations NOAA GHCNh les plus proches sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id dans la configuration permet d'en choisir une autre.",
+  "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
+  "cities": [
+    {
+      "city_id": "chaumont-52",
+      "city": "Chaumont",
+      "station_candidates": [
+        {
+          "id": "FRU52121007",
+          "name": "CHAUMONT",
+          "latitude": 48.105,
+          "longitude": 5.153,
+          "elevation_m": 317.0,
+          "distance_km": 1.2
+        },
+        {
+          "id": "FRW00034052",
+          "name": "CHAUMONT",
+          "latitude": 48.1,
+          "longitude": 5.05,
+          "elevation_m": 313.0,
+          "distance_km": 6.7
+        }
+      ],
+      "selected_station": {
+        "id": "FRU52121007",
+        "name": "CHAUMONT",
+        "latitude": 48.105,
+        "longitude": 5.153,
+        "elevation_m": 317.0,
+        "distance_km": 1.2
+      },
+      "model_errors": [],
+      "observation_status": "error",
+      "observation_error": "HTTP Error 404: Not Found"
+    }
+  ],
+  "general_scores": [],
+  "monthly_scores": []
+}
