@@ -222,7 +222,7 @@ class MainActivity : Activity() {
                     loading.dismiss()
                     val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                     val selected = prefs.getStringSet("reliability_cities", emptySet())?.toMutableSet() ?: mutableSetOf()
-                    lateinit var settingsDialog: AlertDialog
+                    var settingsDialog: AlertDialog? = null
                     val checks = linkedMapOf<String, CheckBox>()
                     val panel = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
                     panel.addView(Button(this).apply {
                         text = "Modifier la ville météo"; isAllCaps = false
                         setOnClickListener {
-                            settingsDialog.dismiss()
+                            settingsDialog?.dismiss()
                             if (!searchVisible) toggleCitySearch()
                         }
                     }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5); bottomMargin = dp(16) })
@@ -258,18 +258,19 @@ class MainActivity : Activity() {
                         setPadding(0, dp(12), 0, 0)
                     })
                     val scroll = ScrollView(this).apply { addView(panel) }
-                    settingsDialog = AlertDialog.Builder(this)
+                    val dialog = AlertDialog.Builder(this)
                         .setTitle("Paramètres").setView(scroll)
                         .setNegativeButton("Annuler", null).setPositiveButton("Enregistrer", null).create()
-                    settingsDialog.show()
-                    settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    settingsDialog = dialog
+                    dialog.show()
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val chosen = checks.filterValues { it.isChecked }.keys.toMutableSet()
                         if (chosen.size > 5) {
                             android.widget.Toast.makeText(this, "Cinq villes maximum.", android.widget.Toast.LENGTH_SHORT).show()
                             return@setOnClickListener
                         }
                         prefs.edit().putStringSet("reliability_cities", chosen).apply()
-                        settingsDialog.dismiss()
+                        dialog.dismiss()
                         android.widget.Toast.makeText(this, "Paramètres enregistrés.", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
