@@ -206,7 +206,7 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                 observed = observations.get(valid.replace(minute=0, second=0, microsecond=0))
                 if observed is None:
                     continue
-                key = (city_id, model, issue.isoformat(), valid.isoformat())
+                key = "|".join((city_id, model, issue.isoformat(), valid.isoformat()))
                 if key in scored:
                     continue
                 month = valid.strftime("%Y-%m")
