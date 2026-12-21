@@ -190,22 +190,17 @@ class MainActivity : Activity() {
 
         heading("Météo-France AROME HD")
         paragraph("Prévisions du modèle AROME France HD de Météo-France, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.")
-        paragraph("Attribution : données du modèle Météo-France, distribuées par Open-Meteo. Les données Météo-France sont soumises à la Licence Ouverte Etalab 2.0.")
+        paragraph("Attribution : modèle Météo-France, distribué par Open-Meteo. Les données Météo-France sont soumises à la Licence Ouverte Etalab 2.0.")
         link("Documentation : open-meteo.com/en/docs/meteofrance-api")
-
-        heading("Infoclimat")
-        paragraph("Aucune clé à saisir. L'application utilise directement l'exemple de lien API de prévisions au format JSON fourni par Infoclimat. Elle remplace automatiquement les coordonnées par celles de la ville choisie.")
-        paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache. Mentionner Infoclimat comme source.")
-        link("API de prévisions : infoclimat.fr/api-previsions-meteo.html")
 
         heading("ICON EU")
         paragraph("Prévisions du modèle ICON EU du service météorologique allemand DWD, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer.")
-        paragraph("Cette source apporte un modèle indépendant d'AROME et d'ECMWF. Attribution des données au DWD et du service de distribution à Open-Meteo.")
+        paragraph("Ce modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution des données au DWD et du service de distribution à Open-Meteo.")
         link("Documentation : open-meteo.com/en/docs")
 
         heading("Infoclimat • GFS")
         paragraph("Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.")
-        paragraph("Les précipitations Infoclimat sont présentées comme des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.")
+        paragraph("Les précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.")
         paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.")
         link("API : infoclimat.fr/api-previsions-meteo.html")
 
