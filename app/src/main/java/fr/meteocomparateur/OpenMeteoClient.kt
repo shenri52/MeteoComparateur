@@ -30,7 +30,7 @@ object OpenMeteoClient {
 
     fun fetchCached(context: Context, latitude: Double, longitude: Double, timezone: String, model: String, forceRefresh: Boolean = false): WeatherSnapshot {
         val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
-        val key = "forecast_" + model + "_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
+        val key = "forecast_" + model + "_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_') + "_" + timezone.hashCode()
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
@@ -60,7 +60,6 @@ object OpenMeteoClient {
 
     private fun decode(json: JSONObject, timezone: String): WeatherSnapshot {
         val array = json.optJSONArray("hourly") ?: JSONArray()
-        val zone = ZoneId.of(timezone)
         val hours = buildList {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
