@@ -35,9 +35,12 @@ object OpenMeteoClient {
             val times = hourlyData?.optJSONArray("time")
             val temperatures = hourlyData?.optJSONArray("temperature_2m")
             val probabilities = hourlyData?.optJSONArray("precipitation_probability")
+            val now = current.optString("time").substringAfter('T')
+            val firstFutureHour = if (times == null) 0 else
+                (0 until times.length()).firstOrNull { times.optString(it).substringAfter('T') >= now } ?: 0
             val hourly = buildList {
                 if (times != null && temperatures != null) {
-                    for (i in 0 until minOf(times.length(), temperatures.length(), 8)) {
+                    for (i in firstFutureHour until minOf(times.length(), temperatures.length(), firstFutureHour + 8)) {
                         add(HourlyForecast(
                             times.optString(i).substringAfter('T'),
                             temperatures.optDouble(i),
