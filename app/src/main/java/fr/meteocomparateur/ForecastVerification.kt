@@ -15,7 +15,7 @@ data class ProviderAccuracy(
 object ForecastVerification {
     fun calculate(forecasts: List<ArchivedForecast>, observations: List<StationObservation>): List<ProviderAccuracy> {
         val eligible = forecasts.filter {
-            !it.validAt.isAfter(java.time.Instant.now().minusSeconds(72 * 3600L)) &&
+            !it.validAt.isAfter(java.time.Instant.now().minusSeconds(96 * 3600L)) &&
                 Duration.between(it.issuedAt, it.validAt).toHours() in 0..24
         }
         return eligible.groupBy { it.provider }.map { (provider, rows) ->
