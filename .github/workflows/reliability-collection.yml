@@ -1,6 +1,13 @@
 name: Collecte fiabilité météo
 
 on:
+  push:
+    branches:
+      - "feature/**"
+    paths:
+      - "scripts/reliability_collector.py"
+      - "config/reliability-cities.json"
+      - ".github/workflows/reliability-collection.yml"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -20,9 +27,7 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
-        with:
-          ref: feature/android-foundation
-
+      
       - name: Installer Python
         uses: actions/setup-python@v6
         with:
