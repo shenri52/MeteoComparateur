@@ -44,7 +44,7 @@ object InfoclimatClient {
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
-            return decode(JSONObject(cached), timezone)
+            return decodeCached(JSONObject(cached))
         }
         val fresh = fetch(latitude, longitude, token, timezone)
         prefs.edit().putString(key, encode(fresh).toString())
@@ -88,7 +88,7 @@ object InfoclimatClient {
                 }
                 throw IllegalStateException("Infoclimat : $reason.")
             }
-            val hours = decode(json, timezone)
+            val hours = decodeForecast(json, timezone)
             if (hours.isEmpty()) throw IllegalStateException("Infoclimat n’a renvoyé aucune échéance exploitable.")
             return hours
         } finally {
@@ -96,7 +96,7 @@ object InfoclimatClient {
         }
     }
 
-    private fun decode(json: JSONObject, timezone: String): List<InfoclimatHour> {
+    private fun decodeForecast(json: JSONObject, timezone: String): List<InfoclimatHour> {
         val zone = ZoneId.of(timezone)
         val output = mutableListOf<InfoclimatHour>()
         val keys = json.keys()
@@ -166,6 +166,4 @@ object InfoclimatClient {
         }
     }
 
-    private fun decode(json: JSONObject, timezone: String, cached: Boolean = true): List<InfoclimatHour> =
-        if (cached && json.has("hours")) decodeCached(json) else decode(json, timezone)
 }
