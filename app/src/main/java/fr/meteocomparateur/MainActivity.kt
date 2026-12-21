@@ -444,6 +444,7 @@ class MainActivity : Activity() {
         val precipitationMm: Double?,
         val precipitationProbability: Int?,
         val feelsLike: Double?,
-        val description: String?
+        val description: String?,
+        val slotKey: String = time
     )
 }
