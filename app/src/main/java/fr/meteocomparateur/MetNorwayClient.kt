@@ -1,5 +1,6 @@
 package fr.meteocomparateur
 
+import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,7 +19,45 @@ data class ProviderCurrent(
 )
 
 object MetNorwayClient {
-    fun fetch(latitude: Double, longitude: Double): ProviderCurrent {
+    private const val CACHE_TTL_MS = 3 * 60 * 60 * 1000L
+
+    fun fetchCached(context: Context, latitude: Double, longitude: Double): ProviderCurrent {
+        val prefs = context.getSharedPreferences("met_norway_cache", Context.MODE_PRIVATE)
+        val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
+        val fetchedAt = prefs.getLong("${locationKey}_fetched_at", 0L)
+        val cachedJson = prefs.getString(locationKey, null)
+        if (cachedJson != null && System.currentTimeMillis() - fetchedAt in 0 until CACHE_TTL_MS) {
+            return fromJson(JSONObject(cachedJson))
+        }
+        val fresh = fetch(latitude, longitude)
+        prefs.edit()
+            .putString(locationKey, toJson(fresh).toString())
+            .putLong("${locationKey}_fetched_at", System.currentTimeMillis())
+            .apply()
+        return fresh
+    }
+
+    private fun toJson(value: ProviderCurrent) = JSONObject().apply {
+        put("provider", value.provider)
+        put("temperatureC", value.temperatureC ?: JSONObject.NULL)
+        put("humidityPercent", value.humidityPercent ?: JSONObject.NULL)
+        put("windKmh", value.windKmh ?: JSONObject.NULL)
+        put("precipitationMm", value.precipitationMm ?: JSONObject.NULL)
+        put("validAt", value.validAt?.toString() ?: JSONObject.NULL)
+    }
+
+    private fun fromJson(json: JSONObject): ProviderCurrent = ProviderCurrent(
+        provider = json.optString("provider", "MET Norway"),
+        temperatureC = json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") },
+        humidityPercent = json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") },
+        windKmh = json.optDouble("windKmh").takeIf { !json.isNull("windKmh") },
+        precipitationMm = json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") },
+        validAt = json.optString("validAt").takeIf { it.isNotBlank() && it != "null" }?.let {
+            try { Instant.parse(it) } catch (_: Exception) { null }
+        }
+    )
+
+    private fun fetch(latitude: Double, longitude: Double): ProviderCurrent {
         // MET Norway requires a descriptive, application-specific User-Agent.
         val address = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
             "?lat=${String.format(Locale.US, "%.4f", latitude)}" +
