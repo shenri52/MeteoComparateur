@@ -78,7 +78,7 @@ Liens :
 - [API de prévisions Infoclimat](https://www.infoclimat.fr/api-previsions-meteo.html)
 - [Open Data météo — observations de stations](https://www.infoclimat.fr/opendata/index.php)
 
-## 4. Météo-France — compte, souscription gratuite et authentification
+## 4. Météo-France — compte, souscription et jeton temporaire
 
 Météo-France utilise son portail officiel. La création d'un compte est gratuite et il faut souscrire gratuitement au produit API souhaité. Les conditions, quotas et modes d'authentification dépendent du produit choisi.
 
@@ -105,18 +105,11 @@ Liens :
 - [Guide officiel de démarrage](https://confluence-meteofrance.atlassian.net/wiki/spaces/OpenDataMeteoFrance/pages/1447788546/)
 - [Documentation officielle des API](https://confluence-meteofrance.atlassian.net/wiki/spaces/OpenDataMeteoFrance/pages/853737487/)
 
-## Saisir les accès dans l'application
+## Saisir le jeton Météo-France dans l'application
 
-Pour les fournisseurs qui demandent un identifiant :
+Dans la version de développement, ouvrir **Menu → Paramètres**, coller le jeton temporaire généré depuis le portail, puis enregistrer. Il est conservé chiffré sur le téléphone avec Android Keystore. Il peut expirer (la documentation officielle donne notamment une durée d'une heure) et devra alors être remplacé. L'application ne demande jamais le mot de passe du compte Météo-France.
 
-1. Ouvrir **Menu → Paramètres**.
-2. Choisir le fournisseur concerné.
-3. Aucune saisie n'est nécessaire pour Infoclimat, Open-Meteo ou MET Norway. Les paramètres propres aux fournisseurs qui en exigent seront ajoutés lorsque leur connecteur sera disponible.
-4. Enregistrer.
-
-L'application ne demandera jamais le mot de passe du compte personnel du fournisseur.
-
-Les identifiants seront stockés localement sur le téléphone, protégés par les mécanismes de sécurité Android. Ils ne seront pas synchronisés avec GitHub et ne seront pas partagés avec les autres utilisateurs.
+Aucune saisie n'est nécessaire pour Infoclimat, Open-Meteo ou MET Norway.
 
 ## Dépannage
 
