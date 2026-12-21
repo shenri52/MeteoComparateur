@@ -102,9 +102,9 @@ class MainActivity : Activity() {
 
         content.addView(sectionTitle("Comparer"))
         content.addView(actionCard("Comparaison heure par heure", "Mettre les prévisions des fournisseurs côte à côte.") { showComingSoon() })
-        content.addView(actionCard("Fournisseurs météo", "Open-Meteo est connecté. Météo-France, Infoclimat et MET Norway restent à intégrer.") { showComingSoon() })
+        content.addView(actionCard("Fournisseurs météo", "Open-Meteo et MET Norway sont connectés. Météo-France et Infoclimat restent à intégrer.") { showComingSoon() })
         content.addView(actionCard("Paramètres", "Configurer vos accès API et les préférences de l’application.") { showComingSoon() })
-        content.addView(label("Version de test 0.3.0 • Première source météo connectée.", 12f, muted).apply {
+        content.addView(label("Version de test 0.4.0 • Deux sources météo connectées.", 12f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(24), 0, dp(8))
         })
         if (!savedCity.isNullOrBlank()) refreshWeather()
@@ -180,7 +180,7 @@ class MainActivity : Activity() {
                     comparisonDetails.text = "Open-Meteo\nTempérature : ${weather.temperature} °C • Humidité : ${weather.humidity} % • Vent : ${weather.windSpeed} km/h\n\nRécupération de MET Norway…"
                 }
                 try {
-                    val met = MetNorwayClient.fetch(latitude, longitude)
+                    val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         val metTemp = met.temperatureC?.let { String.format(java.util.Locale.FRANCE, "%.1f °C", it) } ?: "—"
@@ -189,7 +189,8 @@ class MainActivity : Activity() {
                         val openTemp = String.format(java.util.Locale.FRANCE, "%.1f °C", weather.temperature)
                         val openHumidity = "${weather.humidity} %"
                         val openWind = String.format(java.util.Locale.FRANCE, "%.1f km/h", weather.windSpeed)
-                        comparisonDetails.text = "OPEN-METEO\nTempérature : $openTemp • Humidité : $openHumidity • Vent : $openWind\n\nMET NORWAY\nTempérature : $metTemp • Humidité : $metHumidity • Vent : $metWind"
+                        val metValidAt = met.validAt?.toString() ?: "horaire non précisé"
+                        comparisonDetails.text = "OPEN-METEO\nTempérature : $openTemp • Humidité : $openHumidity • Vent : $openWind\n\nMET NORWAY\nTempérature : $metTemp • Humidité : $metHumidity • Vent : $metWind\n\nÉchéance MET Norway : $metValidAt\nLes valeurs sont les dernières conditions disponibles ; leurs heures de référence peuvent différer."
                     }
                 } catch (metError: Exception) {
                     mainHandler.post {
