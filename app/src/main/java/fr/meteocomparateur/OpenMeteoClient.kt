@@ -22,12 +22,12 @@ data class WeatherSnapshot(
 )
 
 object OpenMeteoClient {
-    fun fetch(latitude: Double, longitude: Double, timezone: String): WeatherSnapshot {
+    fun fetch(latitude: Double, longitude: Double, timezone: String, model: String): WeatherSnapshot {
         val encodedTimezone = URLEncoder.encode(timezone, "UTF-8")
         val address = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=$latitude&longitude=$longitude" +
             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m" +
-            "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,precipitation_probability,apparent_temperature,weather_code&forecast_days=1&timezone=$encodedTimezone"
+            "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,precipitation_probability,apparent_temperature,weather_code&models=$model&forecast_days=2&timezone=$encodedTimezone"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
             setRequestProperty("Accept", "application/json")
@@ -49,22 +49,30 @@ object OpenMeteoClient {
             val rains = hourlyData?.optJSONArray("precipitation")
             val feels = hourlyData?.optJSONArray("apparent_temperature")
             val codes = hourlyData?.optJSONArray("weather_code")
-            val now = current.optString("time").substringAfter('T')
-            val firstFutureHour = if (times == null) 0 else
-                (0 until times.length()).firstOrNull { times.optString(it).substringAfter('T') >= now } ?: 0
+            val zone = java.time.ZoneId.of(timezone)
+            val startHour = java.time.ZonedDateTime.now(zone).withMinute(0).withSecond(0).withNano(0)
+            val endHour = startHour.plusHours(24)
+            val selected = if (times == null) emptyList() else (0 until times.length()).filter { index ->
+                try {
+                    val local = java.time.LocalDateTime.parse(times.getString(index))
+                    !local.isBefore(startHour.toLocalDateTime()) && local.isBefore(endHour.toLocalDateTime())
+                } catch (_: Exception) { false }
+            }
             // Les tableaux optionnels peuvent être absents ou plus courts que la liste des heures ; chaque accès est donc contrôlé.
             val hourly: List<HourlyForecast> = buildList {
                 if (times != null && temperatures != null) {
-                    for (i in firstFutureHour until minOf(times.length(), temperatures.length(), firstFutureHour + 24)) {
+                    for (i in selected) {
+                        if (i >= temperatures.length() || temperatures.isNull(i)) continue
+                        val localTime = times.optString(i).substringAfter('T')
                         add(HourlyForecast(
-                            times.optString(i).substringAfter('T'),
+                            localTime,
                             temperatures.optDouble(i),
-                            probabilities?.optInt(i)?.takeIf { it >= 0 },
-                            humidities?.optInt(i)?.takeIf { it >= 0 },
+                            probabilities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
+                            humidities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
                             winds?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             rains?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             feels?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
-                            codes?.let { values -> values.optInt(i).takeIf { i < values.length() && !values.isNull(i) } }
+                            codes?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } }
                         ))
                     }
                 }
