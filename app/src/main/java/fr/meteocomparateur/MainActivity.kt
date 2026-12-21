@@ -524,6 +524,12 @@ class MainActivity : Activity() {
                 pts.forEachIndexed{i,p->val x=l+((p.first-minX)/(maxX-minX).coerceAtLeast(1.0)).toFloat()*(rr-l);val y=bottom-((p.second-minY)/(maxY-minY).coerceAtLeast(1f))*(bottom-top);if(i==0)path.moveTo(x,y)else path.lineTo(x,y)}
                 canvas.drawPath(path,paint);paint.style=Paint.Style.FILL
             }
+            val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+            paint.color = muted; paint.textSize = dp(10).toFloat()
+            val firstLabel = formatHour(Instant.ofEpochSecond(minX.toLong()), zone)
+            val lastLabel = formatHour(Instant.ofEpochSecond(maxX.toLong()), zone)
+            canvas.drawText(firstLabel, l, height - dp(2).toFloat(), paint)
+            canvas.drawText(lastLabel, rr - paint.measureText(lastLabel), height - dp(2).toFloat(), paint)
         }
     }
 
@@ -535,7 +541,13 @@ class MainActivity : Activity() {
         val provider=listOf(LocationManager.NETWORK_PROVIDER,LocationManager.GPS_PROVIDER).firstOrNull{try{manager.isProviderEnabled(it)}catch(_:Exception){false}}
         if(provider==null){weatherStatus.text="Activez la localisation pour utiliser Ma position.";return}
         weatherStatus.text="Localisation ponctuelle en cours…"
-        val listener=object:LocationListener{override fun onLocationChanged(location:Location){manager.removeUpdates(this);saveCurrentLocation(location)}}
+        val listener=object:LocationListener{
+            override fun onLocationChanged(location:Location){manager.removeUpdates(this);saveCurrentLocation(location)}
+            override fun onProviderEnabled(provider:String) {}
+            override fun onProviderDisabled(provider:String) {}
+            @Suppress("DEPRECATION")
+            override fun onStatusChanged(provider:String?, status:Int, extras:android.os.Bundle?) {}
+        }
         try{
             if(Build.VERSION.SDK_INT>=30)manager.getCurrentLocation(provider,null,mainExecutor){loc->if(loc!=null)saveCurrentLocation(loc)else weatherStatus.text="Position indisponible. Réessayez."}
             else manager.requestSingleUpdate(provider,listener,Looper.getMainLooper())
