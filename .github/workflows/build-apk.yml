@@ -94,6 +94,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
+          # Allow feature branches to save Gradle dependencies for their next build.
+          cache-read-only: false
 
       - name: Build APK
         run: |
