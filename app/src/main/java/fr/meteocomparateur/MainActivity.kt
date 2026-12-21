@@ -120,7 +120,7 @@ class MainActivity : Activity() {
         content.addView(label("Les prévisions de chaque fournisseur sont présentées séparément. Les horaires et unités sont harmonisés lorsque les données le permettent.", 11f, muted).apply {
             setPadding(0, dp(16), 0, 0)
         })
-        content.addView(label("Version de test 0.6.0", 11f, muted).apply {
+        content.addView(label("Version de test 0.7.0", 11f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
         })
 
@@ -177,11 +177,33 @@ class MainActivity : Activity() {
     private fun showSettings() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val city = prefs.getString("city", "Aucune ville sélectionnée") ?: "Aucune ville sélectionnée"
-        AlertDialog.Builder(this)
-            .setTitle("Paramètres")
-            .setMessage("VILLE\n$city\n\nFOURNISSEURS MÉTÉO\nOpen-Meteo : connecté\nMET Norway : connecté\nMétéo-France : à intégrer\nInfoclimat : à intégrer\n\nLes réglages des clés API et jetons seront ajoutés ici lors de l'intégration des fournisseurs.")
-            .setPositiveButton("Fermer", null)
-            .show()
+        val tokenInput = EditText(this).apply {
+            hint = "Jeton _auth Infoclimat"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true); textSize = 14f
+        }
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        panel.addView(label("VILLE", 12f, muted, true))
+        panel.addView(label(city, 14f, ink).apply { setPadding(0, 0, 0, dp(12)) })
+        panel.addView(label("FOURNISSEURS", 12f, muted, true))
+        panel.addView(label("Open-Meteo : sans clé • MET Norway : sans jeton", 13f, ink))
+        val tokenStatus = if (SecureSecretStore.read(this, "infoclimat_auth").isNullOrBlank()) "jeton non renseigné" else "jeton enregistré"
+        panel.addView(label("Infoclimat : $tokenStatus", 13f, ink))
+        panel.addView(label("Météo-France : intégration ultérieure", 13f, muted))
+        panel.addView(label("Jeton Infoclimat (_auth)", 13f, ink, true).apply { setPadding(0, dp(12), 0, dp(2)) })
+        panel.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(52)))
+        panel.addView(label("Laissez vide pour conserver le jeton actuel. Le jeton est chiffré sur cet appareil.", 11f, muted))
+        AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val entered = tokenInput.text.toString().trim()
+                if (entered.isNotEmpty()) SecureSecretStore.save(this, "infoclimat_auth", entered)
+                if (entered.isNotEmpty()) weatherStatus.text = "Jeton Infoclimat enregistré sur cet appareil."
+            }
+            .setNegativeButton("Fermer", null)
+            .setNeutralButton("Effacer le jeton") { _, _ ->
+                SecureSecretStore.save(this, "infoclimat_auth", "")
+                weatherStatus.text = "Jeton Infoclimat effacé."
+            }.show()
     }
 
     private fun searchCities() {
@@ -270,6 +292,27 @@ class MainActivity : Activity() {
                     mainHandler.post {
                         if (!isFinishing && !isDestroyed) addProviderSection("MET NORWAY", "MET Norway Locationforecast", emptyList(),
                             "Source indisponible : ${metError.message ?: "erreur réseau"}")
+                    }
+                }
+                try {
+                    val auth = SecureSecretStore.read(this, "infoclimat_auth")
+                    if (!auth.isNullOrBlank()) {
+                        val infoclimat = InfoclimatClient.fetchCached(this, latitude, longitude, timezone, auth)
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            val hourly = infoclimat.map {
+                                ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, null)
+                            }
+                            addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", hourly, "Prévisions Infoclimat • échéances du modèle")
+                        }
+                    } else {
+                        mainHandler.post {
+                            if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Ajoutez votre jeton _auth dans Menu > Paramètres.")
+                        }
+                    }
+                } catch (infoclimatError: Exception) {
+                    mainHandler.post {
+                        if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Source indisponible : ${infoclimatError.message ?: "erreur réseau"}")
                     }
                 }
                 mainHandler.post {
