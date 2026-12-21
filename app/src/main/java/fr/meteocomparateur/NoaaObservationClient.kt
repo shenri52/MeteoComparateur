@@ -9,7 +9,7 @@ import java.util.Locale
 
 data class WeatherStation(val id: String, val name: String, val latitude: Double, val longitude: Double, val elevationM: Double?)
 data class StationObservation(val validAt: Instant, val temperatureC: Double?, val windKmh: Double?)
-data class ObservationSet(val station: WeatherStation, val observations: List<StationObservation>)
+data class ObservationSet(val station: WeatherStation, val distanceKm: Double, val observations: List<StationObservation>)
 
 object NoaaObservationClient {
     private const val STATION_LIST_URL = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv"
@@ -20,10 +20,11 @@ object NoaaObservationClient {
         val station = stations.map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
             .filter { it.second <= 80.0 }.minByOrNull { it.second }?.first
             ?: throw IllegalStateException("Aucune station NOAA française trouvée à moins de 80 km.")
-        val year = from.atZone(ZoneOffset.UTC).year
-        val observations = loadYear(station, year).filter { !it.validAt.isBefore(from) && !it.validAt.isAfter(until) }
+        val distance = distanceKm(latitude, longitude, station.latitude, station.longitude)
+        val years = (from.atZone(ZoneOffset.UTC).year..until.atZone(ZoneOffset.UTC).year)
+        val observations = years.flatMap { loadYear(station, it) }.filter { !it.validAt.isBefore(from) && !it.validAt.isAfter(until) }
         if (observations.isEmpty()) throw IllegalStateException("La station ${station.name} ne fournit pas d'observations horaires sur la période demandée.")
-        return ObservationSet(station, observations)
+        return ObservationSet(station, distance, observations)
     }
 
     private fun loadStations(context: android.content.Context): List<WeatherStation> {
