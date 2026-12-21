@@ -4,7 +4,7 @@ Cette liste est un état de travail, pas une garantie contractuelle. Les conditi
 
 ## Météo-France
 
-- Source française prioritaire.
+- Source française prioritaire, **non encore intégrée**.
 - Accès par les API officielles de la plateforme Météo-France.
 - Compte et souscription gratuite au produit API concerné à prévoir.
 - Les jetons d'accès générés depuis le portail sont temporaires ; le mécanisme de renouvellement doit être étudié pour le produit choisi.
@@ -19,9 +19,10 @@ Cette liste est un état de travail, pas une garantie contractuelle. Les conditi
 - Usage raisonnable et non commercial : la page indique moins de 5 000 requêtes par 24 h et moins d'une requête par seconde pour l'ensemble des API de prévisions.
 - Respecter les réponses d'état (`request_state`) et les codes d'erreur indiqués.
 - Attribution à Infoclimat avec un lien vers le site dans l'application.
-- Configuration dans l'application : ouvrir Menu > Paramètres et saisir le jeton `_auth` fourni dans l'URL JSON générée par la page de prévisions de la ville sur Infoclimat. Ne pas saisir le paramètre `_c`.
-- Le jeton est chiffré localement avec une clé conservée dans Android Keystore ; aucun jeton n'est inclus dans le dépôt ou l'APK.
-- L'adaptateur GFS récupère température à 2 m (conversion Kelvin vers °C), humidité à 2 m, vent moyen à 10 m et précipitations (cumul sur 3 h). Les heures sont converties dans le fuseau de la ville.
+- **Connecteur présent dans la branche de développement** : l'utilisateur ouvre la page de prévisions de sa ville, clique sur le lien « API JSON », puis colle l'URL complète de l'API dans Menu > Paramètres. L'application extrait automatiquement le paramètre `_auth` ; il n'est pas nécessaire de le sélectionner ou de le copier séparément. Le paramètre `_c` n'est pas utilisé pour l'authentification.
+- L'URL contenant `_auth` est un secret : elle est chiffrée localement avec Android Keystore et ne doit jamais être publiée dans GitHub, une capture ou un message.
+- Le connecteur reconstruit la requête pour les coordonnées de la ville sélectionnée ; il ne réutilise pas les coordonnées de la page d'exemple.
+- L'adaptateur GFS récupère température à 2 m (conversion Kelvin vers °C), humidité à 2 m, vent moyen à 10 m et précipitations (cumul sur 3 h). Les heures sont converties dans le fuseau de la ville. Les données de pluie sont un cumul sur 3 heures : elles ne doivent pas être comparées directement à une précipitation horaire sans harmonisation.
 - Cache local d'une heure et limitation à moins d'une requête par seconde. L'utilisateur doit néanmoins respecter le plafond journalier d'Infoclimat.
 - À distinguer de l'API Open Data météo, qui concerne les observations brutes de stations et possède son propre processus de génération de clé. Ne pas confondre la clé Open Data avec l'authentification de l'API de prévisions.
 - L'API peut renvoyer HTTP 400 (authentification), 409 (calcul du modèle en cours) ou 509 (quota dépassé) ; l'application affiche un état d'erreur plutôt que de présenter ces réponses comme des prévisions.
