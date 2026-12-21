@@ -14,10 +14,10 @@ Application Android native et gratuite permettant de comparer les prévisions m�
 
 ## Fournisseurs envisagés
 
-- Météo-France
-- Infoclimat
+- Infoclimat (API de prévisions GFS)
 - MET Norway
 - Open-Meteo (modèle explicitement identifié, par exemple ECMWF)
+- Météo-France (connecteur à intégrer après validation de l'API de prévisions adaptée)
 
 L'intégration de chaque fournisseur dépendra de la disponibilité de son API, de ses conditions d'accès, de ses quotas et de ses obligations d'attribution. Aucun fournisseur ne sera intégré par extraction fragile de pages Web.
 
@@ -42,11 +42,11 @@ Le fichier `secrets.properties.example` est un modèle sans véritable secret. L
 
 Le socle Android est en place sur la branche `feature/android-foundation` : projet Gradle/Kotlin, interface de test et compilation automatique de l'APK par GitHub Actions. La recherche de ville est désormais intégrée : l'utilisateur peut rechercher une commune française, choisir parmi plusieurs résultats et enregistrer localement son nom, ses coordonnées géographiques et son fuseau horaire.
 
-La recherche de ville utilise l'API de géocodage Open-Meteo. L'application présente désormais une section distincte par fournisseur, avec un défilement horizontal des échéances horaires. Open-Meteo fournit température, ressenti, humidité, vent et précipitations horaires ; MET Norway fournit les variables horaires disponibles dans son flux. Les vitesses de vent MET Norway sont converties de m/s en km/h. Son cache local de trois heures est conservé hors zone nordique. La ville est affichée de façon compacte ; sa modification et les informations sur les fournisseurs sont accessibles depuis les commandes et paramètres.
+La recherche de ville utilise l'API de géocodage Open-Meteo. L'application présente une section distincte par fournisseur, avec des cartes horaires à défilement horizontal. Open-Meteo et MET Norway sont intégrés. Le connecteur Infoclimat utilise l'API officielle de prévisions GFS au format JSON ; l'utilisateur peut coller directement l'URL « API JSON » fournie par la page Infoclimat, et l'application en extrait le paramètre `_auth`. Le lien complet est conservé localement de façon chiffrée sur l'appareil. Les échéances Infoclimat sont converties dans le fuseau horaire de la ville. Météo-France reste à intégrer après sélection et validation d'un produit officiel réellement adapté aux prévisions horaires.
 
 L'APK précédente a été installée avec succès sur le téléphone de test via ADB. Le problème d'installation directe depuis le gestionnaire de fichiers pourra être diagnostiqué séparément.
 
-**Prochaines étapes :** vérifier la nouvelle interface sur téléphone, puis intégrer Météo-France et Infoclimat. L'alignement strict des échéances entre fournisseurs et les tests automatisés restent également à réaliser.
+**Prochaines étapes :** tester sur téléphone l'accès Infoclimat avec une URL JSON personnelle, vérifier les variables et les échéances, intégrer Météo-France, puis terminer l'alignement strict des échéances entre fournisseurs et les tests automatisés.
 
 ## Documentation
 
