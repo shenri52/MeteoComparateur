@@ -28,6 +28,10 @@ class MainActivity : Activity() {
     private lateinit var searchStatus: TextView
     private lateinit var searchResults: LinearLayout
     private lateinit var selectedCity: TextView
+    private lateinit var weatherStatus: TextView
+    private lateinit var weatherDetails: TextView
+    private lateinit var hourlyDetails: TextView
+    private lateinit var refreshButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,9 +45,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(28), dp(22), dp(28))
         }
-        scroll.addView(content)
-        root.addView(scroll)
-        setContentView(root)
+        scroll.addView(content); root.addView(scroll); setContentView(root)
 
         content.addView(label("MÉTÉO • COMPARATEUR", 12f, blue, true))
         content.addView(title("MeteoComparateur", 30f))
@@ -51,18 +53,13 @@ class MainActivity : Activity() {
         content.addView(sectionTitle("Votre ville"))
         cityInput = EditText(this).apply {
             hint = "Ville ou code postal (ex. : Metz)"
-            textSize = 16f
-            setSingleLine(true)
-            setPadding(dp(16), 0, dp(16), 0)
+            textSize = 16f; setSingleLine(true); setPadding(dp(16), 0, dp(16), 0)
             background = rounded(Color.WHITE, 14)
         }
         content.addView(cityInput, LinearLayout.LayoutParams(-1, dp(54)))
         content.addView(Button(this).apply {
-            text = "Rechercher une ville"
-            isAllCaps = false
-            textSize = 15f
-            setTextColor(Color.WHITE)
-            background = rounded(blue, 14)
+            text = "Rechercher une ville"; isAllCaps = false; textSize = 15f
+            setTextColor(Color.WHITE); background = rounded(blue, 14)
             setOnClickListener { searchCities() }
         }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
         searchStatus = label("", 13f, muted).apply { setPadding(0, dp(8), 0, dp(4)) }
@@ -71,8 +68,7 @@ class MainActivity : Activity() {
         content.addView(searchResults)
 
         content.addView(sectionTitle("Ville sélectionnée"))
-        selectedCity = label("", 14f, ink)
-        content.addView(selectedCity)
+        selectedCity = label("", 14f, ink); content.addView(selectedCity)
         content.addView(label("Recherche de lieux : Open-Meteo Geocoding / GeoNames.", 11f, muted))
         val savedCity = prefs.getString("city", null)
         if (!savedCity.isNullOrBlank()) {
@@ -82,44 +78,37 @@ class MainActivity : Activity() {
             selectedCity.text = if (latitude != null && longitude != null) {
                 "$savedCity\nCoordonnées : $latitude, $longitude\nFuseau horaire : ${timezone ?: "non renseigné"}"
             } else savedCity
-            cityInput.setText(savedCity)
-        } else {
-            selectedCity.text = "Aucune ville sélectionnée."
-        }
+            cityInput.setText(savedCity.substringBefore(","))
+        } else selectedCity.text = "Aucune ville sélectionnée."
 
-        content.addView(sectionTitle("Votre météo"))
+        content.addView(sectionTitle("Météo actuelle"))
         val forecastCard = card()
-        forecastCard.addView(label("PRÉVISIONS", 11f, blue, true))
-        forecastCard.addView(title("Vos prévisions apparaîtront ici", 19f))
-        forecastCard.addView(label("La recherche de ville est maintenant disponible. Les fournisseurs météo restent à intégrer ; aucune donnée fictive n’est affichée.", 14f, muted))
-        forecastCard.addView(Button(this).apply {
-            text = "Actualiser"
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            background = rounded(blue, 12)
-            setOnClickListener {
-                Toast.makeText(this@MainActivity, "Les sources météo ne sont pas encore connectées.", Toast.LENGTH_LONG).show()
-            }
-        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(14) })
+        weatherStatus = title("Sélectionnez une ville pour charger la météo.", 19f)
+        weatherDetails = label("", 14f, ink)
+        hourlyDetails = label("", 13f, muted)
+        refreshButton = Button(this).apply {
+            text = "Actualiser la météo"; isAllCaps = false; setTextColor(Color.WHITE)
+            background = rounded(blue, 12); setOnClickListener { refreshWeather() }
+        }
+        forecastCard.addView(weatherStatus); forecastCard.addView(weatherDetails)
+        forecastCard.addView(hourlyDetails)
+        forecastCard.addView(refreshButton, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(14) })
         content.addView(forecastCard)
 
         content.addView(sectionTitle("Comparer"))
         content.addView(actionCard("Comparaison heure par heure", "Mettre les prévisions des fournisseurs côte à côte.") { showComingSoon() })
-        content.addView(actionCard("Fournisseurs météo", "Météo-France, Infoclimat, MET Norway et Open-Meteo.") { showComingSoon() })
+        content.addView(actionCard("Fournisseurs météo", "Open-Meteo est connecté. Météo-France, Infoclimat et MET Norway restent à intégrer.") { showComingSoon() })
         content.addView(actionCard("Paramètres", "Configurer vos accès API et les préférences de l’application.") { showComingSoon() })
-        content.addView(label("Version de test 0.2.0 • Recherche de ville active.", 12f, muted).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(24), 0, dp(8))
+        content.addView(label("Version de test 0.3.0 • Première source météo connectée.", 12f, muted).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(24), 0, dp(8))
         })
+        if (!savedCity.isNullOrBlank()) refreshWeather()
     }
 
     private fun searchCities() {
         val query = cityInput.text.toString().trim()
         searchResults.removeAllViews()
-        if (query.length < 2) {
-            searchStatus.text = "Saisissez au moins deux caractères."
-            return
-        }
+        if (query.length < 2) { searchStatus.text = "Saisissez au moins deux caractères."; return }
         searchStatus.text = "Recherche en cours…"
         worker.execute {
             try {
@@ -127,18 +116,14 @@ class MainActivity : Activity() {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     searchResults.removeAllViews()
-                    if (matches.isEmpty()) {
-                        searchStatus.text = "Aucune ville trouvée en France. Essayez un nom plus précis."
-                    } else {
+                    if (matches.isEmpty()) searchStatus.text = "Aucune ville trouvée en France. Essayez un nom plus précis."
+                    else {
                         searchStatus.text = "Choisissez la bonne commune parmi les résultats :"
                         matches.forEach { city ->
                             val item = TextView(this).apply {
-                                text = city.displayName()
-                                textSize = 15f
-                                setTextColor(ink)
+                                text = city.displayName(); textSize = 15f; setTextColor(ink)
                                 setPadding(dp(14), dp(13), dp(14), dp(13))
-                                background = rounded(Color.WHITE, 12)
-                                isClickable = true
+                                background = rounded(Color.WHITE, 12); isClickable = true
                                 setOnClickListener { selectCity(city) }
                             }
                             searchResults.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
@@ -156,65 +141,65 @@ class MainActivity : Activity() {
 
     private fun selectCity(city: CityLocation) {
         getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
-            .putString("city", city.displayName())
-            .putLong("geonames_id", city.id)
-            .putString("latitude", city.latitude.toString())
-            .putString("longitude", city.longitude.toString())
-            .putString("timezone", city.timezone)
-            .putString("country", city.country)
-            .apply()
+            .putString("city", city.displayName()).putLong("geonames_id", city.id)
+            .putString("latitude", city.latitude.toString()).putString("longitude", city.longitude.toString())
+            .putString("timezone", city.timezone).putString("country", city.country).apply()
         selectedCity.text = "${city.displayName()}\nCoordonnées : ${city.latitude}, ${city.longitude}\nFuseau horaire : ${city.timezone}"
-        cityInput.setText(city.name)
-        searchStatus.text = "Ville enregistrée sur ce téléphone."
-        searchResults.removeAllViews()
+        cityInput.setText(city.name); searchStatus.text = "Ville enregistrée sur ce téléphone."
+        searchResults.removeAllViews(); refreshWeather()
     }
 
-    override fun onDestroy() {
-        worker.shutdownNow()
-        super.onDestroy()
+    private fun refreshWeather() {
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+        val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        if (latitude == null || longitude == null) { weatherStatus.text = "Choisissez d’abord une ville."; return }
+        refreshButton.isEnabled = false; refreshButton.text = "Chargement…"
+        weatherStatus.text = "Récupération des conditions météo…"
+        worker.execute {
+            try {
+                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone)
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    weatherStatus.text = "${weather.temperature.toInt()} °C • ${OpenMeteoClient.description(weather.weatherCode)}"
+                    weatherDetails.text = "Ressenti : ${weather.feelsLike.toInt()} °C\nHumidité : ${weather.humidity} %\nVent : ${weather.windSpeed.toInt()} km/h\nPrécipitations : ${weather.precipitation} mm"
+                    hourlyDetails.text = if (weather.hourly.isEmpty()) "" else "PROCHAINES HEURES\n" + weather.hourly.joinToString("     ") {
+                        "${it.time}  ${it.temperature.toInt()}°" + (it.precipitationProbability?.let { p -> "  $p%" } ?: "")
+                    }
+                    refreshButton.isEnabled = true; refreshButton.text = "Actualiser la météo"
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    weatherStatus.text = "Météo indisponible"
+                    weatherDetails.text = error.message ?: "Vérifiez votre connexion Internet."
+                    refreshButton.isEnabled = true; refreshButton.text = "Réessayer"
+                }
+            }
+        }
     }
 
-    private fun showComingSoon() {
-        Toast.makeText(this, "Cette fonction sera disponible dans une prochaine étape.", Toast.LENGTH_SHORT).show()
-    }
-
+    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+    private fun showComingSoon() { Toast.makeText(this, "Cette fonction sera disponible dans une prochaine étape.", Toast.LENGTH_SHORT).show() }
     private fun sectionTitle(value: String) = TextView(this).apply {
-        text = value; textSize = 19f; setTextColor(ink); setTypeface(null, Typeface.BOLD)
-        setPadding(0, dp(26), 0, dp(12))
+        text = value; textSize = 19f; setTextColor(ink); setTypeface(null, Typeface.BOLD); setPadding(0, dp(26), 0, dp(12))
     }
-
     private fun title(value: String, size: Float) = TextView(this).apply {
-        text = value; textSize = size; setTextColor(ink); setTypeface(null, Typeface.BOLD)
-        setPadding(0, dp(5), 0, dp(5))
+        text = value; textSize = size; setTextColor(ink); setTypeface(null, Typeface.BOLD); setPadding(0, dp(5), 0, dp(5))
     }
-
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = value; textSize = size; setTextColor(color)
-        if (bold) setTypeface(null, Typeface.BOLD)
-        setPadding(0, dp(3), 0, dp(3))
+        text = value; textSize = size; setTextColor(color); if (bold) setTypeface(null, Typeface.BOLD); setPadding(0, dp(3), 0, dp(3))
     }
-
     private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(17), dp(18), dp(17))
-        background = rounded(Color.WHITE, 18)
-        elevation = dp(2).toFloat()
+        orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(17), dp(18), dp(17))
+        background = rounded(Color.WHITE, 18); elevation = dp(2).toFloat()
     }
-
     private fun actionCard(heading: String, description: String, action: () -> Unit): View {
-        val item = card()
-        item.addView(title(heading, 17f))
-        item.addView(label(description, 13f, muted))
-        item.setOnClickListener { action() }
-        item.isClickable = true
-        item.background = rounded(Color.WHITE, 18)
-        item.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
-        return item
+        val item = card(); item.addView(title(heading, 17f)); item.addView(label(description, 13f, muted))
+        item.setOnClickListener { action() }; item.isClickable = true; item.background = rounded(Color.WHITE, 18)
+        item.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }; return item
     }
-
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radius).toFloat()
-    }
-
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
