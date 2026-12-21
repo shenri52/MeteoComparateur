@@ -37,16 +37,7 @@
         "elevation_m": 317.0,
         "distance_km": 1.2
       },
-      "model_errors": [
-        {
-          "model": "Météo-France AROME HD",
-          "error": "HTTP Error 429: Too Many Requests"
-        },
-        {
-          "model": "DWD ICON EU",
-          "error": "HTTP Error 429: Too Many Requests"
-        }
-      ],
+      "model_errors": [],
       "observation_status": "error",
       "observation_error": "CHAUMONT: aucun relevé horaire exploitable. | CHAUMONT: aucun relevé horaire exploitable."
     }
