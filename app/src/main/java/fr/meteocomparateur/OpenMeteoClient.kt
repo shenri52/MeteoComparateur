@@ -13,7 +13,8 @@ data class HourlyForecast(
     val windKmh: Double?,
     val precipitationMm: Double?,
     val feelsLike: Double?,
-    val weatherCode: Int?
+    val weatherCode: Int?,
+    val validAt: java.time.Instant
 )
 data class WeatherSnapshot(val hourly: List<HourlyForecast>)
 
