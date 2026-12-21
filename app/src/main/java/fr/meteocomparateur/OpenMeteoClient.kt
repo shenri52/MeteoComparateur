@@ -22,8 +22,7 @@ object OpenMeteoClient {
         val encodedTimezone = URLEncoder.encode(timezone, "UTF-8")
         val address = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=$latitude&longitude=$longitude" +
-            "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m" +
-            "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,precipitation_probability,apparent_temperature,weather_code&models=$model&forecast_days=2&timezone=$encodedTimezone"
+"&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,precipitation_probability,apparent_temperature,weather_code&models=$model&forecast_days=2&timezone=$encodedTimezone"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
             setRequestProperty("Accept", "application/json")
