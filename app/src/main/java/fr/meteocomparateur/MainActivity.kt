@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import java.time.Instant
@@ -57,10 +58,20 @@ class MainActivity : Activity() {
         root.addView(scroll)
         setContentView(root)
 
-        content.addView(title("METEO - COMPARATEUR", 30f).apply { setTextColor(blue) })
-        content.addView(label("Météo actuelle", 21f, ink, true).apply {
-            setPadding(0, dp(22), 0, dp(8))
-        })
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val menuButton = TextView(this).apply {
+            text = "☰"; textSize = 27f; setTextColor(ink); gravity = Gravity.CENTER
+            setPadding(dp(4), 0, dp(12), 0)
+            setOnClickListener { showMainMenu(this) }
+        }
+        header.addView(menuButton, LinearLayout.LayoutParams(dp(42), dp(44)))
+        val appTitle = title("METEO - COMPARATEUR", 18f).apply {
+            setTextColor(blue); maxLines = 1; isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END; includeFontPadding = false
+        }
+        header.addView(appTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        content.addView(header)
+        content.addView(label("Météo actuelle", 21f, ink, true).apply { setPadding(0, dp(18), 0, dp(8)) })
 
         val cityLine = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -94,23 +105,6 @@ class MainActivity : Activity() {
         searchPanel.addView(searchResults)
         content.addView(searchPanel)
 
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(14), 0, dp(12))
-        }
-        actions.addView(Button(this).apply {
-            text = "Changer de ville"; isAllCaps = false; textSize = 13f
-            setTextColor(blue); background = rounded(Color.WHITE, 12)
-            setOnClickListener { toggleCitySearch() }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(8) })
-        actions.addView(Button(this).apply {
-            text = "Paramètres"; isAllCaps = false; textSize = 13f
-            setTextColor(blue); background = rounded(Color.WHITE, 12)
-            setOnClickListener { showSettings() }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(8) })
-        content.addView(actions)
-
         refreshButton = Button(this).apply {
             text = "Actualiser"; isAllCaps = false; textSize = 14f
             setTextColor(Color.WHITE); background = rounded(blue, 12)
@@ -126,7 +120,7 @@ class MainActivity : Activity() {
         content.addView(label("Les prévisions de chaque fournisseur sont présentées séparément. Les horaires et unités sont harmonisés lorsque les données le permettent.", 11f, muted).apply {
             setPadding(0, dp(16), 0, 0)
         })
-        content.addView(label("Version de test 0.4.0", 11f, muted).apply {
+        content.addView(label("Version de test 0.6.0", 11f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
         })
 
@@ -143,6 +137,35 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
+    }
+
+    private fun showMainMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
+        menu.menu.add("Changer de ville").setOnMenuItemClickListener { if (!searchVisible) toggleCitySearch(); true }
+        menu.menu.add("Paramètres").setOnMenuItemClickListener { showSettings(); true }
+        menu.menu.add("Aide").setOnMenuItemClickListener { showHelp(); true }
+        menu.show()
+    }
+
+    private fun showHelp() {
+        val help = """
+            OPEN-METEO
+            Aucune clé API à créer pour l’offre gratuite non commerciale.
+
+            MET NORWAY
+            Aucun jeton. L’application identifie automatiquement ses requêtes avec un User-Agent dédié.
+
+            INFOCLIMAT
+            Utilisez la page API de prévisions météo d’Infoclimat et récupérez la valeur du paramètre _auth dans l’exemple d’URL JSON. Ne confondez pas cette valeur avec _c ni avec la clé Open Data.
+
+            MÉTÉO-FRANCE
+            Créez un compte sur le portail API officiel, choisissez une API de prévisions horaires/localisées, souscrivez au produit gratuit si disponible, puis suivez sa documentation pour créer les identifiants et jetons. Les jetons peuvent expirer : ne collez jamais votre mot de passe dans l’application.
+
+            SÉCURITÉ
+            Saisissez uniquement vos clés dans les paramètres de l’application. Ne les publiez jamais sur GitHub ni dans une capture d’écran. Vérifiez les quotas et conditions de chaque fournisseur.
+        """.trimIndent()
+        AlertDialog.Builder(this).setTitle("Aide — configuration des fournisseurs")
+            .setMessage(help).setPositiveButton("Fermer", null).show()
     }
 
     private fun toggleCitySearch() {
