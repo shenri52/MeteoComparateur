@@ -17,6 +17,8 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
+import android.view.inputmethod.InputMethodManager
+import android.content.Context
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -156,7 +158,7 @@ class MainActivity : Activity() {
             Aucun jeton. L’application identifie automatiquement ses requêtes avec un User-Agent dédié.
 
             INFOCLIMAT
-            Ouvrez la page API de prévisions pour votre ville. Dans « Méthode personnalisée », cliquez sur le lien de la ligne « API JSON ». Revenez à la page, faites un clic droit sur « lien » (ou un appui long sur mobile), puis « Copier l’adresse du lien ». Collez l’URL complète dans Menu > Paramètres > Infoclimat. L’application extrait automatiquement _auth : ne cherchez pas à le recopier séparément. Ne partagez jamais cette URL, elle contient un secret. L’API de prévisions est différente de l’API Open Data.
+            Les paramètres publics de l’API de prévisions GFS sont intégrés directement dans l’application. Aucune copie de lien ni saisie de jeton n’est nécessaire. Les coordonnées sont adaptées automatiquement à la ville sélectionnée. L’API de prévisions est différente de l’API Open Data.
 
             MÉTÉO-FRANCE
             Créez un compte sur le portail API officiel, choisissez une API de prévisions horaires/localisées, souscrivez au produit gratuit si disponible, puis suivez sa documentation pour créer les identifiants et jetons. Les jetons peuvent expirer : ne collez jamais votre mot de passe dans l’application.
@@ -177,22 +179,13 @@ class MainActivity : Activity() {
     private fun showSettings() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val city = prefs.getString("city", "Aucune ville sélectionnée") ?: "Aucune ville sélectionnée"
-        val tokenInput = EditText(this).apply {
-            hint = "Jeton _auth Infoclimat"
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setSingleLine(true); textSize = 14f
-        }
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
         panel.addView(label("VILLE", 12f, muted, true))
         panel.addView(label(city, 14f, ink).apply { setPadding(0, 0, 0, dp(12)) })
         panel.addView(label("FOURNISSEURS", 12f, muted, true))
+        panel.addView(label("Météo-France : intégration en cours", 13f, muted))
+        panel.addView(label("Infoclimat : API GFS intégrée • aucune saisie nécessaire", 13f, ink))
         panel.addView(label("Open-Meteo : sans clé • MET Norway : sans jeton", 13f, ink))
-        val tokenStatus = if (SecureSecretStore.read(this, "infoclimat_auth").isNullOrBlank()) "jeton non renseigné" else "jeton enregistré"
-        panel.addView(label("Infoclimat : $tokenStatus", 13f, ink))
-        panel.addView(label("Météo-France : intégration ultérieure", 13f, muted))
-        panel.addView(label("Lien API JSON Infoclimat", 13f, ink, true).apply { setPadding(0, dp(12), 0, dp(2)) })
-        panel.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(52)))
-        panel.addView(label("Collez l’adresse du lien API JSON, pas le contenu JSON. L’URL est protégée sur cet appareil.", 11f, muted))
         AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
             .setPositiveButton("Enregistrer") { _, _ ->
                 val entered = tokenInput.text.toString().trim()
@@ -247,6 +240,8 @@ class MainActivity : Activity() {
             .putString("timezone", city.timezone).putString("country", city.country).apply()
         selectedCity.text = city.displayName()
         cityInput.setText(city.name)
+        cityInput.clearFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(cityInput.windowToken, 0)
         searchStatus.text = "Ville enregistrée."
         searchResults.removeAllViews()
         searchVisible = false
@@ -271,6 +266,23 @@ class MainActivity : Activity() {
         providersContainer.removeAllViews()
         worker.execute {
             try {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) addProviderSection("MÉTÉO-FRANCE", "API officielle Météo-France", emptyList(), "Connecteur en cours d’intégration.")
+                }
+                try {
+                    val infoclimat = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        val hourly = infoclimat.map {
+                            ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, null)
+                        }
+                        addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", hourly, "Prévisions Infoclimat • échéances du modèle")
+                    }
+                } catch (infoclimatError: Exception) {
+                    mainHandler.post {
+                        if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Source indisponible : ${infoclimatError.message ?: "erreur réseau"}")
+                    }
+                }
                 val weather = OpenMeteoClient.fetch(latitude, longitude, timezone)
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
@@ -292,27 +304,6 @@ class MainActivity : Activity() {
                     mainHandler.post {
                         if (!isFinishing && !isDestroyed) addProviderSection("MET NORWAY", "MET Norway Locationforecast", emptyList(),
                             "Source indisponible : ${metError.message ?: "erreur réseau"}")
-                    }
-                }
-                try {
-                    val auth = SecureSecretStore.read(this, "infoclimat_auth")
-                    if (!auth.isNullOrBlank()) {
-                        val infoclimat = InfoclimatClient.fetchCached(this, latitude, longitude, timezone, auth)
-                        mainHandler.post {
-                            if (isFinishing || isDestroyed) return@post
-                            val hourly = infoclimat.map {
-                                ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, null)
-                            }
-                            addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", hourly, "Prévisions Infoclimat • échéances du modèle")
-                        }
-                    } else {
-                        mainHandler.post {
-                            if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Collez le lien API JSON dans Menu > Paramètres.")
-                        }
-                    }
-                } catch (infoclimatError: Exception) {
-                    mainHandler.post {
-                        if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Source indisponible : ${infoclimatError.message ?: "erreur réseau"}")
                     }
                 }
                 mainHandler.post {
