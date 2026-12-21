@@ -154,14 +154,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
-        fun heading(text: String) {
+        fun heading(text: String, main: Boolean = false) {
             panel.addView(TextView(this).apply {
                 this.text = text
-                textSize = 14f
+                textSize = if (main) 17f else 14f
                 setTextColor(blue)
                 setTypeface(null, Typeface.BOLD)
                 gravity = Gravity.CENTER
-                setPadding(0, dp(12), 0, dp(4))
+                setPadding(0, if (main) dp(8) else dp(14), 0, dp(5))
             })
         }
         fun paragraph(text: String) {
@@ -170,15 +170,42 @@ class MainActivity : Activity() {
                 textSize = 13f
                 setTextColor(ink)
                 gravity = Gravity.CENTER
-                setPadding(0, 0, 0, dp(4))
+                setPadding(0, 0, 0, dp(5))
             })
         }
-        heading("Aide")
-        heading("Configuration des fournisseurs")
+        fun link(text: String) {
+            panel.addView(TextView(this).apply {
+                this.text = text
+                textSize = 12f
+                setTextColor(blue)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp(3))
+            })
+        }
+
+        heading("Aide", true)
+        heading("Configuration des fournisseurs", true)
+
         heading("Météo-France")
-        paragraph("Créez un compte sur le portail API Météo-France, souscrivez à l’API de prévisions choisie puis générez un jeton d’accès. Ce jeton temporaire sera à renseigner dans Paramètres.")
+        paragraph("Créer un compte sur le portail Météo-France, choisir « PaquetAROME », accepter la licence puis souscrire gratuitement. Dans la configuration de l'API, choisir « API Key » et générer une clé (durée maximale : 3 ans). Copier cette clé dans Paramètres de l'application.")
+        paragraph("Conditions : respecter les quotas affichés sur le portail. Mentionner Météo-France comme source et afficher la date de dernière mise à jour des données. Les données sont réutilisables sous la Licence Ouverte Etalab 2.0.")
+        link("Portail API : portail-api.meteofrance.fr")
+
         heading("Infoclimat")
-        paragraph("L’application interroge directement l’API de prévisions GFS au format JSON. Le lien d’accès fourni en exemple par Infoclimat est intégré ; les coordonnées sont automatiquement remplacées par celles de votre ville. Aucune saisie n’est nécessaire.")
+        paragraph("Aucune clé à saisir. L'application utilise directement l'exemple de lien API de prévisions au format JSON fourni par Infoclimat. Elle remplace automatiquement les coordonnées par celles de la ville choisie.")
+        paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache. Mentionner Infoclimat comme source.")
+        link("API de prévisions : infoclimat.fr/api-previsions-meteo.html")
+
+        heading("Open-Meteo")
+        paragraph("Aucun compte ni aucune clé pour l'offre gratuite non commerciale : l'application envoie automatiquement les coordonnées de la ville.")
+        paragraph("Conditions : usage non commercial pour l'offre gratuite, respect des quotas et attribution Open-Meteo avec un lien vers le fournisseur (licence CC BY 4.0).")
+        link("Documentation et conditions : open-meteo.com")
+
+        heading("MET Norway")
+        paragraph("Aucun compte, aucune clé ni aucun jeton à créer. L'application s'identifie automatiquement dans ses requêtes avec un User-Agent dédié.")
+        paragraph("Conditions : respecter les règles de cache et de fréquence. Pour une même localisation hors zone nordique, ne pas répéter une requête identique plus souvent que toutes les trois heures. Afficher l'attribution MET Norway.")
+        link("Documentation : api.met.no")
+
         AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton("Fermer", null).show()
     }
@@ -204,18 +231,18 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(4))
         })
         val tokenInput = EditText(this).apply {
-            hint = "Coller le jeton Météo-France"
+            hint = "Coller la clé API Météo-France"
             textSize = 13f
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
             setText(SecureSecretStore.read(this@MainActivity, "meteofrance_token").orEmpty())
         }
         panel.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(48)))
-        panel.addView(label("Le jeton est conservé chiffré sur cet appareil. Il peut expirer et devoir être remplacé.", 11f, muted))
+        panel.addView(label("La clé est conservée chiffrée sur cet appareil. Elle expirera à la fin de la durée choisie sur le portail.", 11f, muted))
         AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
             .setPositiveButton("Enregistrer") { _, _ ->
                 SecureSecretStore.save(this, "meteofrance_token", tokenInput.text.toString())
-                weatherStatus.text = if (tokenInput.text.isNullOrBlank()) "Jeton Météo-France effacé." else "Jeton Météo-France enregistré sur cet appareil."
+                weatherStatus.text = if (tokenInput.text.isNullOrBlank()) "Clé API Météo-France effacée." else "Clé API Météo-France enregistrée sur cet appareil."
             }
             .setNegativeButton("Annuler", null)
             .setNeutralButton("Effacer") { _, _ ->
