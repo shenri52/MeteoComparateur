@@ -15,7 +15,9 @@ data class ProviderHourly(
     val temperatureC: Double?,
     val humidityPercent: Double?,
     val windKmh: Double?,
-    val precipitationMm: Double?
+    val precipitationMm: Double?,
+    val gustKmh: Double? = null,
+    val symbolCode: String? = null
 )
 data class ProviderCurrent(
     val provider: String,
@@ -61,6 +63,8 @@ object MetNorwayClient {
                     put("humidityPercent", hour.humidityPercent ?: JSONObject.NULL)
                     put("windKmh", hour.windKmh ?: JSONObject.NULL)
                     put("precipitationMm", hour.precipitationMm ?: JSONObject.NULL)
+                    put("gustKmh", hour.gustKmh ?: JSONObject.NULL)
+                    put("symbolCode", hour.symbolCode ?: JSONObject.NULL)
                 })
             }
         })
@@ -77,7 +81,9 @@ object MetNorwayClient {
                     item.optDouble("temperatureC").takeIf { !item.isNull("temperatureC") },
                     item.optDouble("humidityPercent").takeIf { !item.isNull("humidityPercent") },
                     item.optDouble("windKmh").takeIf { !item.isNull("windKmh") },
-                    item.optDouble("precipitationMm").takeIf { !item.isNull("precipitationMm") }
+                    item.optDouble("precipitationMm").takeIf { !item.isNull("precipitationMm") },
+                    item.optDouble("gustKmh").takeIf { !item.isNull("gustKmh") },
+                    item.optString("symbolCode").takeIf { !item.isNull("symbolCode") && it.isNotBlank() }
                 ))
             }
         }
@@ -124,14 +130,19 @@ object MetNorwayClient {
                     val validAt = try { OffsetDateTime.parse(point.getString("time")).toInstant() } catch (_: DateTimeParseException) { null } ?: continue
                     val data = point.getJSONObject("data")
                     val details = data.getJSONObject("instant").getJSONObject("details")
-                    val nextDetails = data.optJSONObject("next_1_hours")?.optJSONObject("details")
+                    val nextBlock = data.optJSONObject("next_1_hours") ?: data.optJSONObject("next_6_hours")
+                    val nextDetails = nextBlock?.optJSONObject("details")
+                    val nextSummary = nextBlock?.optJSONObject("summary")
+                    val symbolCode = nextSummary?.optString("symbol_code")?.takeIf { !it.isNullOrBlank() }
                     val windMs = details.optDouble("wind_speed").takeIf { details.has("wind_speed") }
+                    val gustMs = details.optDouble("wind_speed_of_gust").takeIf { details.has("wind_speed_of_gust") }
                     add(ProviderHourly(
                         validAt,
                         details.optDouble("air_temperature").takeIf { details.has("air_temperature") },
                         details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") },
                         windMs?.times(3.6),
-                        nextDetails?.let { values -> values.optDouble("precipitation_amount").takeIf { values.has("precipitation_amount") } }
+                        nextDetails?.let { values -> values.optDouble("precipitation_amount").takeIf { values.has("precipitation_amount") } },
+                        gustMs?.times(3.6), symbolCode
                     ))
                 }
             }
