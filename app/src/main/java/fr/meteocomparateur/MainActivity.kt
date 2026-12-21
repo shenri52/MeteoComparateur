@@ -163,6 +163,19 @@ class MainActivity : Activity() {
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
     }
 
+    private fun archiveForecasts(
+        provider: String,
+        forecasts: List<ForecastCardData>,
+        precipitationStartOffsetSeconds: Long,
+        precipitationEndOffsetSeconds: Long
+    ): List<ArchivedForecast> = forecasts.mapNotNull { forecast ->
+        val validAt = try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } ?: return@mapNotNull null
+        ArchivedForecast(
+            provider, Instant.now(), validAt, forecast.temperature, forecast.windKmh, forecast.precipitationMm,
+            forecast.precipitationMm?.let { validAt.plusSeconds(precipitationStartOffsetSeconds) },
+            forecast.precipitationMm?.let { validAt.plusSeconds(precipitationEndOffsetSeconds) }
+        )
+    }
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
         menu.menu.add("Résumé").setOnMenuItemClickListener { showSummary(); true }
@@ -330,6 +343,7 @@ class MainActivity : Activity() {
         providersContainer.removeAllViews()
         worker.execute {
             val periodStart = java.time.ZonedDateTime.now(ZoneId.of(timezone)).withMinute(0).withSecond(0).withNano(0).toInstant()
+            val forecastIssuedAt = Instant.now()
             val periodEnd = periodStart.plusSeconds(24 * 3600)
             var infoclimatForecasts = emptyList<ForecastCardData>()
             var aromeForecasts = emptyList<ForecastCardData>()
@@ -381,6 +395,17 @@ class MainActivity : Activity() {
                 metNorwayStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
+            ForecastHistoryStore.saveRun(
+                this,
+                "${latitude},${longitude}",
+                forecastIssuedAt,
+                mapOf(
+                    "Météo-France" to archiveForecasts("Météo-France", aromeForecasts, -3600L, 0L),
+                    "DWD / ICON EU" to archiveForecasts("DWD / ICON EU", iconForecasts, -3600L, 0L),
+                    "Infoclimat" to archiveForecasts("Infoclimat", infoclimatForecasts, -10800L, 0L),
+                    "MET Norway" to archiveForecasts("MET Norway", metNorwayForecasts, 0L, 3600L)
+                )
+            )
             // Les comparaisons utilisent l'instant exact, pas seulement HH:mm :
             // cela évite de confondre deux échéances de dates différentes.
             val allInstants = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
