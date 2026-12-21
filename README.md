@@ -40,11 +40,11 @@ Le fichier `secrets.properties.example` est un modèle sans véritable secret. L
 
 ## État du projet
 
-Le socle Android est en place sur la branche `feature/android-foundation` : projet Gradle/Kotlin, première activité et interface de test, saisie et mémorisation locale du nom de la ville, ainsi que compilation automatique de l'APK par GitHub Actions.
+Le socle Android est en place sur la branche `feature/android-foundation` : projet Gradle/Kotlin, interface de test et compilation automatique de l'APK par GitHub Actions. La recherche de ville est désormais intégrée : l'utilisateur peut rechercher une commune française, choisir parmi plusieurs résultats et enregistrer localement son nom, ses coordonnées géographiques et son fuseau horaire.
 
-L'APK a été installée avec succès sur le téléphone de test via ADB. Les difficultés rencontrées avec l'installation directe depuis le gestionnaire de fichiers restent à diagnostiquer séparément et ne bloquent donc plus la poursuite du développement.
+La recherche utilise l'API de géocodage Open-Meteo, sans clé API pour cet usage non commercial. Les résultats géographiques sont basés sur GeoNames ; cette attribution devra rester visible dans l'application. L'APK a été installée avec succès sur le téléphone de test via ADB. Le problème d'installation directe depuis le gestionnaire de fichiers pourra être diagnostiqué séparément.
 
-**Fonctionnalités encore à réaliser :** recherche et sélection réelle d'une ville avec ses coordonnées, intégration des fournisseurs météo, affichage des prévisions et comparaison horaire. L'interface actuelle est une base de test et n'affiche pas encore de véritables données météo.
+**Fonctionnalités encore à réaliser :** intégration des fournisseurs météo, affichage des prévisions réelles, cache météo et comparaison horaire. L'interface actuelle ne récupère pas encore de prévisions.
 
 ## Documentation
 
