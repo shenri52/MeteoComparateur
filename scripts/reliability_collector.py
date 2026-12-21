@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""Scheduled, append-only weather forecast verification collector.
+
+The runner downloads observations transiently. Only forecast snapshots (14 days)
+and compact cumulative statistics are committed to the repository.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "config/reliability-cities.json"
+ARCHIVE = ROOT / "data/reliability-forecasts.json"
+SUMMARY = ROOT / "data/reliability-summary.json"
+STATION_LIST = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv"
+S3_YEAR = "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/{year}/psv/GHCNh_{station}_{year}.psv"
+USER_AGENT = "MeteoComparateur-reliability/1.0 (https://github.com/shenri52/MeteoComparateur)"
+MODELS = [
+    ("Météo-France AROME HD", "meteofrance_arome_france_hd"),
+    ("DWD ICON EU", "icon_eu"),
+]
+RETENTION_DAYS = 14
+OBSERVATION_DELAY_HOURS = 96
+MIN_STATION_DISTANCE_KM = 80.0
+MIN_SAMPLES_FOR_RANKING = 24
+
+
+def request(url: str, accept: str = "application/json") -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        return response.read()
+
+
+def load_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def distance_km(a_lat, a_lon, b_lat, b_lon):
+    radius = 6371.0
+    p1, p2 = math.radians(a_lat), math.radians(b_lat)
+    dp = math.radians(b_lat - a_lat)
+    dl = math.radians(b_lon - a_lon)
+    value = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return radius * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value))
+
+
+def parse_station_list(body: bytes):
+    text = body.decode("utf-8-sig", errors="replace")
+    rows = csv.DictReader(text.splitlines())
+    stations = []
+    for row in rows:
+        station_id = (row.get("GHCN_ID") or row.get("STATION") or row.get("ID") or "").strip()
+        try:
+            lat = float(row.get("LATITUDE", ""))
+            lon = float(row.get("LONGITUDE", ""))
+        except (TypeError, ValueError):
+            continue
+        if station_id.upper().startswith("FR"):
+            stations.append({
+                "id": station_id,
+                "name": (row.get("NAME") or row.get("STATION_NAME") or station_id).strip(),
+                "latitude": lat,
+                "longitude": lon,
+                "elevation_m": _float(row.get("ELEVATION")),
+            })
+    if not stations:
+        raise RuntimeError("La liste NOAA ne contient aucune station française exploitable.")
+    return stations
+
+
+def _float(value):
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def nearest_station(city, stations):
+    ranked = sorted(
+        ((distance_km(city["latitude"], city["longitude"], s["latitude"], s["longitude"]), s)
+         for s in stations),
+        key=lambda item: item[0],
+    )
+    for distance, station in ranked:
+        if distance <= MIN_STATION_DISTANCE_KM:
+            return {**station, "distance_km": round(distance, 1)}
+    return None
+
+
+def fetch_model(city, model_id, issued_at):
+    query = urllib.parse.urlencode({
+        "latitude": city["latitude"],
+        "longitude": city["longitude"],
+        "hourly": "temperature_2m,wind_speed_10m",
+        "models": model_id,
+        "forecast_days": 2,
+        "timezone": "UTC",
+        "wind_speed_unit": "kmh",
+    })
+    payload = json.loads(request("https://api.open-meteo.com/v1/forecast?" + query))
+    hourly = payload.get("hourly") or {}
+    times = hourly.get("time") or []
+    temperatures = hourly.get("temperature_2m") or []
+    winds = hourly.get("wind_speed_10m") or []
+    result = []
+    for index, value in enumerate(times):
+        try:
+            valid = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+        except (ValueError, TypeError):
+            continue
+        temp = _float(temperatures[index]) if index < len(temperatures) else None
+        wind = _float(winds[index]) if index < len(winds) else None
+        result.append({
+            "valid_at": valid.isoformat(),
+            "temperature_c": temp,
+            "wind_kmh": wind,
+        })
+    if not result:
+        raise RuntimeError(f"Open-Meteo n'a renvoyé aucune échéance pour {model_id}.")
+    return result
+
+
+def fetch_noaa_observations(station_id, years):
+    observations = {}
+    for year in sorted(set(years)):
+        body = request(S3_YEAR.format(year=year, station=station_id), "text/plain")
+        lines = body.decode("utf-8", errors="replace").splitlines()
+        if not lines or "NoSuchKey" in lines[0] or lines[0].lstrip().startswith("<"):
+            continue
+        header = [part.strip() for part in lines[0].split("|")]
+        indexes = {name: header.index(name) for name in header}
+        required = ["Year", "Month", "Day", "Hour", "Minute"]
+        if any(name not in indexes for name in required):
+            raise RuntimeError(f"Format NOAA inattendu pour {station_id} ({year}).")
+        temp_name = next((n for n in ("temperature", "Temperature") if n in indexes), None)
+        wind_name = next((n for n in ("wind_speed", "Wind_Speed") if n in indexes), None)
+        tqc = next((n for n in ("temperature_Quality_Code", "Temperature_Quality_Code") if n in indexes), None)
+        wqc = next((n for n in ("wind_speed_Quality_Code", "Wind_Speed_Quality_Code") if n in indexes), None)
+        for line in lines[1:]:
+            fields = line.split("|")
+            try:
+                dt = datetime(
+                    int(fields[indexes["Year"]]), int(fields[indexes["Month"]]),
+                    int(fields[indexes["Day"]]), int(fields[indexes["Hour"]]),
+                    int(fields[indexes["Minute"]]), tzinfo=timezone.utc
+                )
+            except (ValueError, IndexError):
+                continue
+            def measure(name, qc):
+                if not name or indexes[name] >= len(fields):
+                    return None
+                if qc and indexes[qc] < len(fields) and fields[indexes[qc]].strip():
+                    return None
+                value = _float(fields[indexes[name]])
+                return value if value is not None and value > -9000 else None
+            temp = measure(temp_name, tqc)
+            wind_ms = measure(wind_name, wqc)
+            if temp is not None or wind_ms is not None:
+                observations[dt.replace(minute=0, second=0, microsecond=0)] = {
+                    "temperature_c": temp,
+                    "wind_kmh": wind_ms * 3.6 if wind_ms is not None else None,
+                }
+    return observations
+
+
+def add_error(bucket, field, error):
+    if error is None:
+        return
+    bucket[field]["n"] += 1
+    bucket[field]["abs_sum"] += abs(error)
+    bucket[field]["sum"] += error
+    bucket[field]["sq_sum"] += error * error
+
+
+def score_records(records, observations, city_id, city_name, station):
+    aggregates = defaultdict(lambda: {
+        "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+    })
+    scored = set()
+    now = datetime.now(timezone.utc)
+    for record in records:
+        issue = datetime.fromisoformat(record["issued_at"].replace("Z", "+00:00"))
+        for model, hours in record.get("models", {}).items():
+            for hour in hours:
+                valid = datetime.fromisoformat(hour["valid_at"].replace("Z", "+00:00"))
+                lead = (valid - issue).total_seconds() / 3600
+                if lead < 0 or lead > 24 or valid > now - timedelta(hours=OBSERVATION_DELAY_HOURS):
+                    continue
+                observed = observations.get(valid.replace(minute=0, second=0, microsecond=0))
+                if observed is None:
+                    continue
+                key = (city_id, model, issue.isoformat(), valid.isoformat())
+                if key in scored:
+                    continue
+                month = valid.strftime("%Y-%m")
+                bucket = aggregates[(city_id, city_name, model, month)]
+                for field, forecast_key in (("temperature", "temperature_c"), ("wind", "wind_kmh")):
+                    forecast = hour.get(forecast_key)
+                    actual = observed.get(forecast_key)
+                    if forecast is not None and actual is not None:
+                        add_error(bucket, field, forecast - actual)
+                scored.add(key)
+    return aggregates, scored
+
+
+def metric(value):
+    n = value["n"]
+    if not n:
+        return {"samples": 0, "mae": None, "bias": None, "rmse": None}
+    return {
+        "samples": n,
+        "mae": round(value["abs_sum"] / n, 3),
+        "bias": round(value["sum"] / n, 3),
+        "rmse": round(math.sqrt(value["sq_sum"] / n), 3),
+    }
+
+
+def main():
+    config = load_json(CONFIG, {})
+    cities = [c for c in config.get("cities", []) if c.get("enabled", True)]
+    if len(cities) > 5:
+        raise RuntimeError("La configuration dépasse la limite de cinq villes.")
+    if not cities:
+        raise RuntimeError("Aucune ville active dans config/reliability-cities.json.")
+
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    issued_at = now.isoformat()
+    archive = load_json(ARCHIVE, {"version": 1, "records": []})
+    records = archive.get("records", [])
+    station_list = parse_station_list(request(STATION_LIST, "text/csv"))
+
+    city_status = []
+    all_aggregates = defaultdict(lambda: {
+        "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+    })
+    for city in cities:
+        city_id = city["id"]
+        station = nearest_station(city, station_list)
+        status = {"city_id": city_id, "city": city["name"], "station": station, "model_errors": []}
+        new_models = {}
+        for label, model_id in MODELS:
+            try:
+                new_models[label] = fetch_model(city, model_id, now)
+            except Exception as error:
+                status["model_errors"].append({"model": label, "error": str(error)[:300]})
+        if new_models:
+            records.append({
+                "city_id": city_id, "city": city["name"], "issued_at": issued_at,
+                "models": new_models,
+            })
+
+        if station:
+            oldest = now - timedelta(days=RETENTION_DAYS + OBSERVATION_DELAY_HOURS // 24 + 2)
+            relevant = [
+                r for r in records
+                if r.get("city_id") == city_id and
+                datetime.fromisoformat(r["issued_at"].replace("Z", "+00:00")) >= oldest
+            ]
+            years = [oldest.year, now.year]
+            try:
+                observations = fetch_noaa_observations(station["id"], years)
+                aggregates, _ = score_records(relevant, observations, city_id, city["name"], station)
+                for key, values in aggregates.items():
+                    target = all_aggregates[(key[0], key[1], key[2], key[3])]
+                    for field in ("temperature", "wind"):
+                        for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
+                            target[field][metric_key] += values[field][metric_key]
+                status["observation_status"] = "ok"
+                status["observation_count_loaded"] = len(observations)
+            except Exception as error:
+                status["observation_status"] = "error"
+                status["observation_error"] = str(error)[:300]
+        else:
+            status["observation_status"] = "no_station_within_80km"
+        city_status.append(status)
+
+    cutoff = now - timedelta(days=RETENTION_DAYS)
+    records = [
+        r for r in records
+        if datetime.fromisoformat(r["issued_at"].replace("Z", "+00:00")) >= cutoff
+    ]
+    ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
+    ARCHIVE.write_text(json.dumps({
+        "version": 1, "updated_at": now.isoformat(), "retention_days": RETENTION_DAYS,
+        "records": records,
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+    by_city = defaultdict(list)
+    for (city_id, city_name, model, month), values in all_aggregates.items():
+        by_city[city_id].append({
+            "city": city_name, "provider": model, "month": month,
+            "temperature": metric(values["temperature"]), "wind": metric(values["wind"]),
+        })
+    summary = {
+        "schema_version": 1,
+        "updated_at": now.isoformat(),
+        "collection_interval_hours": 6,
+        "observation_delay_hours": OBSERVATION_DELAY_HOURS,
+        "raw_retention_days": RETENTION_DAYS,
+        "minimum_samples_for_ranking": MIN_SAMPLES_FOR_RANKING,
+        "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
+        "cities": city_status,
+        "monthly_scores": [item for values in by_city.values() for item in values],
+    }
+    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+    SUMMARY.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Collecte terminée : {len(cities)} ville(s), {len(records)} exécutions conservées.")
+    for item in city_status:
+        print(f"- {item['city']}: NOAA={item.get('observation_status')}, erreurs modèles={len(item['model_errors'])}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print(f"ERREUR COLLECTE: {exc}", file=sys.stderr)
+        raise
