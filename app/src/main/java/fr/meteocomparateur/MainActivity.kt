@@ -156,7 +156,7 @@ class MainActivity : Activity() {
             Aucun jeton. L’application identifie automatiquement ses requêtes avec un User-Agent dédié.
 
             INFOCLIMAT
-            Utilisez la page API de prévisions météo d’Infoclimat et récupérez la valeur du paramètre _auth dans l’exemple d’URL JSON. Ne confondez pas cette valeur avec _c ni avec la clé Open Data.
+            Ouvrez la page API de prévisions pour votre ville. Dans « Méthode personnalisée », cliquez sur le lien de la ligne « API JSON ». Revenez à la page, faites un clic droit sur « lien » (ou un appui long sur mobile), puis « Copier l’adresse du lien ». Collez l’URL complète dans Menu > Paramètres > Infoclimat. L’application extrait automatiquement _auth : ne cherchez pas à le recopier séparément. Ne partagez jamais cette URL, elle contient un secret. L’API de prévisions est différente de l’API Open Data.
 
             MÉTÉO-FRANCE
             Créez un compte sur le portail API officiel, choisissez une API de prévisions horaires/localisées, souscrivez au produit gratuit si disponible, puis suivez sa documentation pour créer les identifiants et jetons. Les jetons peuvent expirer : ne collez jamais votre mot de passe dans l’application.
@@ -190,19 +190,19 @@ class MainActivity : Activity() {
         val tokenStatus = if (SecureSecretStore.read(this, "infoclimat_auth").isNullOrBlank()) "jeton non renseigné" else "jeton enregistré"
         panel.addView(label("Infoclimat : $tokenStatus", 13f, ink))
         panel.addView(label("Météo-France : intégration ultérieure", 13f, muted))
-        panel.addView(label("Jeton Infoclimat (_auth)", 13f, ink, true).apply { setPadding(0, dp(12), 0, dp(2)) })
+        panel.addView(label("Lien API JSON Infoclimat", 13f, ink, true).apply { setPadding(0, dp(12), 0, dp(2)) })
         panel.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(52)))
-        panel.addView(label("Laissez vide pour conserver le jeton actuel. Le jeton est chiffré sur cet appareil.", 11f, muted))
+        panel.addView(label("Collez l’adresse du lien API JSON, pas le contenu JSON. L’URL est protégée sur cet appareil.", 11f, muted))
         AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
             .setPositiveButton("Enregistrer") { _, _ ->
                 val entered = tokenInput.text.toString().trim()
                 if (entered.isNotEmpty()) SecureSecretStore.save(this, "infoclimat_auth", entered)
-                if (entered.isNotEmpty()) weatherStatus.text = "Jeton Infoclimat enregistré sur cet appareil."
+                if (entered.isNotEmpty()) weatherStatus.text = "Accès Infoclimat enregistré sur cet appareil."
             }
             .setNegativeButton("Fermer", null)
             .setNeutralButton("Effacer le jeton") { _, _ ->
                 SecureSecretStore.save(this, "infoclimat_auth", "")
-                weatherStatus.text = "Jeton Infoclimat effacé."
+                weatherStatus.text = "Accès Infoclimat effacé."
             }.show()
     }
 
@@ -307,7 +307,7 @@ class MainActivity : Activity() {
                         }
                     } else {
                         mainHandler.post {
-                            if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Ajoutez votre jeton _auth dans Menu > Paramètres.")
+                            if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Collez le lien API JSON dans Menu > Paramètres.")
                         }
                     }
                 } catch (infoclimatError: Exception) {
