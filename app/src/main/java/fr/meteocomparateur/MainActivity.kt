@@ -34,6 +34,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
     private val ink = Color.rgb(28, 43, 66)
@@ -345,7 +346,7 @@ class MainActivity : Activity() {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
                     .filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }
                     .map {
-                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString())
+                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString())
                     }
                 if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -355,7 +356,7 @@ class MainActivity : Activity() {
             try {
                 val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arome_france_hd", forceRefresh)
                 aromeForecasts = weather.hourly.map {
-                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh)
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString())
                 }
                 if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
@@ -375,7 +376,7 @@ class MainActivity : Activity() {
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
-                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh)
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString())
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -492,7 +493,6 @@ class MainActivity : Activity() {
     private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         comparisonContainer.removeAllViews()
         if (sources.all { it.second.none { f -> f.temperature != null || f.precipitationMm != null } }) return
-        comparisonContainer.addView(sectionTitle("Comparaison des modèles"))
         val table = card()
         fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
             val row = LinearLayout(this).apply {
@@ -513,9 +513,9 @@ class MainActivity : Activity() {
         }
         tableRow(listOf("Modèle", "Temp. min/max", "Pluie", "Vent max"), header = true)
         sources.forEachIndexed { index, (name, values) ->
-            val t = values.mapNotNull { it.temperature }
-            val p = values.mapNotNull { it.precipitationMm }
-            val w = values.mapNotNull { it.windKmh }
+            val t = values.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
+            val p = values.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
+            val w = values.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
@@ -556,9 +556,9 @@ class MainActivity : Activity() {
             val from = start.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
             val blockResults = sources.map { source ->
                 val amounts = source.second.filter { f ->
-                    val instant = try { Instant.parse(f.slotKey) } catch (_: Exception) { null }
-                    instant != null && !instant.isBefore(from) && instant.isBefore(until)
-                }.mapNotNull { it.precipitationMm }
+                    val intervalEnd = try { Instant.parse(f.precipitationEndAt ?: f.slotKey) } catch (_: Exception) { null }
+                    intervalEnd != null && intervalEnd.isAfter(from) && !intervalEnd.isAfter(until)
+                }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
                 if (amounts.isEmpty()) null else amounts.sum() >= 0.1
             }
             val available = blockResults.count { it != null }
@@ -700,6 +700,7 @@ class MainActivity : Activity() {
         val feelsLike: Double?,
         val description: String?,
         val slotKey: String = time,
-        val gustKmh: Double? = null
+        val gustKmh: Double? = null,
+        val precipitationEndAt: String? = null
     )
 }
