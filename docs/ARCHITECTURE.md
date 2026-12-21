@@ -11,9 +11,13 @@ Application Android native en Kotlin, sans serveur personnel et avec une archite
 - **data** : orchestration des chargements, cache local et dépôts.
 - **providers** : un adaptateur indépendant par fournisseur.
 - **security** : stockage et lecture sécurisés des identifiants.
-- **location** : recherche de ville et coordonnées sélectionnées.
+- **location** : recherche de ville et coordonnées sélectionnées. La première implémentation utilise Open-Meteo Geocoding (`/v1/search`) avec le filtre France ; elle conserve l'identifiant GeoNames, la latitude, la longitude, le pays et le fuseau horaire.
 
 Cette séparation est logique ; elle ne préjuge pas encore du découpage final en modules Gradle.
+
+## Recherche de ville
+
+La recherche de commune est effectuée à la demande de l'utilisateur via l'API Open-Meteo Geocoding, sans clé pour l'usage non commercial. Les résultats sont basés sur GeoNames. L'application doit afficher l'attribution de la source de géocodage. La sélection conserve localement le nom, l'identifiant de lieu, les coordonnées et le fuseau horaire ; aucune géolocalisation continue n'est utilisée.
 
 ## Contrat commun d'un fournisseur
 
