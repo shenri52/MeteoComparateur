@@ -59,6 +59,14 @@ def distance_km(a_lat, a_lon, b_lat, b_lon):
     return radius * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value))
 
 
+def _float(value):
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
+
+
 def fetch_dataset_resources(url):
     payload = json.loads(request(url))
     return payload.get("resources") or []
