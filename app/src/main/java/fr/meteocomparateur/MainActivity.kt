@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        selectedCity = label("Aucune ville sélectionnée", 14f, muted)
+        selectedCity = label("Aucune ville sélectionnée", 14f, muted).apply { setSingleLine(true) }
         cityLine.addView(selectedCity, LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(cityLine)
 
