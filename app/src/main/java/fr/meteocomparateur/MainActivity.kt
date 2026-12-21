@@ -409,10 +409,10 @@ class MainActivity : Activity() {
                 val metDetail = align(metNorwayForecasts, detailInstants)
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
                 renderProviderGrid(listOf(
-                    ProviderSection("Météo-France", "AROME HD", aromeDetail, aromeStatus),
-                    ProviderSection("Allemagne (DWD)", "ICON EU", iconDetail, iconStatus),
-                    ProviderSection("Infoclimat", "GFS • pluie cumulée sur 3 h", infoDetail, infoclimatStatus),
-                    ProviderSection("MET Norway", "ECMWF HRES", metDetail, metNorwayStatus)
+                    ProviderSection("Météo-France", "", aromeDetail, aromeStatus),
+                    ProviderSection("Allemagne (DWD)", "", iconDetail, iconStatus),
+                    ProviderSection("Infoclimat", "", infoDetail, infoclimatStatus),
+                    ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
                 weatherStatus.visibility = if (allInstants.isEmpty()) View.VISIBLE else View.GONE
@@ -441,7 +441,6 @@ class MainActivity : Activity() {
     private fun providerCard(item: ProviderSection): LinearLayout {
         val section = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
         section.addView(title(item.name, 13f))
-        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
         if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
         if (item.forecasts.isEmpty()) {
             section.addView(label("Aucune donnée horaire.", 11f, muted))
@@ -467,8 +466,13 @@ class MainActivity : Activity() {
             setPadding(dp(if (compact) 7 else 10), dp(if (compact) 8 else 12), dp(if (compact) 7 else 10), dp(if (compact) 8 else 12))
             background = rounded(Color.rgb(245, 248, 253), 12)
         }
-        item.addView(label(data.time, 12f, blue, true))
-        item.addView(title(data.temperature?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—", if (compact) 19f else 22f))
+        val timeAndTemperature = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        timeAndTemperature.addView(label(data.time, 12f, blue, true), LinearLayout.LayoutParams(0, -2, 1f))
+        timeAndTemperature.addView(title(data.temperature?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—", if (compact) 19f else 22f).apply { gravity = Gravity.END })
+        item.addView(timeAndTemperature, LinearLayout.LayoutParams(-1, -2))
         if (!compact) item.addView(label("Ressenti : ${data.feelsLike?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—"}", 10f, muted))
         item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 9f, ink))
         item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
