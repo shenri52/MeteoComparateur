@@ -18,8 +18,8 @@ data class ArchivedForecast(
 
 object ForecastHistoryStore {
     private const val PREFS = "forecast_history"
-    private const val MAX_RUNS_PER_CITY = 28
-    private const val MIN_RUN_INTERVAL_SECONDS = 30 * 60L
+    private const val MAX_RUNS_PER_CITY = 42
+    private const val MIN_RUN_INTERVAL_SECONDS = 6 * 60 * 60L
 
     fun saveRun(
         context: Context,
