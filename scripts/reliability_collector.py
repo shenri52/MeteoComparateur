@@ -187,12 +187,13 @@ def add_error(bucket, field, error):
     bucket[field]["sq_sum"] += error * error
 
 
-def score_records(records, observations, city_id, city_name, station):
+def score_records(records, observations, city_id, city_name, station, already_scored):
     aggregates = defaultdict(lambda: {
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
     })
-    scored = set()
+    scored = set(already_scored)
+    new_scored = set()
     now = datetime.now(timezone.utc)
     for record in records:
         issue = datetime.fromisoformat(record["issued_at"].replace("Z", "+00:00"))
@@ -215,8 +216,10 @@ def score_records(records, observations, city_id, city_name, station):
                     actual = observed.get(forecast_key)
                     if forecast is not None and actual is not None:
                         add_error(bucket, field, forecast - actual)
-                scored.add(key)
-    return aggregates, scored
+                if any(hour.get(k) is not None and observed.get(k) is not None for k in ("temperature_c", "wind_kmh")):
+                    scored.add(key)
+                    new_scored.add(key)
+    return aggregates, new_scored
 
 
 def metric(value):
@@ -246,6 +249,8 @@ def main():
     station_list = parse_station_list(request(STATION_LIST, "text/csv"))
 
     city_status = []
+    persisted = load_json(ROOT / "data/reliability-aggregates.json", {"version": 1, "monthly": {}})
+    already_scored = set(persisted.get("scored_keys", []))
     all_aggregates = defaultdict(lambda: {
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
@@ -276,12 +281,21 @@ def main():
             years = [oldest.year, now.year]
             try:
                 observations = fetch_noaa_observations(station["id"], years)
-                aggregates, _ = score_records(relevant, observations, city_id, city["name"], station)
+                aggregates, newly_scored = score_records(
+                    relevant, observations, city_id, city["name"], station, already_scored
+                )
                 for key, values in aggregates.items():
-                    target = all_aggregates[(key[0], key[1], key[2], key[3])]
+                    month_key = "|".join(key)
+                    target = persisted.setdefault("monthly", {}).setdefault(month_key, {
+                        "city_id": key[0], "city": key[1], "provider": key[2], "month": key[3],
+                        "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+                        "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+                    })
                     for field in ("temperature", "wind"):
                         for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                             target[field][metric_key] += values[field][metric_key]
+                already_scored.update(newly_scored)
+                status["newly_scored_pairs"] = len(newly_scored)
                 status["observation_status"] = "ok"
                 status["observation_count_loaded"] = len(observations)
             except Exception as error:
@@ -302,10 +316,16 @@ def main():
         "records": records,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
-    by_city = defaultdict(list)
-    for (city_id, city_name, model, month), values in all_aggregates.items():
-        by_city[city_id].append({
-            "city": city_name, "provider": model, "month": month,
+    persisted["scored_keys"] = sorted(already_scored)
+    (ROOT / "data").mkdir(parents=True, exist_ok=True)
+    (ROOT / "data/reliability-aggregates.json").write_text(
+        json.dumps(persisted, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8"
+    )
+    monthly_scores = []
+    for values in persisted.get("monthly", {}).values():
+        monthly_scores.append({
+            "city_id": values["city_id"], "city": values["city"],
+            "provider": values["provider"], "month": values["month"],
             "temperature": metric(values["temperature"]), "wind": metric(values["wind"]),
         })
     summary = {
@@ -317,7 +337,7 @@ def main():
         "minimum_samples_for_ranking": MIN_SAMPLES_FOR_RANKING,
         "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
         "cities": city_status,
-        "monthly_scores": [item for values in by_city.values() for item in values],
+        "monthly_scores": monthly_scores,
     }
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
