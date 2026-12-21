@@ -211,9 +211,9 @@ class MainActivity : Activity() {
             try {
                 val history = ForecastHistoryStore.read(this, "$latitude,$longitude")
                 if (history.isEmpty()) throw IllegalStateException("L'historique des prévisions est encore vide. L'application doit enregistrer des prévisions avant de pouvoir les vérifier.")
-                val cutoff = Instant.now().minusSeconds(72 * 3600L)
+                val cutoff = Instant.now().minusSeconds(96 * 3600L)
                 val earliest = history.minOf { it.validAt }
-                if (!earliest.isBefore(cutoff)) throw IllegalStateException("Les prévisions sont archivées. Il faut attendre au moins 3 jours pour que les observations horaires soient publiées et comparables.")
+                if (!earliest.isBefore(cutoff)) throw IllegalStateException("Les prévisions sont archivées. Il faut attendre au moins 4 jours pour que les observations horaires soient publiées et comparables.")
                 val from = maxOf(earliest, cutoff.minusSeconds(14 * 24 * 3600L))
                 val observations = NoaaObservationClient.fetch(this, latitude, longitude, from, cutoff)
                 val scores = ForecastVerification.calculate(history, observations.observations)
