@@ -206,19 +206,19 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                 observed = observations.get(valid.replace(minute=0, second=0, microsecond=0))
                 if observed is None:
                     continue
-                key = "|".join((city_id, model, issue.isoformat(), valid.isoformat()))
-                if key in scored:
-                    continue
+                base_key = "|".join((city_id, model, issue.isoformat(), valid.isoformat()))
                 month = valid.strftime("%Y-%m")
                 bucket = aggregates[(city_id, city_name, model, month)]
                 for field, forecast_key in (("temperature", "temperature_c"), ("wind", "wind_kmh")):
+                    key = base_key + "|" + field
+                    if key in scored:
+                        continue
                     forecast = hour.get(forecast_key)
                     actual = observed.get(forecast_key)
                     if forecast is not None and actual is not None:
                         add_error(bucket, field, forecast - actual)
-                if any(hour.get(k) is not None and observed.get(k) is not None for k in ("temperature_c", "wind_kmh")):
-                    scored.add(key)
-                    new_scored.add(key)
+                        scored.add(key)
+                        new_scored.add(key)
     return aggregates, new_scored
 
 
@@ -327,7 +327,8 @@ def main():
         issue = record["issued_at"]
         for model, hours in record.get("models", {}).items():
             for hour in hours:
-                retained_keys.add("|".join((record["city_id"], model, issue, hour["valid_at"])))
+                retained_keys.add("|".join((record["city_id"], model, issue, hour["valid_at"], "temperature")))
+                retained_keys.add("|".join((record["city_id"], model, issue, hour["valid_at"], "wind")))
     persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
