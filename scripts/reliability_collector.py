@@ -83,7 +83,7 @@ def department_hourly_resource(department):
 
 
 def parse_meteofrance_datetime(value):
-    digits = re.sub(r"\\D", "", value or "")
+    digits = re.sub(r"\D", "", value or "")
     for fmt, length in (("%Y%m%d%H%M%S", 14), ("%Y%m%d%H%M", 12), ("%Y%m%d%H", 10)):
         if len(digits) >= length:
             try:
@@ -99,7 +99,7 @@ def quality_ok(row, key):
 
 
 def parse_meteofrance_hourly(body):
-    if body[:2] == b"\\x1f\\x8b":
+    if body[:2] == b"\x1f\x8b":
         body = gzip.decompress(body)
     text = body.decode("utf-8-sig", errors="replace")
     sample = text[:4096]
@@ -431,7 +431,7 @@ def main():
     persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
-        json.dumps(persisted, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8"
+        json.dumps(persisted, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
     )
     monthly_scores = []
     for values in persisted.get("monthly", {}).values():
