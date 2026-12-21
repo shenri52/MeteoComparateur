@@ -303,10 +303,10 @@ class MainActivity : Activity() {
             var aromeForecasts = emptyList<ForecastCardData>()
             var iconForecasts = emptyList<ForecastCardData>()
             var metNorwayForecasts = emptyList<ForecastCardData>()
-            var infoclimatStatus = "Prévisions Infoclimat • échéances du modèle"
-            var aromeStatus = "Modèle Météo-France AROME France HD • via Open-Meteo"
-            var iconStatus = "Modèle DWD ICON EU • via Open-Meteo"
-            var metNorwayStatus = "Prévisions MET Norway"
+            var infoclimatStatus = ""
+            var aromeStatus = ""
+            var iconStatus = ""
+            var metNorwayStatus = ""
 
             try {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
@@ -385,7 +385,7 @@ class MainActivity : Activity() {
         val section = card()
         section.addView(title(name, 16f))
         if (subtitle.isNotBlank()) section.addView(label(subtitle, 11f, muted))
-        section.addView(label(status, 11f, muted).apply { setPadding(0, dp(4), 0, dp(8)) })
+        if (status.isNotBlank()) section.addView(label(status, 11f, muted).apply { setPadding(0, dp(4), 0, dp(8)) })
         if (forecasts.isEmpty()) {
             section.addView(label("Aucune prévision horaire disponible.", 13f, muted))
         } else {
