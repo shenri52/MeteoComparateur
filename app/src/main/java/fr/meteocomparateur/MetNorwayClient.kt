@@ -26,7 +26,7 @@ object MetNorwayClient {
         val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
         val fetchedAt = prefs.getLong("${locationKey}_fetched_at", 0L)
         val cachedJson = prefs.getString(locationKey, null)
-        if (cachedJson != null && System.currentTimeMillis() - fetchedAt in 0 until CACHE_TTL_MS) {
+        if (cachedJson != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
             return fromJson(JSONObject(cachedJson))
         }
         val fresh = fetch(latitude, longitude)
@@ -67,7 +67,7 @@ object MetNorwayClient {
             connectTimeout = 15000
             readTimeout = 15000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoComparateur/0.3 (https://github.com/shenri52/MeteoComparateur)")
+            setRequestProperty("User-Agent", "MeteoComparateur/0.4 (https://github.com/shenri52/MeteoComparateur)")
         }
         try {
             val status = connection.responseCode
