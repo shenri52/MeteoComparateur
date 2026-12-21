@@ -1,8 +1,12 @@
 package fr.meteocomparateur
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -19,6 +23,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -39,6 +48,7 @@ class MainActivity : Activity() {
     private lateinit var selectedCity: TextView
     private lateinit var weatherStatus: TextView
     private lateinit var providersContainer: LinearLayout
+    private lateinit var comparisonContainer: LinearLayout
     private lateinit var refreshButton: Button
     private var refreshInProgress = false
     private var firstResume = true
@@ -81,6 +91,10 @@ class MainActivity : Activity() {
         }
         selectedCity = label("Aucune ville sélectionnée", 14f, muted).apply { setSingleLine(true) }
         cityLine.addView(selectedCity, LinearLayout.LayoutParams(0, -2, 1f))
+        cityLine.addView(Button(this).apply {
+            text = "Ma position"; isAllCaps = false; textSize = 12f
+            setOnClickListener { locateMe() }
+        }, LinearLayout.LayoutParams(-2, dp(42)))
         content.addView(cityLine)
 
         searchPanel = LinearLayout(this).apply {
@@ -110,13 +124,15 @@ class MainActivity : Activity() {
         refreshButton = Button(this).apply {
             text = "Actualiser"; isAllCaps = false; textSize = 14f
             setTextColor(Color.WHITE); background = rounded(blue, 12)
-            setOnClickListener { refreshWeather() }
+            setOnClickListener { refreshWeather(forceRefresh = true) }
         }
         content.addView(refreshButton, LinearLayout.LayoutParams(-1, dp(46)).apply {
             topMargin = dp(2); bottomMargin = dp(12)
         })
         weatherStatus = label("Chargement des prévisions…", 13f, muted)
         content.addView(weatherStatus)
+        comparisonContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(comparisonContainer)
         providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(providersContainer)
         content.addView(label("Les valeurs non disponibles sont indiquées par un tiret.", 11f, muted).apply {
@@ -278,10 +294,10 @@ class MainActivity : Activity() {
         searchResults.removeAllViews()
         searchVisible = false
         searchPanel.visibility = View.GONE
-        refreshWeather()
+        refreshWeather(forceRefresh = true)
     }
 
-    private fun refreshWeather() {
+    private fun refreshWeather(forceRefresh: Boolean = false) {
         if (refreshInProgress) return
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
@@ -320,9 +336,9 @@ class MainActivity : Activity() {
             }
 
             try {
-                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone, "meteofrance_arome_france_hd")
+                val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arome_france_hd", forceRefresh)
                 aromeForecasts = weather.hourly.map {
-                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString())
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh)
                 }
                 if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
@@ -330,7 +346,7 @@ class MainActivity : Activity() {
             }
 
             try {
-                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone, "icon_eu")
+                val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "icon_eu", forceRefresh)
                 iconForecasts = weather.hourly.map {
                     ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString())
                 }
@@ -342,7 +358,7 @@ class MainActivity : Activity() {
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
-                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null, it.validAt.toString())
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh)
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -365,10 +381,15 @@ class MainActivity : Activity() {
 
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                addProviderSection("Météo-France", "Modèle AROME HD via Open-Meteo", align(aromeForecasts), aromeStatus)
-                addProviderSection("Météo Allemagne (DWD)", "Modèle ICON EU via Open-Meteo", align(iconForecasts), iconStatus)
-                addProviderSection("Infoclimat", "Modèle GFS • précipitations : cumul sur 3 h", align(infoclimatForecasts), infoclimatStatus)
-                addProviderSection("MET Norway", "", align(metNorwayForecasts), metNorwayStatus)
+                val arome = align(aromeForecasts)
+                val icon = align(iconForecasts)
+                val info = align(infoclimatForecasts)
+                val met = align(metNorwayForecasts)
+                renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
+                addProviderSection("Météo-France", "Modèle AROME HD via Open-Meteo", arome, aromeStatus)
+                addProviderSection("Météo Allemagne (DWD)", "Modèle ICON EU via Open-Meteo", icon, iconStatus)
+                addProviderSection("Infoclimat", "Modèle GFS • précipitations : cumul sur 3 h", info, infoclimatStatus)
+                addProviderSection("MET Norway", "", met, metNorwayStatus)
                 weatherStatus.text = if (allInstants.isEmpty()) {
                     "Aucune échéance horaire reçue • ${selectedCity.text}"
                 } else {
@@ -414,9 +435,124 @@ class MainActivity : Activity() {
         item.addView(label("Ressenti : ${data.feelsLike?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—"}", 10f, muted))
         item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 10f, ink))
         item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
+        item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
         item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 10f, ink))
         data.description?.let { item.addView(label(it, 10f, muted)) }
         return item
+    }
+
+    private fun metNorwayDescription(code: String?): String? {
+        val key = code?.substringBefore('_') ?: return null
+        return when (key) {
+            "clearsky" -> "Ciel dégagé"; "fair" -> "Beau temps"; "partlycloudy" -> "Partiellement nuageux"
+            "cloudy" -> "Nuageux"; "fog" -> "Brouillard"
+            "lightrain", "rain", "heavyrain", "rainshowers", "heavyrainshowers" -> "Pluie"
+            "lightsnow", "snow", "heavysnow", "snowshowers" -> "Neige"
+            "sleet", "lightsleet", "heavysleet" -> "Pluie et neige mêlées"
+            "thunderstorm", "rainandthunder" -> "Orage"
+            else -> code.replace('_', ' ')
+        }
+    }
+
+    private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
+        comparisonContainer.removeAllViews()
+        if (sources.all { it.second.none { f -> f.temperature != null || f.precipitationMm != null } }) return
+        comparisonContainer.addView(sectionTitle("Résumé comparatif • 24 h"))
+        val summary = card()
+        sources.forEach { (name, values) ->
+            val t = values.mapNotNull { it.temperature }; val p = values.mapNotNull { it.precipitationMm }
+            val w = values.mapNotNull { it.windKmh }; val g = values.mapNotNull { it.gustKmh }
+            val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.0f / %.0f °C", t.minOrNull(), t.maxOrNull())
+            val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
+            val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f", it) } ?: "—"
+            val gust = g.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f", it) } ?: "—"
+            summary.addView(title(name, 13f))
+            summary.addView(label("Temp. min/max : $temp   •   Pluie : $rain", 12f, ink))
+            summary.addView(label("Vent max / rafales max : $wind / $gust km/h", 12f, muted))
+        }
+        comparisonContainer.addView(summary, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
+        comparisonContainer.addView(sectionTitle("Évolution des températures"))
+        val chart = card(); chart.addView(TemperatureChartView(sources))
+        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
+        sources.forEachIndexed { i, item -> chart.addView(label("●  " + item.first, 11f, colors[i])) }
+        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
+        comparisonContainer.addView(sectionTitle("Pluie annoncée • par tranche de 3 h"))
+        val rainCard = card()
+        val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        for (block in 0 until 8) {
+            val from = start.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
+            val count = sources.count { source ->
+                val amounts = source.second.filter { f ->
+                    val instant = try { Instant.parse(f.slotKey) } catch (_: Exception) { null }
+                    instant != null && !instant.isBefore(from) && instant.isBefore(until)
+                }.mapNotNull { it.precipitationMm }
+                amounts.isNotEmpty() && amounts.sum() >= 0.1
+            }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(label(formatHour(from, zone), 12f, ink, true), LinearLayout.LayoutParams(dp(62),-2))
+            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (i in 0..3) bar.addView(View(this@MainActivity).apply {
+                setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
+            }, LinearLayout.LayoutParams(0,dp(10),1f).apply { rightMargin = dp(3) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(14),1f))
+            row.addView(label("$count/4",12f,ink,true),LinearLayout.LayoutParams(dp(38),-2))
+            rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(26)))
+        }
+        rainCard.addView(label("Seuil : 0,1 mm sur 3 h. Le nombre de modèles n'est pas une probabilité.",10f,muted))
+        comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
+    }
+
+    private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
+        private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(165)) }
+        override fun onDraw(canvas: Canvas) {
+            val all = sources.flatMap { it.second }.mapNotNull { f ->
+                val x = try { Instant.parse(f.slotKey).epochSecond.toDouble() } catch (_: Exception) { null }
+                if (x != null && f.temperature != null) x to f.temperature.toFloat() else null
+            }
+            if (all.size < 2) { paint.color = muted; paint.textSize = dp(12).toFloat(); canvas.drawText("Données insuffisantes pour le graphique.",0f,dp(40).toFloat(),paint); return }
+            val minX=all.minOf{it.first}; val maxX=all.maxOf{it.first}; val minY=all.minOf{it.second}-1f; val maxY=all.maxOf{it.second}+1f
+            val l=dp(30).toFloat(); val rr=width-dp(8).toFloat(); val top=dp(10).toFloat(); val bottom=dp(140).toFloat()
+            paint.color=Color.LTGRAY; paint.strokeWidth=dp(1).toFloat()
+            canvas.drawLine(l,top,l,bottom,paint); canvas.drawLine(l,bottom,rr,bottom,paint)
+            for(tick in 0..4){val y=bottom-(bottom-top)*tick/4f;paint.color=Color.LTGRAY;canvas.drawLine(l,y,rr,y,paint);paint.color=muted;paint.textSize=dp(10).toFloat();canvas.drawText(String.format(Locale.FRANCE,"%.0f°",minY+(maxY-minY)*tick/4f),0f,y+dp(4),paint)}
+            sources.forEachIndexed { index, src ->
+                val pts=src.second.mapNotNull{f->val x=try{Instant.parse(f.slotKey).epochSecond.toDouble()}catch(_:Exception){null};if(x!=null&&f.temperature!=null)x to f.temperature.toFloat()else null}.sortedBy{it.first}
+                if(pts.isEmpty())return@forEachIndexed
+                val path=Path();paint.color=colors[index];paint.strokeWidth=dp(2).toFloat();paint.style=Paint.Style.STROKE
+                pts.forEachIndexed{i,p->val x=l+((p.first-minX)/(maxX-minX).coerceAtLeast(1.0)).toFloat()*(rr-l);val y=bottom-((p.second-minY)/(maxY-minY).coerceAtLeast(1f))*(bottom-top);if(i==0)path.moveTo(x,y)else path.lineTo(x,y)}
+                canvas.drawPath(path,paint);paint.style=Paint.Style.FILL
+            }
+        }
+    }
+
+    private fun locateMe() {
+        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),4102);return
+        }
+        val manager=getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val provider=listOf(LocationManager.NETWORK_PROVIDER,LocationManager.GPS_PROVIDER).firstOrNull{try{manager.isProviderEnabled(it)}catch(_:Exception){false}}
+        if(provider==null){weatherStatus.text="Activez la localisation pour utiliser Ma position.";return}
+        weatherStatus.text="Localisation ponctuelle en cours…"
+        val listener=object:LocationListener{override fun onLocationChanged(location:Location){manager.removeUpdates(this);saveCurrentLocation(location)}}
+        try{
+            if(Build.VERSION.SDK_INT>=30)manager.getCurrentLocation(provider,null,mainExecutor){loc->if(loc!=null)saveCurrentLocation(loc)else weatherStatus.text="Position indisponible. Réessayez."}
+            else manager.requestSingleUpdate(provider,listener,Looper.getMainLooper())
+        }catch(_:SecurityException){weatherStatus.text="Autorisation de localisation refusée."}
+    }
+
+    private fun saveCurrentLocation(location:Location){
+        getSharedPreferences("meteo_preferences",MODE_PRIVATE).edit().putString("city","Ma position")
+            .putString("latitude",location.latitude.toString()).putString("longitude",location.longitude.toString())
+            .putString("timezone",java.time.ZoneId.systemDefault().id).putString("country","Position actuelle").apply()
+        selectedCity.text="Ma position";cityInput.setText("");searchVisible=false;searchPanel.visibility=View.GONE
+        refreshWeather(forceRefresh=true)
+    }
+
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==4102){if(grantResults.any{it==PackageManager.PERMISSION_GRANTED})locateMe()else weatherStatus.text="Autorisation refusée. Choisissez une ville manuellement."}
     }
 
     private fun formatHour(instant: Instant, timezone: String): String =
@@ -453,6 +589,7 @@ class MainActivity : Activity() {
         val precipitationProbability: Int?,
         val feelsLike: Double?,
         val description: String?,
-        val slotKey: String = time
+        val slotKey: String = time,
+        val gustKmh: Double? = null
     )
 }
