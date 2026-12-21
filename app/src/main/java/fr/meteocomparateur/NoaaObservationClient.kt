@@ -16,15 +16,20 @@ object NoaaObservationClient {
     private const val STATION_LIST_CACHE_MS = 30L * 24 * 60 * 60 * 1000
 
     fun fetch(context: android.content.Context, latitude: Double, longitude: Double, from: Instant, until: Instant): ObservationSet {
-        val stations = loadStations(context).filter { it.id.startsWith("FR", ignoreCase = true) }
-        val station = stations.map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
-            .filter { it.second <= 80.0 }.minByOrNull { it.second }?.first
-            ?: throw IllegalStateException("Aucune station NOAA française trouvée à moins de 80 km.")
-        val distance = distanceKm(latitude, longitude, station.latitude, station.longitude)
+        val candidates = loadStations(context).filter { it.id.startsWith("FR", ignoreCase = true) }
+            .map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
+            .filter { it.second <= 80.0 }.sortedBy { it.second }.take(8)
+        if (candidates.isEmpty()) throw IllegalStateException("Aucune station NOAA française trouvée à moins de 80 km.")
         val years = (from.atZone(ZoneOffset.UTC).year..until.atZone(ZoneOffset.UTC).year)
-        val observations = years.flatMap { loadYear(station, it) }.filter { !it.validAt.isBefore(from) && !it.validAt.isAfter(until) }
-        if (observations.isEmpty()) throw IllegalStateException("La station ${station.name} ne fournit pas d'observations horaires sur la période demandée.")
-        return ObservationSet(station, distance, observations)
+        var lastError: Exception? = null
+        for ((station, distance) in candidates) {
+            try {
+                val observations = years.flatMap { loadYearCached(context, station, it) }
+                    .filter { !it.validAt.isBefore(from) && !it.validAt.isAfter(until) }
+                if (observations.isNotEmpty()) return ObservationSet(station, distance, observations)
+            } catch (error: Exception) { lastError = error }
+        }
+        throw IllegalStateException(lastError?.message ?: "Aucune station NOAA proche ne fournit de relevés horaires sur la période.")
     }
 
     private fun loadStations(context: android.content.Context): List<WeatherStation> {
@@ -38,7 +43,7 @@ object NoaaObservationClient {
         }
         val lines = file.readLines(Charsets.UTF_8)
         if (lines.size < 2) throw IllegalStateException("Liste des stations NOAA vide ou invalide.")
-        val header = parseCsv(lines.first()).map { it.trim().uppercase(Locale.US) }
+        val header = parseCsv(lines.first()).map { it.trim().removePrefix("\uFEFF").uppercase(Locale.US) }
         fun index(vararg names: String): Int = names.firstNotNullOfOrNull { name -> header.indexOf(name).takeIf { it >= 0 } } ?: -1
         val idIndex = index("GHCN_ID", "STATION", "ID")
         val latIndex = index("LATITUDE")
@@ -56,9 +61,22 @@ object NoaaObservationClient {
         }
     }
 
-    private fun loadYear(station: WeatherStation, year: Int): List<StationObservation> {
-        val url = "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/$year/psv/GHCNh_${station.id}_$year.psv"
-        val lines = get(url).lineSequence().filter { it.isNotBlank() }.iterator()
+    private fun loadYearCached(context: android.content.Context, station: WeatherStation, year: Int): List<StationObservation> {
+        val file = java.io.File(context.cacheDir, "ghcnh_${station.id}_$year.psv")
+        val stamp = java.io.File(context.cacheDir, "ghcnh_${station.id}_$year.stamp")
+        val fresh = file.exists() && stamp.exists() && System.currentTimeMillis() - (stamp.readText().toLongOrNull() ?: 0L) < 24L * 60 * 60 * 1000
+        if (!fresh) {
+            val address = "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/$year/psv/GHCNh_${station.id}_$year.psv"
+            file.writeText(get(address), Charsets.UTF_8)
+            stamp.writeText(System.currentTimeMillis().toString())
+        }
+        return parseYear(station, year, file.readText(Charsets.UTF_8))
+    }
+    private fun loadYear(station: WeatherStation, year: Int): List<StationObservation> =
+        parseYear(station, year, get("https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/$year/psv/GHCNh_${station.id}_$year.psv"))
+
+    private fun parseYear(station: WeatherStation, year: Int, body: String): List<StationObservation> {
+        val lines = body.lineSequence().filter { it.isNotBlank() }.iterator()
         if (!lines.hasNext()) return emptyList()
         val header = lines.next().split('|').map { it.trim() }
         fun idx(name: String) = header.indexOf(name)
