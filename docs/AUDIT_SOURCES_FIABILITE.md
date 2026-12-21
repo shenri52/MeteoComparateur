@@ -125,3 +125,15 @@ La source de référence est désormais le jeu **Données climatologiques de bas
 La station officielle CHAUMONT-SEMOUTIERS est identifiée dans les documents Météo-France sous le numéro de poste **52469001** (48.092167, 5.046000 ; altitude 294 m). Ce numéro est différent des identifiants NOAA précédemment affichés.
 
 **Validation restante :** le collecteur doit encore réussir son premier traitement complet du CSV actuel et confirmer les en-têtes, les unités, les codes qualité, la disponibilité des mesures récentes et les deux stations candidates. Aucun score n'est annoncé avant cette vérification.
+
+
+### Premier traitement CSV Météo-France réussi
+
+Le workflow de collecte a exécuté le collecteur avec succès le 21/12/2026 :
+- CSV sélectionné : `HOR_departement_52_periode_2025-2026` ;
+- 369 observations horaires récentes chargées pour la station de référence ;
+- station la plus proche : **CHAUMONT-SEMOUTIERS (52469001)** à **7,2 km** du point Chaumont configuré ;
+- seconde station candidate : **BOURDONS_SAPC (52061002)** à **16,6 km** ;
+- trois sources de prévisions (AROME HD, ICON EU et MET Norway) sans erreur de récupération.
+
+Le statut Météo-France est `ok`. Aucun score n'est encore calculé à cette première collecte : les prévisions enregistrées doivent d'abord atteindre le délai d'observation de 96 heures. Le premier calcul comparatif pourra donc apparaître après maturation des premières échéances.
