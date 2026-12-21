@@ -61,4 +61,12 @@ L'APK précédente a été installée avec succès sur le téléphone de test vi
 
 La version actuelle garde un historique temporaire sur le téléphone, plafonné à 42 exécutions par ville. Ce plafond évite une croissance illimitée du stockage, mais ne constitue pas encore une archive d'étude à long terme.
 
-Une centralisation GitHub est envisagée : les relevés nécessaires au calcul devront d'abord être transmis de façon sécurisée depuis l'application ou un service intermédiaire. Un simple fichier YAML en lecture seule ne suffit pas, à lui seul, à recevoir les relevés des téléphones. Les statistiques agrégées pourront ensuite être conservées durablement tandis que les données brutes anciennes seront supprimées ou compactées. Aucun jeton GitHub personnel ne devra être intégré à l'APK.
+Une première chaîne de collecte centralisée est préparée sur la branche `feature/android-foundation` :
+- le workflow `.github/workflows/reliability-collection.yml` est prévu toutes les 6 heures (UTC), et peut être lancé manuellement ;
+- la liste des villes est définie dans `config/reliability-cities.json` (maximum cinq ; Chaumont 52 est la ville de validation initiale) ;
+- le collecteur Python récupère AROME France HD et ICON EU via Open-Meteo, puis cherche les deux stations NOAA GHCNh les plus proches (80 km maximum) ;
+- les observations sont comparées après un délai prudent de 96 h ; les scores température/vent sont agrégés par mois avec MAE, biais, RMSE et nombre d'échantillons ;
+- les prévisions brutes sont conservées 14 jours ; les agrégats mensuels sont conservés sans limite de durée dans `data/reliability-aggregates.json` ;
+- les téléchargements NOAA restent temporaires sur le runner ; aucune clé GitHub personnelle n'est nécessaire dans l'APK.
+
+**Limites à ce stade :** le collecteur ne note pas encore Infoclimat (jeton associé à une IP fixe) ni MET Norway ; les stations candidates sont celles de NOAA, pas encore l'inventaire national complet Météo-France. L'écran Android Fiabilité n'est pas encore connecté au résumé distant et la sélection de cinq villes/stations n'est pas encore disponible dans l'application. Le planning `schedule` GitHub ne s'exécute que depuis la branche par défaut `main` : il faudra intégrer cette branche de travail après validation.
