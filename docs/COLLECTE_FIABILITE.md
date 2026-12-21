@@ -6,7 +6,7 @@ Le workflow `.github/workflows/reliability-collection.yml` déclenche le collect
 
 Le collecteur :
 1. lit `config/reliability-cities.json` (maximum cinq villes) ;
-2. télécharge les prévisions AROME France HD et ICON EU via Open-Meteo ;
+2. télécharge les prévisions AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway / ECMWF via l'API Locationforecast ;
 3. repère les deux stations NOAA GHCNh les plus proches à moins de 80 km ;
 4. utilise la station sélectionnée dans la configuration, ou la plus proche par défaut ;
 5. compare les prévisions échues depuis au moins 96 heures avec les observations horaires NOAA ;
@@ -47,7 +47,7 @@ Les précipitations sont volontairement exclues : il faut encore harmoniser les 
 
 ## Limites connues et étapes de validation
 
-- Le collecteur actuel ne couvre que les modèles AROME France HD et ICON EU. MET Norway et Infoclimat ne sont pas encore collectés.
+- Le collecteur actuel couvre AROME France HD, ICON EU et MET Norway / ECMWF. Infoclimat n'est pas encore collecté.
 - L'API Infoclimat lie son jeton à une adresse IP ; les runners GitHub hébergés ne garantissent pas une IP sortante fixe. Ne pas intégrer cette source tant qu'un accès compatible n'est pas validé.
 - Les stations candidates sont NOAA GHCNh uniquement. La recherche des stations officielles Météo-France (dont CHAUMONT-SEMOUTIERS) via l'API climatologique et le choix de la meilleure source ne sont pas encore intégrés.
 - La collecte NOAA doit être vérifiée par un premier run réel : format actuel de la liste des stations, disponibilité des fichiers PSV, identifiants français et fraîcheur des données.
