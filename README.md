@@ -40,7 +40,11 @@ Le fichier `secrets.properties.example` est un modèle sans véritable secret. L
 
 ## État du projet
 
-Le dépôt commence par le cadrage fonctionnel et technique. Le squelette Android et les intégrations seront ajoutés progressivement après validation des choix techniques et des conditions d'accès des fournisseurs.
+Le socle Android est en place sur la branche `feature/android-foundation` : projet Gradle/Kotlin, première activité et interface de test, saisie et mémorisation locale du nom de la ville, ainsi que compilation automatique de l'APK par GitHub Actions.
+
+L'APK a été installée avec succès sur le téléphone de test via ADB. Les difficultés rencontrées avec l'installation directe depuis le gestionnaire de fichiers restent à diagnostiquer séparément et ne bloquent donc plus la poursuite du développement.
+
+**Fonctionnalités encore à réaliser :** recherche et sélection réelle d'une ville avec ses coordonnées, intégration des fournisseurs météo, affichage des prévisions et comparaison horaire. L'interface actuelle est une base de test et n'affiche pas encore de véritables données météo.
 
 ## Documentation
 
