@@ -324,7 +324,7 @@ class MainActivity : Activity() {
             try {
                 val weather = OpenMeteoClient.fetch(latitude, longitude, timezone, "icon_eu")
                 iconForecasts = weather.hourly.map {
-                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) })
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString())
                 }
                 if (iconForecasts.isEmpty()) iconStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
