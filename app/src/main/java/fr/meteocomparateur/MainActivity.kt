@@ -97,13 +97,20 @@ class MainActivity : Activity() {
         val cityLine = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(8), dp(8))
+            background = rounded(Color.WHITE, 16)
+            elevation = dp(1).toFloat()
         }
         selectedCity = label("Aucune ville sélectionnée", 14f, muted).apply { setSingleLine(true) }
         cityLine.addView(selectedCity, LinearLayout.LayoutParams(0, -2, 1f))
         cityLine.addView(Button(this).apply {
-            text = "Ma position"; isAllCaps = false; textSize = 12f
+            text = "Changer"; isAllCaps = false; textSize = 11f
+            setOnClickListener { if (!searchVisible) toggleCitySearch() }
+        }, LinearLayout.LayoutParams(-2, dp(40)).apply { rightMargin = dp(4) })
+        cityLine.addView(Button(this).apply {
+            text = "Ma position"; isAllCaps = false; textSize = 11f
             setOnClickListener { locateMe() }
-        }, LinearLayout.LayoutParams(-2, dp(42)))
+        }, LinearLayout.LayoutParams(-2, dp(40)))
         content.addView(cityLine)
 
         searchPanel = LinearLayout(this).apply {
@@ -140,6 +147,25 @@ class MainActivity : Activity() {
         })
         weatherStatus = label("Chargement des prévisions…", 13f, muted)
         content.addView(weatherStatus)
+        val quickNavigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(12))
+        }
+        fun quickAction(caption: String, action: () -> Unit) {
+            quickNavigation.addView(Button(this).apply {
+                text = caption
+                isAllCaps = false
+                textSize = 11f
+                setTextColor(blue)
+                background = rounded(Color.WHITE, 12)
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(5) })
+        }
+        quickAction("Résumé") { showSummary() }
+        quickAction("Détail horaire") { showHourlyDetail() }
+        quickAction("Fiabilité") { showReliability() }
+        content.addView(quickNavigation, LinearLayout.LayoutParams(-1, -2))
         comparisonContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(comparisonContainer)
         providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
