@@ -25,6 +25,7 @@ ARCHIVE = ROOT / "data/reliability-forecasts.json"
 SUMMARY = ROOT / "data/reliability-summary.json"
 STATION_LIST = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv"
 S3_YEAR = "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/{year}/psv/GHCNh_{station}_{year}.psv"
+NCEI_YEAR = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/{year}/GHCNh_{station}_{year}.psv"
 USER_AGENT = "MeteoComparateur-reliability/1.0 (https://github.com/shenri52/MeteoComparateur)"
 MODELS = [
     ("Météo-France AROME HD", "meteofrance_arome_france_hd"),
@@ -138,13 +139,17 @@ def fetch_model(city, model_id, issued_at):
 def fetch_noaa_observations(station_id, years):
     observations = {}
     for year in sorted(set(years)):
-        try:
-            body = request(S3_YEAR.format(year=year, station=station_id), "text/plain")
-        except urllib.error.HTTPError as error:
-            if error.code == 404:
-                print(f"NOAA: fichier absent pour {station_id}, année {year} (404).")
-                continue
-            raise
+        body = None
+        for template in (S3_YEAR, NCEI_YEAR):
+            try:
+                body = request(template.format(year=year, station=station_id), "text/plain")
+                break
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
+        if body is None:
+            print(f"NOAA: fichiers annuels absents pour {station_id}, année {year} (404 sur S3 et NCEI).")
+            continue
         lines = body.decode("utf-8", errors="replace").splitlines()
         if not lines or "NoSuchKey" in lines[0] or lines[0].lstrip().startswith("<"):
             continue
