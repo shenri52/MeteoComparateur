@@ -1,6 +1,7 @@
 package fr.meteocomparateur
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -9,13 +10,21 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
+data class ProviderHourly(
+    val validAt: Instant,
+    val temperatureC: Double?,
+    val humidityPercent: Double?,
+    val windKmh: Double?,
+    val precipitationMm: Double?
+)
 data class ProviderCurrent(
     val provider: String,
     val temperatureC: Double?,
     val humidityPercent: Double?,
     val windKmh: Double?,
     val precipitationMm: Double?,
-    val validAt: Instant?
+    val validAt: Instant?,
+    val hourly: List<ProviderHourly>
 )
 
 object MetNorwayClient {
@@ -44,30 +53,55 @@ object MetNorwayClient {
         put("windKmh", value.windKmh ?: JSONObject.NULL)
         put("precipitationMm", value.precipitationMm ?: JSONObject.NULL)
         put("validAt", value.validAt?.toString() ?: JSONObject.NULL)
+        put("hourly", JSONArray().apply {
+            value.hourly.forEach { hour ->
+                put(JSONObject().apply {
+                    put("validAt", hour.validAt.toString())
+                    put("temperatureC", hour.temperatureC ?: JSONObject.NULL)
+                    put("humidityPercent", hour.humidityPercent ?: JSONObject.NULL)
+                    put("windKmh", hour.windKmh ?: JSONObject.NULL)
+                    put("precipitationMm", hour.precipitationMm ?: JSONObject.NULL)
+                })
+            }
+        })
     }
 
-    private fun fromJson(json: JSONObject): ProviderCurrent = ProviderCurrent(
-        provider = json.optString("provider", "MET Norway"),
-        temperatureC = json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") },
-        humidityPercent = json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") },
-        windKmh = json.optDouble("windKmh").takeIf { !json.isNull("windKmh") },
-        precipitationMm = json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") },
-        validAt = json.optString("validAt").takeIf { it.isNotBlank() && it != "null" }?.let {
-            try { Instant.parse(it) } catch (_: Exception) { null }
+    private fun fromJson(json: JSONObject): ProviderCurrent {
+        val hours = buildList {
+            val array = json.optJSONArray("hourly") ?: JSONArray()
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                val instant = try { Instant.parse(item.getString("validAt")) } catch (_: Exception) { null } ?: continue
+                add(ProviderHourly(
+                    instant,
+                    item.optDouble("temperatureC").takeIf { !item.isNull("temperatureC") },
+                    item.optDouble("humidityPercent").takeIf { !item.isNull("humidityPercent") },
+                    item.optDouble("windKmh").takeIf { !item.isNull("windKmh") },
+                    item.optDouble("precipitationMm").takeIf { !item.isNull("precipitationMm") }
+                ))
+            }
         }
-    )
+        return ProviderCurrent(
+            provider = json.optString("provider", "MET Norway"),
+            temperatureC = json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") },
+            humidityPercent = json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") },
+            windKmh = json.optDouble("windKmh").takeIf { !json.isNull("windKmh") },
+            precipitationMm = json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") },
+            validAt = json.optString("validAt").takeIf { it.isNotBlank() && it != "null" }?.let {
+                try { Instant.parse(it) } catch (_: Exception) { null }
+            },
+            hourly = hours
+        )
+    }
 
     private fun fetch(latitude: Double, longitude: Double): ProviderCurrent {
-        // MET Norway requires a descriptive, application-specific User-Agent.
         val address = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
             "?lat=${String.format(Locale.US, "%.4f", latitude)}" +
             "&lon=${String.format(Locale.US, "%.4f", longitude)}"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15000
-            readTimeout = 15000
+            requestMethod = "GET"; connectTimeout = 15000; readTimeout = 15000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoComparateur/0.4 (https://github.com/shenri52/MeteoComparateur)")
+            setRequestProperty("User-Agent", "MeteoComparateur/0.5 (https://github.com/shenri52/MeteoComparateur)")
         }
         try {
             val status = connection.responseCode
@@ -75,34 +109,35 @@ object MetNorwayClient {
             val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             if (status !in 200..299) {
                 val reason = when (status) {
-                    403 -> "accès refusé (vérification de l’identifiant de l’application)"
+                    403 -> "accès refusé (identification de l’application)"
                     429 -> "limite de requêtes atteinte"
                     else -> "réponse HTTP $status"
                 }
                 throw IllegalStateException("MET Norway : $reason.")
             }
             val root = JSONObject(body)
-            val properties = root.getJSONObject("properties")
-            val series = properties.getJSONArray("timeseries")
+            val series = root.getJSONObject("properties").getJSONArray("timeseries")
             if (series.length() == 0) throw IllegalStateException("MET Norway n’a renvoyé aucune échéance.")
-            val point = series.getJSONObject(0)
-            val validAt = try {
-                OffsetDateTime.parse(point.getString("time")).toInstant()
-            } catch (_: DateTimeParseException) { null }
-            val data = point.getJSONObject("data")
-            val details = data.getJSONObject("instant").getJSONObject("details")
-            val nextHour = data.optJSONObject("next_1_hours")?.optJSONObject("details")
-            val windMs = details.optDouble("wind_speed").takeIf { details.has("wind_speed") }
-            ProviderCurrent(
-                provider = "MET Norway",
-                temperatureC = details.optDouble("air_temperature").takeIf { details.has("air_temperature") },
-                humidityPercent = details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") },
-                windKmh = windMs?.times(3.6),
-                precipitationMm = nextHour?.optDouble("precipitation_amount")?.takeIf { nextHour.has("precipitation_amount") },
-                validAt = validAt
-            )
-        } finally {
-            connection.disconnect()
-        }
+            val hourly = buildList {
+                for (i in 0 until series.length()) {
+                    val point = series.getJSONObject(i)
+                    val validAt = try { OffsetDateTime.parse(point.getString("time")).toInstant() } catch (_: DateTimeParseException) { null } ?: continue
+                    val data = point.getJSONObject("data")
+                    val details = data.getJSONObject("instant").getJSONObject("details")
+                    val nextDetails = data.optJSONObject("next_1_hours")?.optJSONObject("details")
+                    val windMs = details.optDouble("wind_speed").takeIf { details.has("wind_speed") }
+                    add(ProviderHourly(
+                        validAt,
+                        details.optDouble("air_temperature").takeIf { details.has("air_temperature") },
+                        details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") },
+                        windMs?.times(3.6),
+                        nextDetails?.optDouble("precipitation_amount")?.takeIf { nextDetails.has("precipitation_amount") }
+                    ))
+                }
+            }
+            val current = hourly.firstOrNull()
+            return ProviderCurrent("MET Norway", current?.temperatureC, current?.humidityPercent, current?.windKmh,
+                current?.precipitationMm, current?.validAt, hourly)
+        } finally { connection.disconnect() }
     }
 }
