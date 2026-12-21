@@ -317,62 +317,70 @@ class MainActivity : Activity() {
         weatherStatus.text = "Mise à jour des prévisions…"
         providersContainer.removeAllViews()
         worker.execute {
+            var infoclimatForecasts = emptyList<ForecastCardData>()
+            var openMeteoForecasts = emptyList<ForecastCardData>()
+            var metNorwayForecasts = emptyList<ForecastCardData>()
+            var infoclimatStatus = "Prévisions Infoclimat • échéances du modèle"
+            var openMeteoStatus = "Prévisions horaires disponibles"
+            var metNorwayStatus = "Prévisions MET Norway"
+
             try {
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed) addProviderSection("MÉTÉO-FRANCE", "API officielle Météo-France", emptyList(), "Connecteur en cours d’intégration.")
+                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone).map {
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, null)
                 }
-                try {
-                    val infoclimat = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
-                    mainHandler.post {
-                        if (isFinishing || isDestroyed) return@post
-                        val hourly = infoclimat.map {
-                            ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, null)
-                        }
-                        addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", hourly, "Prévisions Infoclimat • échéances du modèle")
-                    }
-                } catch (infoclimatError: Exception) {
-                    mainHandler.post {
-                        if (!isFinishing && !isDestroyed) addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", emptyList(), "Source indisponible : ${infoclimatError.message ?: "erreur réseau"}")
-                    }
-                }
-                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone)
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    addProviderSection("OPEN-METEO", "Modèle météo Open-Meteo", weather.hourly.map {
-                        ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) })
-                    }, "Prévisions horaires disponibles")
-                }
-                try {
-                    val met = MetNorwayClient.fetchCached(this, latitude, longitude)
-                    mainHandler.post {
-                        if (isFinishing || isDestroyed) return@post
-                        val hourly = met.hourly.map {
-                            ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null)
-                        }
-                        addProviderSection("MET NORWAY", "MET Norway Locationforecast", hourly,
-                            "Dernière échéance : ${met.validAt?.let { formatDateTime(it, timezone) } ?: "non précisée"}")
-                    }
-                } catch (metError: Exception) {
-                    mainHandler.post {
-                        if (!isFinishing && !isDestroyed) addProviderSection("MET NORWAY", "MET Norway Locationforecast", emptyList(),
-                            "Source indisponible : ${metError.message ?: "erreur réseau"}")
-                    }
-                }
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    weatherStatus.text = "Prévisions chargées • ${selectedCity.text}"
-                    refreshInProgress = false
-                    refreshButton.isEnabled = true
-                    refreshButton.text = "Actualiser"
-                }
+                if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    weatherStatus.text = "Open-Meteo indisponible : ${error.message ?: "erreur réseau"}"
-                    refreshInProgress = false
-                    refreshButton.isEnabled = true
-                    refreshButton.text = "Réessayer"
+                infoclimatStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone)
+                openMeteoForecasts = weather.hourly.map {
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) })
                 }
+                if (openMeteoForecasts.isEmpty()) openMeteoStatus = "Aucune échéance horaire disponible."
+            } catch (error: Exception) {
+                openMeteoStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val met = MetNorwayClient.fetchCached(this, latitude, longitude)
+                metNorwayForecasts = met.hourly.map {
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null)
+                }
+                if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
+            } catch (error: Exception) {
+                metNorwayStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            val allTimes = (infoclimatForecasts + openMeteoForecasts + metNorwayForecasts)
+                .mapNotNull { forecast ->
+                    try { java.time.LocalTime.parse(forecast.time) } catch (_: Exception) { null }
+                }
+                .distinct()
+                .sorted()
+            fun align(forecasts: List<ForecastCardData>): List<ForecastCardData> {
+                val byTime = forecasts.associateBy { it.time }
+                return allTimes.map { time ->
+                    val label = time.toString().let { if (it.length == 5) it else it.substring(0, 5) }
+                    byTime[label] ?: ForecastCardData(label, null, null, null, null, null, null, null)
+                }
+            }
+
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                addProviderSection("MÉTÉO-FRANCE", "API officielle Météo-France", emptyList(), "Connecteur en cours d’intégration.")
+                addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", align(infoclimatForecasts), infoclimatStatus)
+                addProviderSection("OPEN-METEO", "Modèle météo Open-Meteo", align(openMeteoForecasts), openMeteoStatus)
+                addProviderSection("MET NORWAY", "MET Norway Locationforecast", align(metNorwayForecasts), metNorwayStatus)
+                weatherStatus.text = if (allTimes.isEmpty()) {
+                    "Aucune échéance horaire reçue • ${selectedCity.text}"
+                } else {
+                    "Horaires alignés sur les mêmes créneaux locaux • ${selectedCity.text}"
+                }
+                refreshInProgress = false
+                refreshButton.isEnabled = true
+                refreshButton.text = "Actualiser"
             }
         }
     }
