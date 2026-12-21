@@ -56,7 +56,6 @@ class MainActivity : Activity() {
     private var refreshInProgress = false
     private var firstResume = true
     private var searchVisible = false
-    private var detailVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -174,13 +173,11 @@ class MainActivity : Activity() {
     }
 
     private fun showSummary() {
-        detailVisible = false
         comparisonContainer.visibility = View.VISIBLE
         providersContainer.visibility = View.GONE
     }
 
     private fun showHourlyDetail() {
-        detailVisible = true
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
     }
@@ -344,7 +341,7 @@ class MainActivity : Activity() {
 
             try {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
-                    .filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }
+                    .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd) }
                     .map {
                         ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString())
                     }
@@ -389,9 +386,9 @@ class MainActivity : Activity() {
                 .mapNotNull { forecast -> try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } }
                 .distinct()
                 .sorted()
-            fun align(forecasts: List<ForecastCardData>): List<ForecastCardData> {
+            fun align(forecasts: List<ForecastCardData>, instants: List<Instant> = allInstants): List<ForecastCardData> {
                 val byInstant = forecasts.associateBy { it.slotKey }
-                return allInstants.map { instant ->
+                return instants.map { instant ->
                     val label = formatHour(instant, timezone)
                     byInstant[instant.toString()] ?: ForecastCardData(label, null, null, null, null, null, null, null, instant.toString())
                 }
@@ -404,12 +401,17 @@ class MainActivity : Activity() {
                 val icon = align(iconForecasts)
                 val info = align(infoclimatForecasts)
                 val met = align(metNorwayForecasts)
+                val detailInstants = allInstants.filter { it.isBefore(periodEnd) }
+                val aromeDetail = align(aromeForecasts, detailInstants)
+                val iconDetail = align(iconForecasts, detailInstants)
+                val infoDetail = align(infoclimatForecasts, detailInstants)
+                val metDetail = align(metNorwayForecasts, detailInstants)
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
                 renderProviderGrid(listOf(
-                    ProviderSection("Météo-France", "AROME HD", arome, aromeStatus),
-                    ProviderSection("Allemagne (DWD)", "ICON EU", icon, iconStatus),
-                    ProviderSection("Infoclimat", "GFS • pluie cumulée sur 3 h", info, infoclimatStatus),
-                    ProviderSection("MET Norway", "ECMWF HRES", met, metNorwayStatus)
+                    ProviderSection("Météo-France", "AROME HD", aromeDetail, aromeStatus),
+                    ProviderSection("Allemagne (DWD)", "ICON EU", iconDetail, iconStatus),
+                    ProviderSection("Infoclimat", "GFS • pluie cumulée sur 3 h", infoDetail, infoclimatStatus),
+                    ProviderSection("MET Norway", "ECMWF HRES", metDetail, metNorwayStatus)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) {
                     "Aucune échéance horaire reçue"
@@ -514,7 +516,11 @@ class MainActivity : Activity() {
         tableRow(listOf("Modèle", "Temp. min/max", "Pluie", "Vent max"), header = true)
         sources.forEachIndexed { index, (name, values) ->
             val t = values.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
-            val p = values.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
+            val horizonEnd = start.plusSeconds(24 * 3600L)
+            val p = values.filter { forecast ->
+                val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
+                intervalEnd != null && intervalEnd.isAfter(start) && !intervalEnd.isAfter(horizonEnd)
+            }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
             val w = values.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
@@ -559,7 +565,8 @@ class MainActivity : Activity() {
                     val intervalEnd = try { Instant.parse(f.precipitationEndAt ?: f.slotKey) } catch (_: Exception) { null }
                     intervalEnd != null && intervalEnd.isAfter(from) && !intervalEnd.isAfter(until)
                 }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
-                if (amounts.isEmpty()) null else amounts.sum() >= 0.1
+                val expectedIntervals = if (source.first == "Infoclimat") 1 else 3
+                if (amounts.size < expectedIntervals) null else amounts.sum() >= 0.1
             }
             val available = blockResults.count { it != null }
             val count = blockResults.count { it == true }
