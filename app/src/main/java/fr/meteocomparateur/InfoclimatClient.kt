@@ -1,6 +1,7 @@
 package fr.meteocomparateur
 
 import android.content.Context
+import android.net.Uri
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URLEncoder
@@ -37,8 +38,8 @@ object InfoclimatClient {
         timezone: String,
         auth: String
     ): List<InfoclimatHour> {
-        val token = auth.trim()
-        require(token.isNotEmpty()) { "Ajoutez votre jeton _auth Infoclimat dans Paramètres." }
+        val token = extractAuth(auth)
+        require(token.isNotEmpty()) { "Collez le lien API JSON Infoclimat dans Paramètres." }
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
         val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         val cached = prefs.getString(key, null)
@@ -50,6 +51,19 @@ object InfoclimatClient {
         prefs.edit().putString(key, encode(fresh).toString())
             .putLong(key + "_at", System.currentTimeMillis()).apply()
         return fresh
+    }
+
+    private fun extractAuth(value: String): String {
+        val input = value.trim()
+        require(input.isNotEmpty()) { "Collez le lien API JSON Infoclimat dans Paramètres." }
+        if (!input.startsWith("http://") && !input.startsWith("https://")) return input
+        val uri = Uri.parse(input)
+        require(uri.host == "www.infoclimat.fr" && uri.path == "/public-api/gfs/json") {
+            "Le lien doit être celui de la ligne « API JSON » d’Infoclimat."
+        }
+        return uri.getQueryParameter("_auth").orEmpty().also {
+            require(it.isNotBlank()) { "Le lien API JSON ne contient pas le paramètre _auth." }
+        }
     }
 
     private fun fetch(latitude: Double, longitude: Double, auth: String, timezone: String): List<InfoclimatHour> {
