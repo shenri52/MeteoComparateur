@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var weatherStatus: TextView
     private lateinit var weatherDetails: TextView
     private lateinit var hourlyDetails: TextView
+    private lateinit var comparisonDetails: TextView
     private lateinit var refreshButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,13 +87,16 @@ class MainActivity : Activity() {
         weatherStatus = title("Sélectionnez une ville pour charger la météo.", 19f)
         weatherDetails = label("", 14f, ink)
         hourlyDetails = label("", 13f, muted)
+        comparisonDetails = label("La comparaison des fournisseurs apparaîtra ici.", 13f, ink)
         refreshButton = Button(this).apply {
             text = "Actualiser la météo"; isAllCaps = false; setTextColor(Color.WHITE)
             background = rounded(blue, 12); setOnClickListener { refreshWeather() }
         }
         forecastCard.addView(weatherStatus); forecastCard.addView(weatherDetails)
         forecastCard.addView(hourlyDetails)
-        forecastCard.addView(label("Données météo : Open-Meteo.", 11f, muted))
+        forecastCard.addView(sectionTitle("Comparaison des fournisseurs"))
+        forecastCard.addView(comparisonDetails)
+        forecastCard.addView(label("Sources : Open-Meteo et MET Norway.", 11f, muted))
         forecastCard.addView(refreshButton, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(14) })
         content.addView(forecastCard)
 
@@ -155,9 +159,14 @@ class MainActivity : Activity() {
         val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
         val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
         val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
-        if (latitude == null || longitude == null) { weatherStatus.text = "Choisissez d’abord une ville."; return }
-        refreshButton.isEnabled = false; refreshButton.text = "Chargement…"
+        if (latitude == null || longitude == null) {
+            weatherStatus.text = "Choisissez d’abord une ville."
+            return
+        }
+        refreshButton.isEnabled = false
+        refreshButton.text = "Chargement…"
         weatherStatus.text = "Récupération des conditions météo…"
+        comparisonDetails.text = "Interrogation d’Open-Meteo et de MET Norway…"
         worker.execute {
             try {
                 val weather = OpenMeteoClient.fetch(latitude, longitude, timezone)
@@ -168,14 +177,39 @@ class MainActivity : Activity() {
                     hourlyDetails.text = if (weather.hourly.isEmpty()) "" else "PROCHAINES HEURES\n" + weather.hourly.joinToString("     ") {
                         "${it.time}  ${it.temperature.toInt()}°" + (it.precipitationProbability?.let { p -> "  $p%" } ?: "")
                     }
-                    refreshButton.isEnabled = true; refreshButton.text = "Actualiser la météo"
+                    comparisonDetails.text = "Open-Meteo\nTempérature : ${weather.temperature} °C • Humidité : ${weather.humidity} % • Vent : ${weather.windSpeed} km/h\n\nRécupération de MET Norway…"
+                }
+                try {
+                    val met = MetNorwayClient.fetch(latitude, longitude)
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        val metTemp = met.temperatureC?.let { String.format(java.util.Locale.FRANCE, "%.1f °C", it) } ?: "—"
+                        val metHumidity = met.humidityPercent?.let { String.format(java.util.Locale.FRANCE, "%.0f %%", it) } ?: "—"
+                        val metWind = met.windKmh?.let { String.format(java.util.Locale.FRANCE, "%.1f km/h", it) } ?: "—"
+                        val openTemp = String.format(java.util.Locale.FRANCE, "%.1f °C", weather.temperature)
+                        val openHumidity = "${weather.humidity} %"
+                        val openWind = String.format(java.util.Locale.FRANCE, "%.1f km/h", weather.windSpeed)
+                        comparisonDetails.text = "OPEN-METEO\nTempérature : $openTemp • Humidité : $openHumidity • Vent : $openWind\n\nMET NORWAY\nTempérature : $metTemp • Humidité : $metHumidity • Vent : $metWind"
+                    }
+                } catch (metError: Exception) {
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        comparisonDetails.text = "OPEN-METEO\nTempérature : ${weather.temperature} °C • Humidité : ${weather.humidity} % • Vent : ${weather.windSpeed} km/h\n\nMET NORWAY indisponible : ${metError.message ?: "erreur réseau"}"
+                    }
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    refreshButton.isEnabled = true
+                    refreshButton.text = "Actualiser la météo"
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     weatherStatus.text = "Météo indisponible"
                     weatherDetails.text = error.message ?: "Vérifiez votre connexion Internet."
-                    refreshButton.isEnabled = true; refreshButton.text = "Réessayer"
+                    comparisonDetails.text = "Impossible de récupérer Open-Meteo."
+                    refreshButton.isEnabled = true
+                    refreshButton.text = "Réessayer"
                 }
             }
         }
