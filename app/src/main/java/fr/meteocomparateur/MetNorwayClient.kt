@@ -130,9 +130,10 @@ object MetNorwayClient {
                     val validAt = try { OffsetDateTime.parse(point.getString("time")).toInstant() } catch (_: DateTimeParseException) { null } ?: continue
                     val data = point.getJSONObject("data")
                     val details = data.getJSONObject("instant").getJSONObject("details")
-                    val nextBlock = data.optJSONObject("next_1_hours") ?: data.optJSONObject("next_6_hours")
-                    val nextDetails = nextBlock?.optJSONObject("details")
-                    val nextSummary = nextBlock?.optJSONObject("summary")
+                    val nextOneHour = data.optJSONObject("next_1_hours")
+                    val nextSixHours = data.optJSONObject("next_6_hours")
+                    val nextDetails = nextOneHour?.optJSONObject("details")
+                    val nextSummary = (nextOneHour ?: nextSixHours)?.optJSONObject("summary")
                     val symbolCode = nextSummary?.optString("symbol_code")?.takeIf { !it.isNullOrBlank() }
                     val windMs = details.optDouble("wind_speed").takeIf { details.has("wind_speed") }
                     val gustMs = details.optDouble("wind_speed_of_gust").takeIf { details.has("wind_speed_of_gust") }
