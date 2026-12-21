@@ -150,24 +150,37 @@ class MainActivity : Activity() {
     }
 
     private fun showHelp() {
-        val help = """
-            OPEN-METEO
-            Aucune clé API à créer pour l’offre gratuite non commerciale.
-
-            MET NORWAY
-            Aucun jeton. L’application identifie automatiquement ses requêtes avec un User-Agent dédié.
-
-            INFOCLIMAT
-            Les paramètres publics de l’API de prévisions GFS sont intégrés directement dans l’application. Aucune copie de lien ni saisie de jeton n’est nécessaire. Les coordonnées sont adaptées automatiquement à la ville sélectionnée. L’API de prévisions est différente de l’API Open Data.
-
-            MÉTÉO-FRANCE
-            Créez un compte sur le portail API officiel, choisissez une API de prévisions horaires/localisées, souscrivez au produit gratuit si disponible, puis suivez sa documentation pour créer les identifiants et jetons. Les jetons peuvent expirer : ne collez jamais votre mot de passe dans l’application.
-
-            SÉCURITÉ
-            Saisissez uniquement vos clés dans les paramètres de l’application. Ne les publiez jamais sur GitHub ni dans une capture d’écran. Vérifiez les quotas et conditions de chaque fournisseur.
-        """.trimIndent()
-        AlertDialog.Builder(this).setTitle("Aide — configuration des fournisseurs")
-            .setMessage(help).setPositiveButton("Fermer", null).show()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        fun heading(text: String) {
+            panel.addView(TextView(this).apply {
+                this.text = text
+                textSize = 14f
+                setTextColor(blue)
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, dp(4))
+            })
+        }
+        fun paragraph(text: String) {
+            panel.addView(TextView(this).apply {
+                this.text = text
+                textSize = 13f
+                setTextColor(ink)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp(4))
+            })
+        }
+        heading("Aide")
+        heading("Configuration des fournisseurs")
+        heading("Météo-France")
+        paragraph("Créez un compte sur le portail API Météo-France, souscrivez à l’API de prévisions choisie puis générez un jeton d’accès. Ce jeton temporaire sera à renseigner dans Paramètres.")
+        heading("Infoclimat")
+        paragraph("L’application interroge directement l’API de prévisions GFS au format JSON. Le lien d’accès fourni en exemple par Infoclimat est intégré ; les coordonnées sont automatiquement remplacées par celles de votre ville. Aucune saisie n’est nécessaire.")
+        AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton("Fermer", null).show()
     }
 
     private fun toggleCitySearch() {
@@ -177,18 +190,38 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-        val city = prefs.getString("city", "Aucune ville sélectionnée") ?: "Aucune ville sélectionnée"
-        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
-        panel.addView(label("VILLE", 12f, muted, true))
-        panel.addView(label(city, 14f, ink).apply { setPadding(0, 0, 0, dp(12)) })
-        panel.addView(label("FOURNISSEURS", 12f, muted, true))
-        panel.addView(label("Météo-France : intégration en cours", 13f, muted))
-        panel.addView(label("Infoclimat : API GFS intégrée • aucune saisie nécessaire", 13f, ink))
-        panel.addView(label("Open-Meteo : sans clé • MET Norway : sans jeton", 13f, ink))
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        panel.addView(TextView(this).apply {
+            text = "MÉTÉO-FRANCE"
+            textSize = 13f
+            setTextColor(blue)
+            setTypeface(null, Typeface.BOLD)
+        })
+        panel.addView(label("Jeton d’accès temporaire", 13f, ink).apply {
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        val tokenInput = EditText(this).apply {
+            hint = "Coller le jeton Météo-France"
+            textSize = 13f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setText(SecureSecretStore.read(this@MainActivity, "meteofrance_token").orEmpty())
+        }
+        panel.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(48)))
+        panel.addView(label("Le jeton est conservé chiffré sur cet appareil. Il peut expirer et devoir être remplacé.", 11f, muted))
         AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
-            .setPositiveButton("Fermer", null)
-            .show()
+            .setPositiveButton("Enregistrer") { _, _ ->
+                SecureSecretStore.save(this, "meteofrance_token", tokenInput.text.toString())
+                weatherStatus.text = if (tokenInput.text.isNullOrBlank()) "Jeton Météo-France effacé." else "Jeton Météo-France enregistré sur cet appareil."
+            }
+            .setNegativeButton("Annuler", null)
+            .setNeutralButton("Effacer") { _, _ ->
+                SecureSecretStore.save(this, "meteofrance_token", "")
+                weatherStatus.text = "Jeton Météo-France effacé."
+            }.show()
     }
 
     private fun searchCities() {
