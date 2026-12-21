@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         root.addView(scroll)
         setContentView(root)
 
-        content.addView(title("METEO - COMPARATEUR", 25f).apply { setTextColor(blue) })
+        content.addView(title("METEO - COMPARATEUR", 30f).apply { setTextColor(blue) })
         content.addView(label("Météo actuelle", 21f, ink, true).apply {
             setPadding(0, dp(22), 0, dp(8))
         })
