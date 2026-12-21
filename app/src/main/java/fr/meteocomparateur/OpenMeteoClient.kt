@@ -15,11 +15,7 @@ data class HourlyForecast(
     val feelsLike: Double?,
     val weatherCode: Int?
 )
-data class WeatherSnapshot(
-    val temperature: Double, val feelsLike: Double, val humidity: Int,
-    val windSpeed: Double, val precipitation: Double, val weatherCode: Int,
-    val hourly: List<HourlyForecast>
-)
+data class WeatherSnapshot(val hourly: List<HourlyForecast>)
 
 object OpenMeteoClient {
     fun fetch(latitude: Double, longitude: Double, timezone: String, model: String): WeatherSnapshot {
@@ -39,7 +35,6 @@ object OpenMeteoClient {
             val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             if (status !in 200..299) throw IllegalStateException("Open-Meteo a répondu HTTP $status.")
             val root = JSONObject(body)
-            val current = root.getJSONObject("current")
             val hourlyData = root.optJSONObject("hourly")
             val times = hourlyData?.optJSONArray("time")
             val temperatures = hourlyData?.optJSONArray("temperature_2m")
@@ -77,15 +72,7 @@ object OpenMeteoClient {
                     }
                 }
             }
-            return WeatherSnapshot(
-                current.getDouble("temperature_2m"),
-                current.getDouble("apparent_temperature"),
-                current.getInt("relative_humidity_2m"),
-                current.getDouble("wind_speed_10m"),
-                current.optDouble("precipitation", 0.0),
-                current.getInt("weather_code"),
-                hourly
-            )
+            return WeatherSnapshot(hourly)
         } finally { connection.disconnect() }
     }
 
