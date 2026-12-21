@@ -31,83 +31,41 @@ object InfoclimatClient {
         lastRequestAt = System.currentTimeMillis()
     }
 
-    fun fetchCached(
-        context: Context,
-        latitude: Double,
-        longitude: Double,
-        timezone: String,
-        auth: String
-    ): List<InfoclimatHour> {
-        val token = extractAuth(auth)
-        require(token.isNotEmpty()) { "Collez le lien API JSON Infoclimat dans Paramètres." }
+    fun fetchCached(context: Context, latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
         val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
-        if (cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
-            return decodeCached(JSONObject(cached))
-        }
-        val fresh = fetch(latitude, longitude, token, timezone)
-        prefs.edit().putString(key, encode(fresh).toString())
-            .putLong(key + "_at", System.currentTimeMillis()).apply()
+        if (cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) return decodeCached(JSONObject(cached))
+        val fresh = fetch(latitude, longitude, timezone)
+        prefs.edit().putString(key, encode(fresh).toString()).putLong(key + "_at", System.currentTimeMillis()).apply()
         return fresh
     }
 
-    private fun extractAuth(value: String): String {
-        val input = value.trim()
-        require(input.isNotEmpty()) { "Collez le lien API JSON Infoclimat dans Paramètres." }
-        if (!input.startsWith("http://") && !input.startsWith("https://")) return input
-        val uri = Uri.parse(input)
-        require(uri.host == "www.infoclimat.fr" && uri.path == "/public-api/gfs/json") {
-            "Le lien doit être celui de la ligne « API JSON » d’Infoclimat."
-        }
-        return uri.getQueryParameter("_auth").orEmpty().also {
-            require(it.isNotBlank()) { "Le lien API JSON ne contient pas le paramètre _auth." }
-        }
-    }
-
-    private fun fetch(latitude: Double, longitude: Double, auth: String, timezone: String): List<InfoclimatHour> {
+    private fun fetch(latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
         respectRateLimit()
         val ll = String.format(Locale.US, "%.5f,%.5f", latitude, longitude)
         val address = "https://www.infoclimat.fr/public-api/gfs/json?_ll=" +
-            URLEncoder.encode(ll, "UTF-8") + "&_auth=" + URLEncoder.encode(auth, "UTF-8")
+            java.net.URLEncoder.encode(ll, "UTF-8") +
+            "&_auth=BB4AFwF%2FAyEALQcwB3EAKQBoAzZcKgYhB3tRMgtuAn8GbQdmBGRcOlQ6USwPIAE3U35UNwswCDgAawF5XC5TMgRuAGwBagNkAG8HYgcoACsALgNiXHwGIQdsUTQLeAJnBmEHfQRkXDhUJVExDz0BNVN%2FVCsLNQg3AGoBYVw5UzUEYwBgAWsDZABwB3oHMQBmADEDalxiBjsHZVFgCzcCZwY2B2sEY1w8VCVRNg8%2BATZTZVQ8Cz0IMABkAXlcLlNJBBQAeQEiAyMAOgcjByoAYQBtAzc%3D" +
+            "&_c=9eed61a023d891dd0d81a5fdc92cf880"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15000
-            readTimeout = 20000
+            requestMethod = "GET"; connectTimeout = 15000; readTimeout = 20000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoComparateur/0.6 (https://github.com/shenri52/MeteoComparateur)")
+            setRequestProperty("User-Agent", "MeteoComparateur/0.8 (https://github.com/shenri52/MeteoComparateur)")
         }
         try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) {
-                val reason = when (status) {
-                    400 -> "jeton _auth invalide ou requête incorrecte"
-                    409 -> "calcul du modèle en cours, réessayez plus tard"
-                    509 -> "quota Infoclimat dépassé"
-                    else -> "réponse HTTP $status"
-                }
-                throw IllegalStateException("Infoclimat : $reason.")
-            }
+            if (status !in 200..299) throw IllegalStateException("Infoclimat : réponse HTTP $status.")
             val json = JSONObject(body)
             val state = json.optInt("request_state", 200)
-            if (state != 200) {
-                val reason = when (state) {
-                    400 -> "jeton _auth invalide"
-                    409 -> "modèle en cours de calcul"
-                    509 -> "quota de requêtes dépassé"
-                    else -> "état de requête $state"
-                }
-                throw IllegalStateException("Infoclimat : $reason.")
-            }
+            if (state != 200) throw IllegalStateException("Infoclimat : état de requête $state.")
             val hours = decodeForecast(json, timezone)
             if (hours.isEmpty()) throw IllegalStateException("Infoclimat n’a renvoyé aucune échéance exploitable.")
             return hours
-        } finally {
-            connection.disconnect()
-        }
+        } finally { connection.disconnect() }
     }
 
     private fun decodeForecast(json: JSONObject, timezone: String): List<InfoclimatHour> {
