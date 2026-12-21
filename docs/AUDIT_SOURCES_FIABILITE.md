@@ -116,3 +116,12 @@ Le premier lancement réel du collecteur GitHub Actions a confirmé que la liste
 Les requêtes aux fichiers annuels NOAA pour la station sélectionnée ont répondu HTTP 404. La liste de stations est donc bien récupérée, mais la disponibilité des fichiers d'observations pour ces identifiants n'est **pas validée**. Le collecteur essaie désormais la seconde station si la première ne fournit pas de fichier exploitable. Tant qu'un relevé horaire réel n'est pas téléchargé et contrôlé, aucun score de fiabilité ne doit être affiché comme résultat mesuré.
 
 Le même lancement a récupéré les prévisions AROME France HD et ICON EU via Open-Meteo avec succès. Cela valide les deux sources de prévisions dans le runner GitHub, mais pas encore les observations NOAA.
+
+
+## Mise à jour du choix des observations — 21/12/2026
+
+La source de référence est désormais le jeu **Données climatologiques de base - horaires** de Météo-France sur data.gouv.fr. Les fichiers sont distribués en CSV compressé par département et période ; les heures métropolitaines sont en UTC et les deux dernières années sont actualisées quotidiennement. Le collecteur interroge les métadonnées du jeu pour retrouver le fichier du département, puis extrait les stations et les mesures horaires.
+
+La station officielle CHAUMONT-SEMOUTIERS est identifiée dans les documents Météo-France sous le numéro de poste **52469001** (48.092167, 5.046000 ; altitude 294 m). Ce numéro est différent des identifiants NOAA précédemment affichés.
+
+**Validation restante :** le collecteur doit encore réussir son premier traitement complet du CSV actuel et confirmer les en-têtes, les unités, les codes qualité, la disponibilité des mesures récentes et les deux stations candidates. Aucun score n'est annoncé avant cette vérification.
