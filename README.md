@@ -42,11 +42,11 @@ Le fichier `secrets.properties.example` est un modèle sans véritable secret. L
 
 Le socle Android est en place sur la branche `feature/android-foundation` : projet Gradle/Kotlin, interface de test et compilation automatique de l'APK par GitHub Actions. La recherche de ville est désormais intégrée : l'utilisateur peut rechercher une commune française, choisir parmi plusieurs résultats et enregistrer localement son nom, ses coordonnées géographiques et son fuseau horaire.
 
-La recherche de ville utilise l'API de géocodage Open-Meteo. L'application récupère les conditions actuelles et un aperçu horaire avec Open-Meteo, puis interroge également MET Norway pour comparer température, humidité et vent. Les vitesses de vent MET Norway sont converties de m/s en km/h. Un cache local de trois heures est appliqué à MET Norway afin de respecter ses règles de fréquence hors zone nordique. Les attributions GeoNames, Open-Meteo et MET Norway sont affichées dans l'application.
+La recherche de ville utilise l'API de géocodage Open-Meteo. L'application présente désormais une section distincte par fournisseur, avec un défilement horizontal des échéances horaires. Open-Meteo fournit température, ressenti, humidité, vent et précipitations horaires ; MET Norway fournit les variables horaires disponibles dans son flux. Les vitesses de vent MET Norway sont converties de m/s en km/h. Son cache local de trois heures est conservé hors zone nordique. La ville est affichée de façon compacte ; sa modification et les informations sur les fournisseurs sont accessibles depuis les commandes et paramètres.
 
 L'APK précédente a été installée avec succès sur le téléphone de test via ADB. Le problème d'installation directe depuis le gestionnaire de fichiers pourra être diagnostiqué séparément.
 
-**Fonctionnalités encore à réaliser :** intégration de Météo-France et Infoclimat, comparaison heure par heure avec alignement strict des échéances, cache Open-Meteo, affichage de l'heure de mise à jour par source et tests automatisés des conversions.
+**Prochaines étapes :** vérifier la nouvelle interface sur téléphone, puis intégrer Météo-France et Infoclimat. L'alignement strict des échéances entre fournisseurs et les tests automatisés restent également à réaliser.
 
 ## Documentation
 
