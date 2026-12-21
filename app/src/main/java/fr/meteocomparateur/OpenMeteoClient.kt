@@ -52,7 +52,8 @@ object OpenMeteoClient {
             val now = current.optString("time").substringAfter('T')
             val firstFutureHour = if (times == null) 0 else
                 (0 until times.length()).firstOrNull { times.optString(it).substringAfter('T') >= now } ?: 0
-            // Les tableaux optionnels peuvent être absents ou plus courts que la liste des heures ; chaque accès est donc contrôlé.\n            val hourly = buildList {
+            // Les tableaux optionnels peuvent être absents ou plus courts que la liste des heures ; chaque accès est donc contrôlé.
+            val hourly: List<HourlyForecast> = buildList {
                 if (times != null && temperatures != null) {
                     for (i in firstFutureHour until minOf(times.length(), temperatures.length(), firstFutureHour + 24)) {
                         add(HourlyForecast(
