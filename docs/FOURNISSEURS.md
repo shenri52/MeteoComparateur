@@ -27,7 +27,7 @@ Cette liste est un état de travail, pas une garantie contractuelle. Les conditi
 - API Locationforecast publique sans clé API.
 - Les requêtes doivent contenir un User-Agent unique et identifiable ; les User-Agent génériques peuvent recevoir HTTP 403.
 - Respecter les règles de cache et de fréquence. Pour les lieux hors zone nordique, ne pas répéter une requête identique plus souvent que toutes les trois heures.
-- **Intégré dans la version de test 0.4.0** : température, humidité et vent actuels ; conversion du vent de m/s vers km/h ; cache local de trois heures.
+- **Intégré dans la version de test 0.5.0** : prévisions horaires, température, humidité, vent et précipitations lorsqu'elles sont disponibles ; conversion du vent de m/s vers km/h ; cache local de trois heures.
 - L'User-Agent contient le nom de l'application et l'URL du dépôt comme identifiant.
 - Vérifier les données et modèles réellement proposés pour les coordonnées de la ville et afficher l'attribution requise.
 
