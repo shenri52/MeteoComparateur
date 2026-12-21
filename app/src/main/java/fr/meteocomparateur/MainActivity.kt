@@ -341,12 +341,16 @@ class MainActivity : Activity() {
                 metNorwayStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
+            val windowStartTime = periodStart.atZone(ZoneId.of(timezone)).toLocalTime()
             val allTimes = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
                 .mapNotNull { forecast ->
                     try { java.time.LocalTime.parse(forecast.time) } catch (_: Exception) { null }
                 }
                 .distinct()
-                .sorted()
+                .sortedBy { time ->
+                    val offset = time.toSecondOfDay() - windowStartTime.toSecondOfDay()
+                    if (offset < 0) offset + 24 * 3600 else offset
+                }
             fun align(forecasts: List<ForecastCardData>): List<ForecastCardData> {
                 val byTime = forecasts.associateBy { it.time }
                 return allTimes.map { time ->
