@@ -5,41 +5,47 @@
   "observation_delay_hours": 96,
   "raw_retention_days": 14,
   "minimum_samples_for_ranking": 24,
-  "station_selection": "Deux stations NOAA GHCNh les plus proches sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id dans la configuration permet d'en choisir une autre.",
-  "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
+  "station_selection": "Deux stations Météo-France les plus proches dans le département configuré sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id permet d'en choisir une autre.",
+  "method": "Scores calculés sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal.",
   "cities": [
     {
       "city_id": "chaumont-52",
       "city": "Chaumont",
+      "observation_source": "Météo-France / data.gouv.fr",
+      "observation_file": "HOR_departement_52_periode_2025-2026",
       "station_candidates": [
         {
-          "id": "FRU52121007",
-          "name": "CHAUMONT",
-          "latitude": 48.105,
-          "longitude": 5.153,
-          "elevation_m": 317.0,
-          "distance_km": 1.2
+          "id": "52469001",
+          "name": "CHAUMONT-SEMOUTIERS",
+          "latitude": 48.092167,
+          "longitude": 5.046,
+          "elevation_m": 294.0,
+          "source": "Météo-France / data.gouv.fr",
+          "distance_km": 7.2
         },
         {
-          "id": "FRW00034052",
-          "name": "CHAUMONT",
-          "latitude": 48.1,
-          "longitude": 5.05,
-          "elevation_m": 313.0,
-          "distance_km": 6.7
+          "id": "52061002",
+          "name": "BOURDONS_SAPC",
+          "latitude": 48.162333,
+          "longitude": 5.349667,
+          "elevation_m": 304.0,
+          "source": "Météo-France / data.gouv.fr",
+          "distance_km": 16.6
         }
       ],
       "selected_station": {
-        "id": "FRU52121007",
-        "name": "CHAUMONT",
-        "latitude": 48.105,
-        "longitude": 5.153,
-        "elevation_m": 317.0,
-        "distance_km": 1.2
+        "id": "52469001",
+        "name": "CHAUMONT-SEMOUTIERS",
+        "latitude": 48.092167,
+        "longitude": 5.046,
+        "elevation_m": 294.0,
+        "source": "Météo-France / data.gouv.fr",
+        "distance_km": 7.2
       },
       "model_errors": [],
-      "observation_status": "error",
-      "observation_error": "CHAUMONT: aucun relevé horaire exploitable. | CHAUMONT: aucun relevé horaire exploitable."
+      "newly_scored_pairs": 0,
+      "observation_status": "ok",
+      "observation_count_loaded": 369
     }
   ],
   "general_scores": [],
