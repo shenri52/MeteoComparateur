@@ -15,6 +15,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -73,21 +74,25 @@ class MainActivity : Activity() {
         root.addView(scroll)
         setContentView(root)
 
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val menuButton = TextView(this).apply {
-            text = "☰"; textSize = 27f; setTextColor(ink); gravity = Gravity.CENTER
-            setPadding(dp(4), 0, dp(12), 0)
+        val header = card().apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(13), dp(12), dp(13))
+            background = rounded(Color.WHITE, 18)
+        }
+        header.addView(ComparisonLogoView(this), LinearLayout.LayoutParams(dp(66), dp(52)))
+        val brandText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
+        brandText.addView(title("MétéoComparateur", 19f).apply { setTextColor(blue); includeFontPadding = false })
+        brandText.addView(label("Comparer les prévisions météo", 11f, muted))
+        header.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "☰"; textSize = 25f; setTextColor(ink); gravity = Gravity.CENTER
+            contentDescription = "Ouvrir le menu"
             setOnClickListener { showMainMenu(this) }
-        }
-        header.addView(menuButton, LinearLayout.LayoutParams(dp(42), dp(44)))
-        val appTitle = title("METEO - COMPARATEUR", 18f).apply {
-            setTextColor(blue); maxLines = 1; isSingleLine = true
-            ellipsize = android.text.TextUtils.TruncateAt.END; includeFontPadding = false
-        }
-        header.addView(appTitle, LinearLayout.LayoutParams(0, -2, 1f))
-        content.addView(header)
-        content.addView(label("Comparaison des modèles", 21f, ink, true).apply { setPadding(0, dp(18), 0, dp(2)) })
-        content.addView(label("Prévisions météo sur 24 h", 13f, muted).apply { setPadding(0, 0, 0, dp(10)) })
+        }, LinearLayout.LayoutParams(dp(42), dp(46)))
+        content.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        content.addView(label("Météo sur 24 h", 22f, ink, true).apply { setPadding(0, 0, 0, dp(3)) })
+        content.addView(label("Les modèles sont alignés heure par heure pour faciliter la comparaison.", 12f, muted).apply { setPadding(0, 0, 0, dp(12)) })
 
         val cityLine = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -181,6 +186,7 @@ class MainActivity : Activity() {
         menu.menu.add("Résumé").setOnMenuItemClickListener { showSummary(); true }
         menu.menu.add("Détail horaire").setOnMenuItemClickListener { showHourlyDetail(); true }
         menu.menu.add("Fiabilité des modèles").setOnMenuItemClickListener { showReliability(); true }
+        menu.menu.add("Paramètres").setOnMenuItemClickListener { showSettings(); true }
         menu.menu.add("Changer de ville").setOnMenuItemClickListener { if (!searchVisible) toggleCitySearch(); true }
         menu.menu.add("À propos").setOnMenuItemClickListener { showHelp(); true }
         menu.show()
@@ -195,6 +201,89 @@ class MainActivity : Activity() {
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
     }
+    private fun showSettings() {
+        val loading = AlertDialog.Builder(this).setTitle("Paramètres")
+            .setMessage("Chargement des villes disponibles…")
+            .setNegativeButton("Fermer", null).create()
+        loading.show()
+        worker.execute {
+            try {
+                val url = java.net.URL("https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 12000
+                connection.readTimeout = 15000
+                val summary = try {
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("Statistiques centrales indisponibles.")
+                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                } finally { connection.disconnect() }
+                val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    loading.dismiss()
+                    val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                    val selected = prefs.getStringSet("reliability_cities", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    val checks = linkedMapOf<String, CheckBox>()
+                    val panel = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(20), dp(12), dp(20), dp(8))
+                    }
+                    panel.addView(title("Ville météo principale", 16f))
+                    panel.addView(label(prefs.getString("city", "Aucune ville sélectionnée") ?: "Aucune ville sélectionnée", 13f, muted))
+                    panel.addView(Button(this).apply {
+                        text = "Modifier la ville météo"; isAllCaps = false
+                        setOnClickListener {
+                            settingsDialog.dismiss()
+                            if (!searchVisible) toggleCitySearch()
+                        }
+                    }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5); bottomMargin = dp(16) })
+                    panel.addView(title("Villes suivies pour la fiabilité", 16f))
+                    panel.addView(label("Sélectionnez jusqu'à cinq villes parmi celles configurées pour la collecte centralisée.", 12f, muted))
+                    if (cities.length() == 0) panel.addView(label("Aucune ville disponible dans l'archive.", 13f, muted))
+                    for (i in 0 until cities.length()) {
+                        val city = cities.optJSONObject(i) ?: continue
+                        val id = city.optString("city_id")
+                        val station = city.optJSONObject("selected_station")
+                        val detail = station?.let { " • " + it.optString("name") + " (" + it.optString("distance_km") + " km)" } ?: " • station à valider"
+                        val check = CheckBox(this).apply {
+                            text = city.optString("city") + detail
+                            textSize = 13f
+                            setTextColor(ink)
+                            isChecked = selected.isEmpty() || selected.contains(id)
+                        }
+                        checks[id] = check
+                        panel.addView(check, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+                    }
+                    panel.addView(label("La sélection est enregistrée sur ce téléphone. La liste disponible est alimentée par le référentiel central du projet.", 11f, muted).apply {
+                        setPadding(0, dp(12), 0, 0)
+                    })
+                    val scroll = ScrollView(this).apply { addView(panel) }
+                    val settingsDialog = AlertDialog.Builder(this)
+                        .setTitle("Paramètres").setView(scroll)
+                        .setNegativeButton("Annuler", null).setPositiveButton("Enregistrer", null).create()
+                    settingsDialog.show()
+                    settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val chosen = checks.filterValues { it.isChecked }.keys.toMutableSet()
+                        if (chosen.size > 5) {
+                            android.widget.Toast.makeText(this, "Cinq villes maximum.", android.widget.Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        prefs.edit().putStringSet("reliability_cities", chosen).apply()
+                        settingsDialog.dismiss()
+                        android.widget.Toast.makeText(this, "Paramètres enregistrés.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    loading.dismiss()
+                    AlertDialog.Builder(this).setTitle("Paramètres")
+                        .setMessage(error.message ?: "Impossible de charger les villes.")
+                        .setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
+    }
+
     private fun showReliability() {
         val progress = AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
             .setMessage("Récupération des statistiques centralisées…")
@@ -202,7 +291,7 @@ class MainActivity : Activity() {
         progress.show()
         worker.execute {
             try {
-                val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/feature/android-foundation/data/reliability-summary.json"
+                val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json"
                 val connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 12000
@@ -219,8 +308,16 @@ class MainActivity : Activity() {
                 } finally { connection.disconnect() }
 
                 val general = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
-                val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                val allCities = summary.optJSONArray("cities") ?: org.json.JSONArray()
                 val monthly = summary.optJSONArray("monthly_scores") ?: org.json.JSONArray()
+                val selectedIds = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                    .getStringSet("reliability_cities", emptySet())?.toSet().orEmpty()
+                val cities = org.json.JSONArray().apply {
+                    for (i in 0 until allCities.length()) {
+                        val item = allCities.optJSONObject(i) ?: continue
+                        if (selectedIds.isEmpty() || selectedIds.contains(item.optString("city_id"))) put(item)
+                    }
+                }
                 val report = buildString {
                     append("Statistiques centralisées sur GitHub\\n")
                     append("Mise à jour : ").append(summary.optString("updated_at", "inconnue")).append("\\n")
@@ -699,6 +796,36 @@ class MainActivity : Activity() {
         }
         rainCard.addView(label("Seuil : 0,1 mm sur 3 h. Le nombre de modèles n'est pas une probabilité.",10f,muted))
         comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
+    }
+
+    private inner class ComparisonLogoView(context: Context) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cardW = w * 0.34f
+            val top = h * 0.16f
+            val bottom = h * 0.84f
+            paint.color = Color.rgb(226, 239, 255)
+            canvas.drawRoundRect(w * 0.02f, top, w * 0.02f + cardW, bottom, dp(6).toFloat(), dp(6).toFloat(), paint)
+            paint.color = Color.rgb(232, 246, 239)
+            canvas.drawRoundRect(w * 0.64f, top, w * 0.64f + cardW, bottom, dp(6).toFloat(), dp(6).toFloat(), paint)
+            paint.color = Color.rgb(244, 174, 54)
+            canvas.drawCircle(w * 0.19f, h * 0.38f, dp(5).toFloat(), paint)
+            paint.color = Color.rgb(72, 143, 204)
+            canvas.drawCircle(w * 0.77f, h * 0.39f, dp(5).toFloat(), paint)
+            paint.strokeWidth = dp(2).toFloat()
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = blue
+            canvas.drawLine(w * 0.22f, h * 0.64f, w * 0.34f, h * 0.64f, paint)
+            canvas.drawLine(w * 0.69f, h * 0.64f, w * 0.81f, h * 0.64f, paint)
+            paint.color = ink
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = dp(17).toFloat()
+            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            canvas.drawText("↔", w * 0.50f, h * 0.65f, paint)
+        }
     }
 
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
