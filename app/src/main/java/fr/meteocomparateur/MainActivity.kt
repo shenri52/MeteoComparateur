@@ -92,6 +92,7 @@ class MainActivity : Activity() {
         }
         forecastCard.addView(weatherStatus); forecastCard.addView(weatherDetails)
         forecastCard.addView(hourlyDetails)
+        forecastCard.addView(label("Données météo : Open-Meteo.", 11f, muted))
         forecastCard.addView(refreshButton, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(14) })
         content.addView(forecastCard)
 
