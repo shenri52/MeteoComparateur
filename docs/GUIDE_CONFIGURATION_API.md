@@ -55,7 +55,7 @@ Liens :
 - [Documentation Locationforecast](https://api.met.no/weatherapi/locationforecast/2.0/documentation)
 - [HOWTO officiel](https://api.met.no/doc/locationforecast/HowTO)
 
-## 3. Infoclimat — clé / paramètre d'authentification gratuit
+## 3. Infoclimat — récupérer le lien API JSON de prévisions
 
 Infoclimat propose une API de prévisions automatiques fondée sur le modèle GFS. La page de prévisions présente les données et génère un exemple d'URL contenant un paramètre d'authentification `_auth`.
 
@@ -63,13 +63,13 @@ Infoclimat propose une API de prévisions automatiques fondée sur le modèle GF
 
 Étapes à suivre :
 
-1. Ouvrir la [page Infoclimat consacrée à l'API de prévisions](https://www.infoclimat.fr/api-previsions-meteo.html).
-2. Se connecter à son compte Infoclimat si le site le demande, ou suivre les indications affichées pour obtenir l'accès.
-3. Choisir la ville ou vérifier les coordonnées géographiques proposées.
-4. Afficher l'exemple d'intégration / l'URL de l'API au format JSON.
-5. Repérer le paramètre `_auth` dans l'URL générée. Il s'agit de l'information d'authentification à fournir au connecteur Infoclimat ; ne pas recopier le paramètre `_c` comme s'il s'agissait de la clé.
-6. Copier la valeur complète de `_auth`, sans les guillemets ni les espaces, et la saisir dans les paramètres Infoclimat de l'application lorsque cette fonction sera disponible.
-7. Utiliser uniquement l'API selon les conditions affichées par Infoclimat et conserver l'attribution demandée.
+1. Ouvrir la [page Infoclimat consacrée à l'API de prévisions](https://www.infoclimat.fr/api-previsions-meteo.html) pour la ville souhaitée.
+2. Descendre jusqu'à « Méthode personnalisée : données de prévisions météo à 7 jours en JSON, XML, CSV ».
+3. Sur la ligne « API JSON », cliquer sur « lien ». Le navigateur affiche alors le document JSON.
+4. Revenir à la page précédente, puis faire un clic droit sur « lien » et choisir « Copier l'adresse du lien » (sur mobile, appui long puis « Copier le lien »). Il faut copier l'URL du lien API JSON, pas le contenu du JSON affiché.
+5. Dans MeteoComparateur, ouvrir Menu > Paramètres > Infoclimat et coller l'URL complète dans le champ prévu. L'application extrait automatiquement le paramètre `_auth` et utilisera les coordonnées de la ville actuellement sélectionnée. Il n'est pas nécessaire de recopier `_auth` séparément.
+6. Enregistrer. L'URL complète contient un secret d'accès : ne la partagez pas, ne la publiez pas et ne l'incluez jamais dans une capture d'écran.
+7. Respecter les conditions d'utilisation et conserver l'attribution Infoclimat dans l'application.
 
 **Limites publiées pour l'API de prévisions :**
 - Usage raisonnable et non commercial.
@@ -115,13 +115,12 @@ Liens :
 
 ## Saisir les accès dans l'application
 
-Lorsque l'écran de configuration sera disponible :
+Pour les fournisseurs qui demandent un identifiant :
 
-1. Ouvrir **Paramètres → Sources météo**.
+1. Ouvrir **Menu → Paramètres**.
 2. Choisir le fournisseur concerné.
-3. Saisir uniquement la clé ou l'identifiant explicitement demandé par l'application.
-4. Appuyer sur **Tester la connexion**.
-5. Vérifier le résultat et enregistrer.
+3. Pour Infoclimat, coller l'URL complète « API JSON » ; pour les autres sources, saisir uniquement l'identifiant explicitement demandé lorsque leur connecteur sera disponible.
+4. Enregistrer.
 
 L'application ne demandera jamais le mot de passe du compte personnel du fournisseur.
 
