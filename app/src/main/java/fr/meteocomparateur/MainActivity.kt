@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         }
         header.addView(appTitle, LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(header)
-        content.addView(label("Météo actuelle", 21f, ink, true).apply { setPadding(0, dp(18), 0, dp(8)) })
+        content.addView(label("Météo sur 24 h", 21f, ink, true).apply { setPadding(0, dp(18), 0, dp(8)) })
 
         val cityLine = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -144,8 +144,7 @@ class MainActivity : Activity() {
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
         menu.menu.add("Changer de ville").setOnMenuItemClickListener { if (!searchVisible) toggleCitySearch(); true }
-        menu.menu.add("Paramètres").setOnMenuItemClickListener { showSettings(); true }
-        menu.menu.add("Aide").setOnMenuItemClickListener { showHelp(); true }
+        menu.menu.add("À propos").setOnMenuItemClickListener { showHelp(); true }
         menu.show()
     }
 
@@ -183,28 +182,41 @@ class MainActivity : Activity() {
             })
         }
 
-        heading("Aide", true)
-        heading("Configuration des fournisseurs", true)
+        heading("À propos", true)
+        heading("MétéoComparateur", true)
+        paragraph("MétéoComparateur compare les prévisions de quatre modèles ou sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.")
+        paragraph("Développeur : shenri52")
+        link("Dépôt GitHub : github.com/shenri52/MeteoComparateur")
 
-        heading("Météo-France")
-        paragraph("Créer un compte sur le portail Météo-France, choisir « PaquetAROME », accepter la licence puis souscrire gratuitement. Dans la configuration de l'API, choisir « API Key » et générer une clé (durée maximale : 3 ans). Copier cette clé dans Paramètres de l'application.")
-        paragraph("Conditions : respecter les quotas affichés sur le portail. Mentionner Météo-France comme source et afficher la date de dernière mise à jour des données. Les données sont réutilisables sous la Licence Ouverte Etalab 2.0.")
-        link("Portail API : portail-api.meteofrance.fr")
+        heading("Météo-France AROME HD")
+        paragraph("Prévisions du modèle AROME France HD de Météo-France, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.")
+        paragraph("Attribution : données du modèle Météo-France, distribuées par Open-Meteo. Les données Météo-France sont soumises à la Licence Ouverte Etalab 2.0.")
+        link("Documentation : open-meteo.com/en/docs/meteofrance-api")
 
         heading("Infoclimat")
         paragraph("Aucune clé à saisir. L'application utilise directement l'exemple de lien API de prévisions au format JSON fourni par Infoclimat. Elle remplace automatiquement les coordonnées par celles de la ville choisie.")
         paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache. Mentionner Infoclimat comme source.")
         link("API de prévisions : infoclimat.fr/api-previsions-meteo.html")
 
-        heading("Open-Meteo")
-        paragraph("Aucun compte ni aucune clé pour l'offre gratuite non commerciale : l'application envoie automatiquement les coordonnées de la ville.")
-        paragraph("Conditions : usage non commercial pour l'offre gratuite, respect des quotas et attribution Open-Meteo avec un lien vers le fournisseur (licence CC BY 4.0).")
-        link("Documentation et conditions : open-meteo.com")
+        heading("ICON EU")
+        paragraph("Prévisions du modèle ICON EU du service météorologique allemand DWD, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer.")
+        paragraph("Cette source apporte un modèle indépendant d'AROME et d'ECMWF. Attribution des données au DWD et du service de distribution à Open-Meteo.")
+        link("Documentation : open-meteo.com/en/docs")
 
-        heading("MET Norway")
-        paragraph("Aucun compte, aucune clé ni aucun jeton à créer. L'application s'identifie automatiquement dans ses requêtes avec un User-Agent dédié.")
-        paragraph("Conditions : respecter les règles de cache et de fréquence. Pour une même localisation hors zone nordique, ne pas répéter une requête identique plus souvent que toutes les trois heures. Afficher l'attribution MET Norway.")
+        heading("Infoclimat • GFS")
+        paragraph("Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.")
+        paragraph("Les précipitations Infoclimat sont présentées comme des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.")
+        paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.")
+        link("API : infoclimat.fr/api-previsions-meteo.html")
+
+        heading("MET Norway • ECMWF HRES")
+        paragraph("Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.")
+        paragraph("Conditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.")
         link("Documentation : api.met.no")
+
+        heading("Open-Meteo")
+        paragraph("Open-Meteo distribue les données AROME et ICON utilisées dans l'application. Aucun compte ni aucune clé pour l'offre gratuite non commerciale.")
+        paragraph("Attribution Open-Meteo et respect des conditions d'utilisation : open-meteo.com")
 
         AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton("Fermer", null).show()
@@ -214,41 +226,6 @@ class MainActivity : Activity() {
         searchVisible = !searchVisible
         searchPanel.visibility = if (searchVisible) View.VISIBLE else View.GONE
         if (searchVisible) cityInput.requestFocus()
-    }
-
-    private fun showSettings() {
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-        }
-        panel.addView(TextView(this).apply {
-            text = "MÉTÉO-FRANCE"
-            textSize = 13f
-            setTextColor(blue)
-            setTypeface(null, Typeface.BOLD)
-        })
-        panel.addView(label("Jeton d’accès temporaire", 13f, ink).apply {
-            setPadding(0, dp(8), 0, dp(4))
-        })
-        val tokenInput = EditText(this).apply {
-            hint = "Coller la clé API Météo-France"
-            textSize = 13f
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setSingleLine(true)
-            setText(SecureSecretStore.read(this@MainActivity, "meteofrance_token").orEmpty())
-        }
-        panel.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(48)))
-        panel.addView(label("La clé est conservée chiffrée sur cet appareil. Elle expirera à la fin de la durée choisie sur le portail.", 11f, muted))
-        AlertDialog.Builder(this).setTitle("Paramètres").setView(panel)
-            .setPositiveButton("Enregistrer") { _, _ ->
-                SecureSecretStore.save(this, "meteofrance_token", tokenInput.text.toString())
-                weatherStatus.text = if (tokenInput.text.isNullOrBlank()) "Clé API Météo-France effacée." else "Clé API Météo-France enregistrée sur cet appareil."
-            }
-            .setNegativeButton("Annuler", null)
-            .setNeutralButton("Effacer") { _, _ ->
-                SecureSecretStore.save(this, "meteofrance_token", "")
-                weatherStatus.text = "Jeton Météo-France effacé."
-            }.show()
     }
 
     private fun searchCities() {
@@ -318,10 +295,12 @@ class MainActivity : Activity() {
         providersContainer.removeAllViews()
         worker.execute {
             var infoclimatForecasts = emptyList<ForecastCardData>()
-            var openMeteoForecasts = emptyList<ForecastCardData>()
+            var aromeForecasts = emptyList<ForecastCardData>()
+            var iconForecasts = emptyList<ForecastCardData>()
             var metNorwayForecasts = emptyList<ForecastCardData>()
             var infoclimatStatus = "Prévisions Infoclimat • échéances du modèle"
-            var openMeteoStatus = "Prévisions horaires disponibles"
+            var aromeStatus = "Modèle Météo-France AROME France HD • via Open-Meteo"
+            var iconStatus = "Modèle DWD ICON EU • via Open-Meteo"
             var metNorwayStatus = "Prévisions MET Norway"
 
             try {
@@ -334,18 +313,30 @@ class MainActivity : Activity() {
             }
 
             try {
-                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone)
-                openMeteoForecasts = weather.hourly.map {
+                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone, "meteofrance_arome_france_hd")
+                aromeForecasts = weather.hourly.map {
                     ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) })
                 }
-                if (openMeteoForecasts.isEmpty()) openMeteoStatus = "Aucune échéance horaire disponible."
+                if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
-                openMeteoStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+                aromeStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val weather = OpenMeteoClient.fetch(latitude, longitude, timezone, "icon_eu")
+                iconForecasts = weather.hourly.map {
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) })
+                }
+                if (iconForecasts.isEmpty()) iconStatus = "Aucune échéance horaire disponible."
+            } catch (error: Exception) {
+                iconStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
-                metNorwayForecasts = met.hourly.map {
+                val periodStart = Instant.now().minusSeconds(3600)
+                val periodEnd = periodStart.plusSeconds(24 * 3600)
+                metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
                     ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null)
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
@@ -353,7 +344,7 @@ class MainActivity : Activity() {
                 metNorwayStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
-            val allTimes = (infoclimatForecasts + openMeteoForecasts + metNorwayForecasts)
+            val allTimes = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
                 .mapNotNull { forecast ->
                     try { java.time.LocalTime.parse(forecast.time) } catch (_: Exception) { null }
                 }
@@ -369,10 +360,10 @@ class MainActivity : Activity() {
 
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                addProviderSection("MÉTÉO-FRANCE", "API officielle Météo-France", emptyList(), "Connecteur en cours d’intégration.")
-                addProviderSection("INFOCLIMAT", "Modèle GFS • source : infoclimat.fr", align(infoclimatForecasts), infoclimatStatus)
-                addProviderSection("OPEN-METEO", "Modèle météo Open-Meteo", align(openMeteoForecasts), openMeteoStatus)
-                addProviderSection("MET NORWAY", "MET Norway Locationforecast", align(metNorwayForecasts), metNorwayStatus)
+                addProviderSection("MÉTÉO-FRANCE AROME HD", "Modèle français haute résolution • via Open-Meteo", align(aromeForecasts), aromeStatus)
+                addProviderSection("ICON EU", "Modèle allemand DWD • via Open-Meteo", align(iconForecasts), iconStatus)
+                addProviderSection("INFOCLIMAT • GFS", "Modèle américain • précipitations en cumul 3 h", align(infoclimatForecasts), infoclimatStatus)
+                addProviderSection("MET NORWAY • ECMWF HRES", "Prévisions MET Norway basées sur ECMWF HRES", align(metNorwayForecasts), metNorwayStatus)
                 weatherStatus.text = if (allTimes.isEmpty()) {
                     "Aucune échéance horaire reçue • ${selectedCity.text}"
                 } else {
