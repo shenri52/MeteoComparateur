@@ -5,7 +5,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class HourlyForecast(val time: String, val temperature: Double, val precipitationProbability: Int?)
+data class HourlyForecast(
+    val time: String,
+    val temperature: Double,
+    val precipitationProbability: Int?,
+    val humidityPercent: Int?,
+    val windKmh: Double?,
+    val precipitationMm: Double?,
+    val feelsLike: Double?,
+    val weatherCode: Int?
+)
 data class WeatherSnapshot(
     val temperature: Double, val feelsLike: Double, val humidity: Int,
     val windSpeed: Double, val precipitation: Double, val weatherCode: Int,
@@ -18,11 +27,11 @@ object OpenMeteoClient {
         val address = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=$latitude&longitude=$longitude" +
             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m" +
-            "&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=$encodedTimezone"
+            "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,precipitation_probability,apparent_temperature,weather_code&forecast_days=1&timezone=$encodedTimezone"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoComparateur/0.3 (Android)")
+            setRequestProperty("User-Agent", "MeteoComparateur/0.4 (Android)")
         }
         try {
             val status = connection.responseCode
@@ -35,16 +44,26 @@ object OpenMeteoClient {
             val times = hourlyData?.optJSONArray("time")
             val temperatures = hourlyData?.optJSONArray("temperature_2m")
             val probabilities = hourlyData?.optJSONArray("precipitation_probability")
+            val humidities = hourlyData?.optJSONArray("relative_humidity_2m")
+            val winds = hourlyData?.optJSONArray("wind_speed_10m")
+            val rains = hourlyData?.optJSONArray("precipitation")
+            val feels = hourlyData?.optJSONArray("apparent_temperature")
+            val codes = hourlyData?.optJSONArray("weather_code")
             val now = current.optString("time").substringAfter('T')
             val firstFutureHour = if (times == null) 0 else
                 (0 until times.length()).firstOrNull { times.optString(it).substringAfter('T') >= now } ?: 0
             val hourly = buildList {
                 if (times != null && temperatures != null) {
-                    for (i in firstFutureHour until minOf(times.length(), temperatures.length(), firstFutureHour + 8)) {
+                    for (i in firstFutureHour until minOf(times.length(), temperatures.length(), firstFutureHour + 24)) {
                         add(HourlyForecast(
                             times.optString(i).substringAfter('T'),
                             temperatures.optDouble(i),
-                            probabilities?.optInt(i)?.takeIf { it >= 0 }
+                            probabilities?.optInt(i)?.takeIf { it >= 0 },
+                            humidities?.optInt(i)?.takeIf { it >= 0 },
+                            winds?.optDouble(i)?.takeIf { winds.has(i) },
+                            rains?.optDouble(i)?.takeIf { rains.has(i) },
+                            feels?.optDouble(i)?.takeIf { feels.has(i) },
+                            codes?.optInt(i)?.takeIf { codes.has(i) }
                         ))
                     }
                 }
