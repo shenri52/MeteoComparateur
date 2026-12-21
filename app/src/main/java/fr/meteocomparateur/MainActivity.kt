@@ -294,6 +294,8 @@ class MainActivity : Activity() {
         weatherStatus.text = "Mise à jour des prévisions…"
         providersContainer.removeAllViews()
         worker.execute {
+            val periodStart = java.time.ZonedDateTime.now(ZoneId.of(timezone)).withMinute(0).withSecond(0).withNano(0).toInstant()
+            val periodEnd = periodStart.plusSeconds(24 * 3600)
             var infoclimatForecasts = emptyList<ForecastCardData>()
             var aromeForecasts = emptyList<ForecastCardData>()
             var iconForecasts = emptyList<ForecastCardData>()
@@ -304,9 +306,11 @@ class MainActivity : Activity() {
             var metNorwayStatus = "Prévisions MET Norway"
 
             try {
-                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone).map {
-                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, null)
-                }
+                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
+                    .filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }
+                    .map {
+                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h")
+                    }
                 if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
                 infoclimatStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
@@ -334,8 +338,6 @@ class MainActivity : Activity() {
 
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
-                val periodStart = Instant.now().minusSeconds(3600)
-                val periodEnd = periodStart.plusSeconds(24 * 3600)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
                     ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null)
                 }
