@@ -7,6 +7,8 @@ and compact cumulative statistics are committed to the repository.
 from __future__ import annotations
 
 import csv
+import gzip
+import io
 import json
 import math
 import os
@@ -23,9 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config/reliability-cities.json"
 ARCHIVE = ROOT / "data/reliability-forecasts.json"
 SUMMARY = ROOT / "data/reliability-summary.json"
-STATION_LIST = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh-station-list.csv"
-S3_YEAR = "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/{year}/psv/GHCNh_{station}_{year}.psv"
-NCEI_YEAR = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/{year}/GHCNh_{station}_{year}.psv"
+METEOFRANCE_HOURLY_DATASET = "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires/"
 USER_AGENT = "MeteoComparateur-reliability/1.0 (https://github.com/shenri52/MeteoComparateur)"
 MODELS = [
     ("Météo-France AROME HD", "meteofrance_arome_france_hd"),
@@ -59,42 +59,86 @@ def distance_km(a_lat, a_lon, b_lat, b_lon):
     return radius * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value))
 
 
-def parse_station_list(body: bytes):
+def fetch_dataset_resources(url):
+    payload = json.loads(request(url))
+    return payload.get("resources") or []
+
+
+def department_hourly_resource(department):
+    resources = fetch_dataset_resources(METEOFRANCE_HOURLY_DATASET)
+    current_year = datetime.now(timezone.utc).year
+    preferred = f"{current_year - 1}-{current_year}"
+    prefix = f"HOR_departement_{int(department):02d}_periode_"
+    candidates = []
+    for resource in resources:
+        title = (resource.get("title") or "").replace(".csv.gz", "").replace(".gz", "")
+        if title.startswith(prefix) and resource.get("url"):
+            period = title[len(prefix):]
+            score = 0 if period == preferred else 1 if period.startswith(f"{current_year // 10 * 10}-") else 2
+            candidates.append((score, title, resource["url"]))
+    if not candidates:
+        raise RuntimeError(f"Aucun CSV horaire Météo-France trouvé pour le département {department}.")
+    candidates.sort()
+    return candidates[0][1], candidates[0][2]
+
+
+def parse_meteofrance_datetime(value):
+    digits = re.sub(r"\\D", "", value or "")
+    for fmt, length in (("%Y%m%d%H%M%S", 14), ("%Y%m%d%H%M", 12), ("%Y%m%d%H", 10)):
+        if len(digits) >= length:
+            try:
+                return datetime.strptime(digits[:length], fmt).replace(tzinfo=timezone.utc)
+            except ValueError:
+                pass
+    return None
+
+
+def quality_ok(row, key):
+    quality = (row.get("Q" + key) or "").strip()
+    return not quality or quality in {"0", "1", "9"}
+
+
+def parse_meteofrance_hourly(body):
+    if body[:2] == b"\\x1f\\x8b":
+        body = gzip.decompress(body)
     text = body.decode("utf-8-sig", errors="replace")
-    rows = csv.DictReader(text.splitlines())
-    stations = []
+    sample = text[:4096]
+    delimiter = ";" if sample.count(";") >= sample.count(",") else ","
+    rows = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    stations, observations = {}, {}
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS + 2)
     for row in rows:
-        station_id = (row.get("GHCN_ID") or row.get("STATION") or row.get("ID") or "").strip()
-        try:
-            lat = float(row.get("LATITUDE", ""))
-            lon = float(row.get("LONGITUDE", ""))
-        except (TypeError, ValueError):
+        station_id = (row.get("NUM_POSTE") or row.get("num_poste") or "").strip()
+        lat = _float(row.get("LAT") or row.get("lat"))
+        lon = _float(row.get("LON") or row.get("lon"))
+        if not station_id or lat is None or lon is None:
             continue
-        if station_id.upper().startswith("FR"):
-            stations.append({
-                "id": station_id,
-                "name": (row.get("NAME") or row.get("STATION_NAME") or station_id).strip(),
-                "latitude": lat,
-                "longitude": lon,
-                "elevation_m": _float(row.get("ELEVATION")),
-            })
+        stations[station_id] = {
+            "id": station_id,
+            "name": (row.get("NOM_USUEL") or row.get("nom_usuel") or station_id).strip(),
+            "latitude": lat, "longitude": lon,
+            "elevation_m": _float(row.get("ALTI") or row.get("alti")),
+            "source": "Météo-France / data.gouv.fr",
+        }
+        stamp = parse_meteofrance_datetime(row.get("AAAAMMJJHH") or row.get("DATE") or row.get("date"))
+        if stamp is None or stamp < cutoff:
+            continue
+        temp_raw, wind_raw = _float(row.get("T") or row.get("t")), _float(row.get("FF") or row.get("ff"))
+        temp = temp_raw if temp_raw is not None and quality_ok(row, "T") and temp_raw > -90 else None
+        wind = wind_raw * 3.6 if wind_raw is not None and quality_ok(row, "FF") and wind_raw >= 0 else None
+        if temp is not None or wind is not None:
+            observations.setdefault(station_id, {})[stamp.replace(minute=0, second=0, microsecond=0)] = {
+                "temperature_c": temp, "wind_kmh": wind,
+            }
     if not stations:
-        raise RuntimeError("La liste NOAA ne contient aucune station française exploitable.")
-    return stations
-
-
-def _float(value):
-    try:
-        number = float(value)
-        return number if math.isfinite(number) else None
-    except (TypeError, ValueError):
-        return None
+        raise RuntimeError("CSV Météo-France inattendu : colonnes NUM_POSTE/LAT/LON introuvables.")
+    return list(stations.values()), observations
 
 
 def nearest_stations(city, stations):
     ranked = sorted(
-        ((distance_km(city["latitude"], city["longitude"], s["latitude"], s["longitude"]), s)
-         for s in stations),
+        ((distance_km(city["latitude"], city["longitude"], station["latitude"], station["longitude"]), station)
+         for station in stations),
         key=lambda item: item[0],
     )
     return [
@@ -285,8 +329,6 @@ def main():
     issued_at = now.isoformat()
     archive = load_json(ARCHIVE, {"version": 1, "records": []})
     records = archive.get("records", [])
-    station_list = parse_station_list(request(STATION_LIST, "text/csv"))
-
     city_status = []
     persisted = load_json(ROOT / "data/reliability-aggregates.json", {"version": 1, "monthly": {}})
     already_scored = set(persisted.get("scored_keys", []))
@@ -296,11 +338,17 @@ def main():
     })
     for city in cities:
         city_id = city["id"]
+        department = city.get("department_code") or city.get("department", "").split("(")[-1].split(")")[0]
+        resource_name, resource_url = department_hourly_resource(department)
+        station_bytes = request(resource_url, "application/gzip, text/csv, */*")
+        station_list, department_observations = parse_meteofrance_hourly(station_bytes)
         candidates = nearest_stations(city, station_list)
         selected_id = city.get("reference_station_id")
         station = next((s for s in candidates if s["id"] == selected_id), None) if selected_id else (candidates[0] if candidates else None)
         status = {
             "city_id": city_id, "city": city["name"],
+            "observation_source": "Météo-France / data.gouv.fr",
+            "observation_file": resource_name,
             "station_candidates": candidates, "selected_station": station,
             "model_errors": [],
         }
@@ -323,26 +371,20 @@ def main():
         if candidates:
             oldest = now - timedelta(days=RETENTION_DAYS + OBSERVATION_DELAY_HOURS // 24 + 2)
             relevant = [
-                r for r in records
-                if r.get("city_id") == city_id and
-                datetime.fromisoformat(r["issued_at"].replace("Z", "+00:00")) >= oldest
+                record for record in records
+                if record.get("city_id") == city_id and
+                datetime.fromisoformat(record["issued_at"].replace("Z", "+00:00")) >= oldest
             ]
-            years = [oldest.year, now.year]
-            observation_errors = []
-            observations = None
-            working_station = None
-            ordered_candidates = ([station] if station else []) + [s for s in candidates if not station or s["id"] != station["id"]]
+            ordered_candidates = ([station] if station else []) + [
+                candidate for candidate in candidates if not station or candidate["id"] != station["id"]
+            ]
+            working_station, observations = None, None
             for candidate in ordered_candidates:
-                try:
-                    candidate_observations = fetch_noaa_observations(candidate["id"], years)
-                    if candidate_observations:
-                        observations = candidate_observations
-                        working_station = candidate
-                        break
-                    observation_errors.append(f"{candidate['name']}: aucun relevé horaire exploitable.")
-                except Exception as error:
-                    observation_errors.append(f"{candidate['name']}: {str(error)[:180]}")
-            if observations is not None and working_station is not None:
+                candidate_observations = department_observations.get(candidate["id"], {})
+                if candidate_observations:
+                    working_station, observations = candidate, candidate_observations
+                    break
+            if working_station and observations is not None:
                 status["selected_station"] = working_station
                 aggregates, newly_scored = score_records(
                     relevant, observations, city_id, city["name"], working_station, already_scored
@@ -362,8 +404,8 @@ def main():
                 status["observation_status"] = "ok"
                 status["observation_count_loaded"] = len(observations)
             else:
-                status["observation_status"] = "error"
-                status["observation_error"] = " | ".join(observation_errors)[:500]
+                status["observation_status"] = "no_recent_observations"
+                status["observation_error"] = "Aucun relevé récent exploitable dans les deux stations candidates."
         else:
             status["observation_status"] = "no_station_within_80km"
         city_status.append(status)
@@ -431,8 +473,8 @@ def main():
         "observation_delay_hours": OBSERVATION_DELAY_HOURS,
         "raw_retention_days": RETENTION_DAYS,
         "minimum_samples_for_ranking": MIN_SAMPLES_FOR_RANKING,
-        "station_selection": "Deux stations NOAA GHCNh les plus proches sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id dans la configuration permet d'en choisir une autre.",
-        "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
+        "station_selection": "Deux stations Météo-France les plus proches dans le département configuré sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id permet d'en choisir une autre.",
+        "method": "Scores calculés sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal.",
         "cities": city_status,
         "general_scores": general_scores,
         "monthly_scores": monthly_scores,
@@ -441,7 +483,7 @@ def main():
     SUMMARY.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Collecte terminée : {len(cities)} ville(s), {len(records)} exécutions conservées.")
     for item in city_status:
-        print(f"- {item['city']}: NOAA={item.get('observation_status')}, erreurs modèles={len(item['model_errors'])}")
+        print(f"- {item['city']}: Météo-France={item.get('observation_status')}, erreurs modèles={len(item['model_errors'])}")
         for error in item.get("model_errors", []):
             print(f"  Modèle {error['model']}: {error['error']}")
         if item.get("observation_error"):
