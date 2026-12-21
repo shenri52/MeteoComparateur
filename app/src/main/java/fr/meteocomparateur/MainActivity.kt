@@ -222,6 +222,7 @@ class MainActivity : Activity() {
                     loading.dismiss()
                     val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                     val selected = prefs.getStringSet("reliability_cities", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    lateinit var settingsDialog: AlertDialog
                     val checks = linkedMapOf<String, CheckBox>()
                     val panel = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
@@ -257,7 +258,7 @@ class MainActivity : Activity() {
                         setPadding(0, dp(12), 0, 0)
                     })
                     val scroll = ScrollView(this).apply { addView(panel) }
-                    val settingsDialog = AlertDialog.Builder(this)
+                    settingsDialog = AlertDialog.Builder(this)
                         .setTitle("Paramètres").setView(scroll)
                         .setNegativeButton("Annuler", null).setPositiveButton("Enregistrer", null).create()
                     settingsDialog.show()
