@@ -73,9 +73,15 @@ class MainActivity : Activity() {
         content.addView(sectionTitle("Ville sélectionnée"))
         selectedCity = label("", 14f, ink)
         content.addView(selectedCity)
+        content.addView(label("Recherche de lieux : Open-Meteo Geocoding / GeoNames.", 11f, muted))
         val savedCity = prefs.getString("city", null)
         if (!savedCity.isNullOrBlank()) {
-            selectedCity.text = savedCity
+            val latitude = prefs.getString("latitude", null)
+            val longitude = prefs.getString("longitude", null)
+            val timezone = prefs.getString("timezone", null)
+            selectedCity.text = if (latitude != null && longitude != null) {
+                "$savedCity\nCoordonnées : $latitude, $longitude\nFuseau horaire : ${timezone ?: "non renseigné"}"
+            } else savedCity
             cityInput.setText(savedCity)
         } else {
             selectedCity.text = "Aucune ville sélectionnée."
