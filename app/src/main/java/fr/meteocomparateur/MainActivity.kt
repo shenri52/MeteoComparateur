@@ -142,7 +142,7 @@ class MainActivity : Activity() {
         content.addView(label("Les valeurs non disponibles sont indiquées par un tiret.", 11f, muted).apply {
             setPadding(0, dp(16), 0, 0)
         })
-        content.addView(label("Version de test 0.12.0", 11f, muted).apply {
+        content.addView(label("Version de test 0.13.0", 11f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
         })
 
