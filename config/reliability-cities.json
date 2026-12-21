@@ -9,7 +9,8 @@
       "latitude": 48.111,
       "longitude": 5.139,
       "timezone": "Europe/Paris",
-      "enabled": true
+      "enabled": true,
+      "department_code": "52"
     }
   ]
 }
