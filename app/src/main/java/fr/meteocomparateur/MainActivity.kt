@@ -325,6 +325,7 @@ class MainActivity : Activity() {
         refreshInProgress = true
         refreshButton.isEnabled = false
         refreshButton.text = "Actualisation…"
+        weatherStatus.visibility = View.VISIBLE
         weatherStatus.text = "Mise à jour des prévisions…"
         providersContainer.removeAllViews()
         worker.execute {
@@ -413,11 +414,8 @@ class MainActivity : Activity() {
                     ProviderSection("Infoclimat", "GFS • pluie cumulée sur 3 h", infoDetail, infoclimatStatus),
                     ProviderSection("MET Norway", "ECMWF HRES", metDetail, metNorwayStatus)
                 ))
-                weatherStatus.text = if (allInstants.isEmpty()) {
-                    "Aucune échéance horaire reçue"
-                } else {
-                    "Prévisions sur 24 h"
-                }
+                weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
+                weatherStatus.visibility = if (allInstants.isEmpty()) View.VISIBLE else View.GONE
                 refreshInProgress = false
                 refreshButton.isEnabled = true
                 refreshButton.text = "Actualiser"
@@ -427,6 +425,7 @@ class MainActivity : Activity() {
 
     private fun renderProviderGrid(items: List<ProviderSection>) {
         providersContainer.removeAllViews()
+        providersContainer.addView(sectionTitle("Détail horaire"))
         for (pairStart in items.indices step 2) {
             val gridRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
             items.subList(pairStart, minOf(pairStart + 2, items.size)).forEach { item ->
