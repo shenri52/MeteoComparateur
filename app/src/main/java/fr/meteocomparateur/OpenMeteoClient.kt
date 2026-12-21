@@ -60,10 +60,10 @@ object OpenMeteoClient {
                             temperatures.optDouble(i),
                             probabilities?.optInt(i)?.takeIf { it >= 0 },
                             humidities?.optInt(i)?.takeIf { it >= 0 },
-                            winds?.let { values -> values.optDouble(i).takeIf { values.has(i) } },
+                            winds?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             rains?.let { values -> values.optDouble(i).takeIf { values.has(i) } },
                             feels?.let { values -> values.optDouble(i).takeIf { values.has(i) } },
-                            codes?.let { values -> values.optInt(i).takeIf { values.has(i) } }
+                            codes?.let { values -> values.optInt(i).takeIf { i < values.length() && !values.isNull(i) } }
                         ))
                     }
                 }
