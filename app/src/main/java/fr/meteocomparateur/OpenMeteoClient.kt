@@ -112,7 +112,7 @@ object OpenMeteoClient {
             val selected = if (times == null) emptyList() else (0 until times.length()).filter { index ->
                 try {
                     val local = LocalDateTime.parse(times.getString(index))
-                    !local.isBefore(startHour.toLocalDateTime()) && local.isBefore(endHour.toLocalDateTime())
+                    !local.isBefore(startHour.toLocalDateTime()) && !local.isAfter(endHour.toLocalDateTime())
                 } catch (_: Exception) { false }
             }
             val hourly: List<HourlyForecast> = buildList {
