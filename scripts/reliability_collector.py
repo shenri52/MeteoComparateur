@@ -341,6 +341,32 @@ def main():
             "provider": values["provider"], "month": values["month"],
             "temperature": metric(values["temperature"]), "wind": metric(values["wind"]),
         })
+    city_totals = defaultdict(lambda: {
+        "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+    })
+    for values in persisted.get("monthly", {}).values():
+        target = city_totals[(values["city_id"], values["city"], values["provider"])]
+        for field in ("temperature", "wind"):
+            for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
+                target[field][metric_key] += values[field][metric_key]
+    general_by_provider = defaultdict(lambda: {"temperature_mae": [], "wind_mae": [], "cities_temperature": 0, "cities_wind": 0})
+    for (_, _, provider), values in city_totals.items():
+        target = general_by_provider[provider]
+        for field, list_key in (("temperature", "temperature_mae"), ("wind", "wind_mae")):
+            result = metric(values[field])
+            if result["samples"] >= MIN_SAMPLES_FOR_RANKING:
+                target[list_key].append(result["mae"])
+                target["cities_" + field] += 1
+    general_scores = []
+    for provider, values in general_by_provider.items():
+        general_scores.append({
+            "provider": provider,
+            "temperature_mae_equal_city": round(sum(values["temperature_mae"]) / len(values["temperature_mae"]), 3) if values["temperature_mae"] else None,
+            "temperature_cities": values["cities_temperature"],
+            "wind_mae_equal_city": round(sum(values["wind_mae"]) / len(values["wind_mae"]), 3) if values["wind_mae"] else None,
+            "wind_cities": values["cities_wind"],
+        })
     summary = {
         "schema_version": 1,
         "updated_at": now.isoformat(),
@@ -351,6 +377,7 @@ def main():
         "station_selection": "Deux stations NOAA GHCNh les plus proches sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id dans la configuration permet d'en choisir une autre.",
         "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
         "cities": city_status,
+        "general_scores": general_scores,
         "monthly_scores": monthly_scores,
     }
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
