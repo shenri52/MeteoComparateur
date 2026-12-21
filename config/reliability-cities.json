@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "max_cities": 5,
+  "cities": [
+    {
+      "id": "chaumont-52",
+      "name": "Chaumont",
+      "department": "Haute-Marne (52)",
+      "latitude": 48.111,
+      "longitude": 5.139,
+      "timezone": "Europe/Paris",
+      "enabled": true,
+      "department_code": "52"
+    }
+  ]
+}

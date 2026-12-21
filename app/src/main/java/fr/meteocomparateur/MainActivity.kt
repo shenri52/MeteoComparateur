@@ -1,0 +1,958 @@
+package fr.meteocomparateur
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.ScrollView
+import android.widget.TextView
+import android.view.inputmethod.InputMethodManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.Geocoder
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+
+class MainActivity : Activity() {
+    private val ink = Color.rgb(28, 43, 66)
+    private val muted = Color.rgb(103, 119, 142)
+    private val blue = Color.rgb(38, 112, 220)
+    private val page = Color.rgb(244, 247, 252)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var cityInput: EditText
+    private lateinit var searchStatus: TextView
+    private lateinit var searchResults: LinearLayout
+    private lateinit var searchPanel: LinearLayout
+    private lateinit var selectedCity: TextView
+    private lateinit var weatherStatus: TextView
+    private lateinit var providersContainer: LinearLayout
+    private lateinit var comparisonContainer: LinearLayout
+    private val providerHourScrolls = mutableListOf<HorizontalScrollView>()
+    private lateinit var refreshButton: Button
+    private var refreshInProgress = false
+    private var firstResume = true
+    private var searchVisible = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = page
+        window.navigationBarColor = page
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(24), dp(20), dp(28))
+        }
+        scroll.addView(content)
+        root.addView(scroll)
+        setContentView(root)
+
+        val header = card().apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(13), dp(12), dp(13))
+            background = rounded(Color.WHITE, 18)
+        }
+        header.addView(ComparisonLogoView(this), LinearLayout.LayoutParams(dp(66), dp(52)))
+        val brandText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
+        brandText.addView(title("MétéoComparateur", 19f).apply { setTextColor(blue); includeFontPadding = false })
+        brandText.addView(label("Comparer les prévisions météo", 11f, muted))
+        header.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "☰"; textSize = 25f; setTextColor(ink); gravity = Gravity.CENTER
+            contentDescription = "Ouvrir le menu"
+            setOnClickListener { showMainMenu(this) }
+        }, LinearLayout.LayoutParams(dp(42), dp(46)))
+        content.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        content.addView(label("Météo sur 24 h", 22f, ink, true).apply { setPadding(0, 0, 0, dp(3)) })
+        content.addView(label("Les modèles sont alignés heure par heure pour faciliter la comparaison.", 12f, muted).apply { setPadding(0, 0, 0, dp(12)) })
+
+        val cityLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        selectedCity = label("Aucune ville sélectionnée", 14f, muted).apply { setSingleLine(true) }
+        cityLine.addView(selectedCity, LinearLayout.LayoutParams(0, -2, 1f))
+        cityLine.addView(Button(this).apply {
+            text = "Ma position"; isAllCaps = false; textSize = 12f
+            setOnClickListener { locateMe() }
+        }, LinearLayout.LayoutParams(-2, dp(42)))
+        content.addView(cityLine)
+
+        searchPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        cityInput = EditText(this).apply {
+            hint = "Ville ou code postal (ex. : Metz)"
+            textSize = 15f
+            setSingleLine(true)
+            setPadding(dp(14), 0, dp(14), 0)
+            background = rounded(Color.WHITE, 12)
+        }
+        searchPanel.addView(cityInput, LinearLayout.LayoutParams(-1, dp(50)))
+        searchPanel.addView(Button(this).apply {
+            text = "Rechercher"; isAllCaps = false; textSize = 14f
+            setTextColor(Color.WHITE); background = rounded(blue, 12)
+            setOnClickListener { searchCities() }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+        searchStatus = label("", 12f, muted).apply { setPadding(0, dp(6), 0, dp(4)) }
+        searchPanel.addView(searchStatus)
+        searchResults = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        searchPanel.addView(searchResults)
+        content.addView(searchPanel)
+
+        refreshButton = Button(this).apply {
+            text = "Actualiser"; isAllCaps = false; textSize = 14f
+            setTextColor(Color.WHITE); background = rounded(blue, 12)
+            setOnClickListener { refreshWeather(forceRefresh = true) }
+        }
+        content.addView(refreshButton, LinearLayout.LayoutParams(-1, dp(46)).apply {
+            topMargin = dp(2); bottomMargin = dp(12)
+        })
+        weatherStatus = label("Chargement des prévisions…", 13f, muted)
+        content.addView(weatherStatus)
+        comparisonContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(comparisonContainer)
+        providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        content.addView(providersContainer)
+        content.addView(label("Les valeurs non disponibles sont indiquées par un tiret.", 11f, muted).apply {
+            setPadding(0, dp(16), 0, 0)
+        })
+        content.addView(label("Version de test 0.13.3", 11f, muted).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
+        })
+
+        val savedCity = prefs.getString("city", null)
+        selectedCity.text = savedCity?.substringBefore("\n") ?: "Aucune ville sélectionnée"
+        if (!savedCity.isNullOrBlank()) {
+            cityInput.setText(savedCity.substringBefore(","))
+        } else {
+            weatherStatus.text = "Choisissez une ville pour afficher les prévisions."
+            searchVisible = true
+            searchPanel.visibility = View.VISIBLE
+        }
+        if (!savedCity.isNullOrBlank()) refreshWeather()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
+    }
+
+    private fun archiveForecasts(
+        provider: String,
+        forecasts: List<ForecastCardData>,
+        precipitationStartOffsetSeconds: Long,
+        precipitationEndOffsetSeconds: Long
+    ): List<ArchivedForecast> = forecasts.mapNotNull { forecast ->
+        val validAt = try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } ?: return@mapNotNull null
+        ArchivedForecast(
+            provider, Instant.now(), validAt, forecast.temperature, forecast.windKmh, forecast.precipitationMm,
+            forecast.precipitationMm?.let { validAt.plusSeconds(precipitationStartOffsetSeconds) },
+            forecast.precipitationMm?.let { validAt.plusSeconds(precipitationEndOffsetSeconds) }
+        )
+    }
+    private fun showMainMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
+        menu.menu.add("Résumé").setOnMenuItemClickListener { showSummary(); true }
+        menu.menu.add("Détail horaire").setOnMenuItemClickListener { showHourlyDetail(); true }
+        menu.menu.add("Fiabilité des modèles").setOnMenuItemClickListener { showReliability(); true }
+        menu.menu.add("Paramètres").setOnMenuItemClickListener { showSettings(); true }
+        menu.menu.add("Changer de ville").setOnMenuItemClickListener { if (!searchVisible) toggleCitySearch(); true }
+        menu.menu.add("À propos").setOnMenuItemClickListener { showHelp(); true }
+        menu.show()
+    }
+
+    private fun showSummary() {
+        comparisonContainer.visibility = View.VISIBLE
+        providersContainer.visibility = View.GONE
+    }
+
+    private fun showHourlyDetail() {
+        comparisonContainer.visibility = View.GONE
+        providersContainer.visibility = View.VISIBLE
+    }
+    private fun showSettings() {
+        val loading = AlertDialog.Builder(this).setTitle("Paramètres")
+            .setMessage("Chargement des villes disponibles…")
+            .setNegativeButton("Fermer", null).create()
+        loading.show()
+        worker.execute {
+            try {
+                val url = java.net.URL("https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 12000
+                connection.readTimeout = 15000
+                val summary = try {
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("Statistiques centrales indisponibles.")
+                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                } finally { connection.disconnect() }
+                val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    loading.dismiss()
+                    val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                    val selected = prefs.getStringSet("reliability_cities", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    var settingsDialog: AlertDialog? = null
+                    val checks = linkedMapOf<String, CheckBox>()
+                    val panel = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(20), dp(12), dp(20), dp(8))
+                    }
+                    panel.addView(title("Ville météo principale", 16f))
+                    panel.addView(label(prefs.getString("city", "Aucune ville sélectionnée") ?: "Aucune ville sélectionnée", 13f, muted))
+                    panel.addView(Button(this).apply {
+                        text = "Modifier la ville météo"; isAllCaps = false
+                        setOnClickListener {
+                            settingsDialog?.dismiss()
+                            if (!searchVisible) toggleCitySearch()
+                        }
+                    }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5); bottomMargin = dp(16) })
+                    panel.addView(title("Villes suivies pour la fiabilité", 16f))
+                    panel.addView(label("Sélectionnez jusqu'à cinq villes parmi celles configurées pour la collecte centralisée.", 12f, muted))
+                    if (cities.length() == 0) panel.addView(label("Aucune ville disponible dans l'archive.", 13f, muted))
+                    for (i in 0 until cities.length()) {
+                        val city = cities.optJSONObject(i) ?: continue
+                        val id = city.optString("city_id")
+                        val station = city.optJSONObject("selected_station")
+                        val detail = station?.let { " • " + it.optString("name") + " (" + it.optString("distance_km") + " km)" } ?: " • station à valider"
+                        val check = CheckBox(this).apply {
+                            text = city.optString("city") + detail
+                            textSize = 13f
+                            setTextColor(ink)
+                            isChecked = selected.isEmpty() || selected.contains(id)
+                        }
+                        checks[id] = check
+                        panel.addView(check, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+                    }
+                    panel.addView(label("La sélection est enregistrée sur ce téléphone. La liste disponible est alimentée par le référentiel central du projet.", 11f, muted).apply {
+                        setPadding(0, dp(12), 0, 0)
+                    })
+                    val scroll = ScrollView(this).apply { addView(panel) }
+                    val dialog = AlertDialog.Builder(this)
+                        .setTitle("Paramètres").setView(scroll)
+                        .setNegativeButton("Annuler", null).setPositiveButton("Enregistrer", null).create()
+                    settingsDialog = dialog
+                    dialog.show()
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val chosen = checks.filterValues { it.isChecked }.keys.toMutableSet()
+                        if (chosen.size > 5) {
+                            android.widget.Toast.makeText(this, "Cinq villes maximum.", android.widget.Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        prefs.edit().putStringSet("reliability_cities", chosen).apply()
+                        dialog.dismiss()
+                        android.widget.Toast.makeText(this, "Paramètres enregistrés.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    loading.dismiss()
+                    AlertDialog.Builder(this).setTitle("Paramètres")
+                        .setMessage(error.message ?: "Impossible de charger les villes.")
+                        .setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
+    }
+
+    private fun showReliability() {
+        val progress = AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
+            .setMessage("Récupération des statistiques centralisées…")
+            .setNegativeButton("Fermer", null).create()
+        progress.show()
+        worker.execute {
+            try {
+                val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json"
+                val connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 15000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val summary = try {
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    if (status !in 200..299) throw IllegalStateException("Serveur de statistiques : HTTP $status.")
+                    org.json.JSONObject(body)
+                } finally { connection.disconnect() }
+
+                val general = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
+                val allCities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                val monthly = summary.optJSONArray("monthly_scores") ?: org.json.JSONArray()
+                val selectedIds = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                    .getStringSet("reliability_cities", emptySet())?.toSet().orEmpty()
+                val cities = org.json.JSONArray().apply {
+                    for (i in 0 until allCities.length()) {
+                        val item = allCities.optJSONObject(i) ?: continue
+                        if (selectedIds.isEmpty() || selectedIds.contains(item.optString("city_id"))) put(item)
+                    }
+                }
+                val report = buildString {
+                    append("Statistiques centralisées sur GitHub\\n")
+                    append("Mise à jour : ").append(summary.optString("updated_at", "inconnue")).append("\\n")
+                    append("Collecte prévue toutes les 6 heures • délai observations : 96 h\\n\\n")
+                    append("FIABILITÉ GÉNÉRALE (moyenne équilibrée par ville)\\n")
+                    if (general.length() == 0) append("Pas encore de score : les observations de référence doivent d'abord être validées et accumulées.\\n")
+                    for (i in 0 until general.length()) {
+                        val item = general.optJSONObject(i) ?: continue
+                        append(item.optString("provider")).append("\\n")
+                        append("Température : ")
+                        append(item.optDouble("temperature_mae_equal_city", Double.NaN).takeIf { it.isFinite() }?.let { String.format(Locale.FRANCE, "MAE %.2f °C", it) } ?: "—")
+                        append(" • villes : ").append(item.optInt("temperature_cities")).append("\\n")
+                        append("Vent : ")
+                        append(item.optDouble("wind_mae_equal_city", Double.NaN).takeIf { it.isFinite() }?.let { String.format(Locale.FRANCE, "MAE %.2f km/h", it) } ?: "—")
+                        append(" • villes : ").append(item.optInt("wind_cities")).append("\\n\\n")
+                    }
+                    append("VILLES ET STATIONS\\n")
+                    for (i in 0 until cities.length()) {
+                        val city = cities.optJSONObject(i) ?: continue
+                        append("\\n").append(city.optString("city")).append("\\n")
+                        val selected = city.optJSONObject("selected_station")
+                        if (selected != null) {
+                            append("Référence : ").append(selected.optString("name"))
+                                .append(" • ").append(selected.optString("distance_km")).append(" km\\n")
+                        } else append("Station de référence non validée.\\n")
+                        val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
+                        for (j in 0 until candidates.length()) {
+                            val station = candidates.optJSONObject(j) ?: continue
+                            append("  - ").append(station.optString("name"))
+                                .append(" : ").append(station.optString("distance_km")).append(" km\\n")
+                        }
+                        append("Observations : ").append(city.optString("observation_status", "inconnues")).append("\\n")
+                        if (city.has("observation_error")) append("Détail : ").append(city.optString("observation_error")).append("\\n")
+                    }
+                    if (monthly.length() > 0) {
+                        append("\\nDÉTAIL MENSUEL\\n")
+                        for (i in 0 until monthly.length()) {
+                            val item = monthly.optJSONObject(i) ?: continue
+                            append(item.optString("city")).append(" • ").append(item.optString("provider"))
+                                .append(" • ").append(item.optString("month")).append("\\n")
+                            val temp = item.optJSONObject("temperature")
+                            if (temp != null) append("Température : ").append(temp.optString("mae", "—"))
+                                .append(" °C • n=").append(temp.optInt("samples")).append("\\n")
+                        }
+                    }
+                    append("\\nMAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Les résultats restent indicatifs tant que l'échantillon est limité.")
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    progress.dismiss()
+                    AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
+                        .setMessage(report).setPositiveButton("Fermer", null).show()
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    progress.dismiss()
+                    AlertDialog.Builder(this).setTitle("Fiabilité indisponible")
+                        .setMessage(error.message ?: "Impossible de récupérer les statistiques centralisées.")
+                        .setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
+    }
+
+    private fun showHelp() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        fun heading(text: String, main: Boolean = false) {
+            panel.addView(TextView(this).apply {
+                this.text = text
+                textSize = if (main) 17f else 14f
+                setTextColor(blue)
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(0, if (main) dp(8) else dp(14), 0, dp(5))
+            })
+        }
+        fun paragraph(text: String) {
+            panel.addView(TextView(this).apply {
+                this.text = text
+                textSize = 13f
+                setTextColor(ink)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp(5))
+            })
+        }
+        fun link(text: String) {
+            panel.addView(TextView(this).apply {
+                this.text = text
+                textSize = 12f
+                setTextColor(blue)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp(3))
+            })
+        }
+
+        heading("À propos", true)
+        heading("MétéoComparateur", true)
+        paragraph("MétéoComparateur compare les prévisions de quatre modèles ou sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.")
+        paragraph("Idée : Samuel HENRI")
+        paragraph("Développement : IA")
+        link("Dépôt GitHub : github.com/shenri52/MeteoComparateur")
+        panel.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(215, 223, 234))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(12)
+            bottomMargin = dp(4)
+        })
+
+        heading("Météo-France")
+        paragraph("Prévisions du modèle AROME France HD de Météo-France, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.")
+        paragraph("Attribution : modèle Météo-France, distribué par Open-Meteo. Les données Météo-France sont soumises à la Licence Ouverte Etalab 2.0.")
+        link("Documentation : open-meteo.com/en/docs/meteofrance-api")
+
+        heading("Météo Allemagne (DWD)")
+        paragraph("Prévisions du modèle ICON EU, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer.")
+        paragraph("Ce modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution des données au DWD et du service de distribution à Open-Meteo.")
+        link("Documentation : open-meteo.com/en/docs")
+
+        heading("Infoclimat")
+        paragraph("Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.")
+        paragraph("Les précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.")
+        paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.")
+        link("API : infoclimat.fr/api-previsions-meteo.html")
+
+        heading("MET Norway")
+        paragraph("Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.")
+        paragraph("Conditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.")
+        link("Documentation : api.met.no")
+
+        heading("Open-Meteo")
+        paragraph("Open-Meteo distribue les données AROME et ICON utilisées dans l'application. Aucun compte ni aucune clé pour l'offre gratuite non commerciale.")
+        paragraph("Attribution Open-Meteo et respect des conditions d'utilisation : open-meteo.com")
+
+        AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton("Fermer", null).show()
+    }
+
+    private fun toggleCitySearch() {
+        searchVisible = !searchVisible
+        searchPanel.visibility = if (searchVisible) View.VISIBLE else View.GONE
+        if (searchVisible) cityInput.requestFocus()
+    }
+
+    private fun searchCities() {
+        val query = cityInput.text.toString().trim()
+        searchResults.removeAllViews()
+        if (query.length < 2) { searchStatus.text = "Saisissez au moins deux caractères."; return }
+        searchStatus.text = "Recherche en cours…"
+        worker.execute {
+            try {
+                val matches = CitySearchClient.search(query)
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    searchResults.removeAllViews()
+                    if (matches.isEmpty()) searchStatus.text = "Aucune ville trouvée en France."
+                    else {
+                        searchStatus.text = "Choisissez une commune :"
+                        matches.forEach { city ->
+                            val item = TextView(this).apply {
+                                text = city.displayName(); textSize = 14f; setTextColor(ink)
+                                setPadding(dp(13), dp(12), dp(13), dp(12))
+                                background = rounded(Color.WHITE, 10); isClickable = true
+                                setOnClickListener { selectCity(city) }
+                            }
+                            searchResults.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    searchStatus.text = "Recherche impossible : ${error.message ?: "erreur réseau"}"
+                }
+            }
+        }
+    }
+
+    private fun selectCity(city: CityLocation) {
+        getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+            .putString("city", city.displayName()).putLong("geonames_id", city.id)
+            .putString("latitude", city.latitude.toString()).putString("longitude", city.longitude.toString())
+            .putString("timezone", city.timezone).putString("country", city.country).apply()
+        selectedCity.text = city.displayName()
+        cityInput.setText(city.name)
+        cityInput.clearFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(cityInput.windowToken, 0)
+        searchStatus.text = "Ville enregistrée."
+        searchResults.removeAllViews()
+        searchVisible = false
+        searchPanel.visibility = View.GONE
+        refreshWeather(forceRefresh = true)
+    }
+
+    private fun refreshWeather(forceRefresh: Boolean = false) {
+        if (refreshInProgress) return
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+        val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        if (latitude == null || longitude == null) {
+            weatherStatus.text = "Choisissez d’abord une ville avec « Changer de ville »."
+            return
+        }
+        refreshInProgress = true
+        refreshButton.isEnabled = false
+        refreshButton.text = "Actualisation…"
+        weatherStatus.visibility = View.VISIBLE
+        weatherStatus.text = "Mise à jour des prévisions…"
+        providersContainer.removeAllViews()
+        worker.execute {
+            val periodStart = java.time.ZonedDateTime.now(ZoneId.of(timezone)).withMinute(0).withSecond(0).withNano(0).toInstant()
+            val forecastIssuedAt = Instant.now()
+            val periodEnd = periodStart.plusSeconds(24 * 3600)
+            var infoclimatForecasts = emptyList<ForecastCardData>()
+            var aromeForecasts = emptyList<ForecastCardData>()
+            var iconForecasts = emptyList<ForecastCardData>()
+            var metNorwayForecasts = emptyList<ForecastCardData>()
+            var infoclimatStatus = ""
+            var aromeStatus = ""
+            var iconStatus = ""
+            var metNorwayStatus = ""
+
+            try {
+                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
+                    .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd) }
+                    .map {
+                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString())
+                    }
+                if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
+            } catch (error: Exception) {
+                infoclimatStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arome_france_hd", forceRefresh)
+                aromeForecasts = weather.hourly.map {
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString())
+                }
+                if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
+            } catch (error: Exception) {
+                aromeStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "icon_eu", forceRefresh)
+                iconForecasts = weather.hourly.map {
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh)
+                }
+                if (iconForecasts.isEmpty()) iconStatus = "Aucune échéance horaire disponible."
+            } catch (error: Exception) {
+                iconStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val met = MetNorwayClient.fetchCached(this, latitude, longitude)
+                metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString())
+                }
+                if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
+            } catch (error: Exception) {
+                metNorwayStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            ForecastHistoryStore.saveRun(
+                this,
+                "${latitude},${longitude}",
+                forecastIssuedAt,
+                mapOf(
+                    "Météo-France" to archiveForecasts("Météo-France", aromeForecasts, -3600L, 0L),
+                    "DWD / ICON EU" to archiveForecasts("DWD / ICON EU", iconForecasts, -3600L, 0L),
+                    "Infoclimat" to archiveForecasts("Infoclimat", infoclimatForecasts, -10800L, 0L),
+                    "MET Norway" to archiveForecasts("MET Norway", metNorwayForecasts, 0L, 3600L)
+                )
+            )
+            // Les comparaisons utilisent l'instant exact, pas seulement HH:mm :
+            // cela évite de confondre deux échéances de dates différentes.
+            val allInstants = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
+                .mapNotNull { forecast -> try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } }
+                .distinct()
+                .sorted()
+            fun align(forecasts: List<ForecastCardData>, instants: List<Instant> = allInstants): List<ForecastCardData> {
+                val byInstant = forecasts.associateBy { it.slotKey }
+                return instants.map { instant ->
+                    val label = formatHour(instant, timezone)
+                    byInstant[instant.toString()] ?: ForecastCardData(label, null, null, null, null, null, null, null, instant.toString())
+                }
+            }
+
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                providerHourScrolls.clear()
+                val arome = align(aromeForecasts)
+                val icon = align(iconForecasts)
+                val info = align(infoclimatForecasts)
+                val met = align(metNorwayForecasts)
+                val detailInstants = allInstants.filter { it.isBefore(periodEnd) }
+                val aromeDetail = align(aromeForecasts, detailInstants)
+                val iconDetail = align(iconForecasts, detailInstants)
+                val infoDetail = align(infoclimatForecasts, detailInstants)
+                val metDetail = align(metNorwayForecasts, detailInstants)
+                renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
+                renderProviderGrid(listOf(
+                    ProviderSection("Météo-France", "", aromeDetail, aromeStatus),
+                    ProviderSection("Allemagne (DWD)", "", iconDetail, iconStatus),
+                    ProviderSection("Infoclimat", "", infoDetail, infoclimatStatus),
+                    ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
+                ))
+                weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
+                weatherStatus.visibility = if (allInstants.isEmpty()) View.VISIBLE else View.GONE
+                refreshInProgress = false
+                refreshButton.isEnabled = true
+                refreshButton.text = "Actualiser"
+            }
+        }
+    }
+
+    private fun renderProviderGrid(items: List<ProviderSection>) {
+        providersContainer.removeAllViews()
+        providersContainer.addView(sectionTitle("Détail horaire"))
+        items.forEach { item ->
+            providersContainer.addView(providerCard(item), LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
+        }
+    }
+
+    private fun providerCard(item: ProviderSection): LinearLayout {
+        val section = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
+        section.addView(title(item.name, 13f))
+        if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
+        if (item.forecasts.isEmpty()) {
+            section.addView(label("Aucune donnée horaire.", 11f, muted))
+        } else {
+            val horizontal = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                clipToPadding = false
+                setOnScrollChangeListener { view: View, scrollX: Int, _: Int, _: Int, _: Int ->
+                    providerHourScrolls.forEach { other -> if (other !== view && other.scrollX != scrollX) other.scrollTo(scrollX, 0) }
+                }
+            }
+            providerHourScrolls.add(horizontal)
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), -2).apply { rightMargin = dp(5) }) }
+            horizontal.addView(row)
+            section.addView(horizontal)
+        }
+        return section
+    }
+    private fun hourCard(data: ForecastCardData, compact: Boolean = false): LinearLayout {
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(if (compact) 7 else 10), dp(if (compact) 8 else 12), dp(if (compact) 7 else 10), dp(if (compact) 8 else 12))
+            background = rounded(Color.rgb(245, 248, 253), 12)
+        }
+        val timeAndTemperature = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        timeAndTemperature.addView(label(data.time, 12f, blue, true), LinearLayout.LayoutParams(0, -2, 1f))
+        timeAndTemperature.addView(title(data.temperature?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—", if (compact) 19f else 22f).apply { gravity = Gravity.END })
+        item.addView(timeAndTemperature, LinearLayout.LayoutParams(-1, -2))
+        if (!compact) item.addView(label("Ressenti : ${data.feelsLike?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—"}", 10f, muted))
+        item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 9f, ink))
+        item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
+        if (!compact) item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
+        item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
+        data.description?.let { item.addView(label(it, 10f, muted)) }
+        return item
+    }
+
+    private fun metNorwayDescription(code: String?): String? {
+        val key = code?.substringBefore('_') ?: return null
+        return when (key) {
+            "clearsky" -> "Ciel dégagé"; "fair" -> "Beau temps"; "partlycloudy" -> "Partiellement nuageux"
+            "cloudy" -> "Nuageux"; "fog" -> "Brouillard"
+            "lightrain", "rain", "heavyrain", "rainshowers", "heavyrainshowers" -> "Pluie"
+            "lightsnow", "snow", "heavysnow", "snowshowers" -> "Neige"
+            "sleet", "lightsleet", "heavysleet" -> "Pluie et neige mêlées"
+            "thunderstorm", "rainandthunder" -> "Orage"
+            else -> code.replace('_', ' ')
+        }
+    }
+
+    private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
+        comparisonContainer.removeAllViews()
+        if (sources.all { it.second.none { f -> f.temperature != null || f.precipitationMm != null } }) return
+        val table = card()
+        fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                if (header) setBackgroundColor(Color.rgb(235, 241, 249))
+                else if (shaded) setBackgroundColor(Color.rgb(248, 250, 253))
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+            }
+            val weights = listOf(1.45f, 1.25f, 0.85f, 0.95f)
+            values.forEachIndexed { index, value ->
+                val cell = label(value, if (header) 10f else 11f, if (header) muted else ink, header || index == 0)
+                cell.gravity = if (index == 0) Gravity.CENTER_VERTICAL else Gravity.CENTER
+                cell.maxLines = 2
+                row.addView(cell, LinearLayout.LayoutParams(0, -2, weights[index]))
+            }
+            table.addView(row, LinearLayout.LayoutParams(-1, -2))
+        }
+        tableRow(listOf("Modèle", "Temp. min/max", "Pluie", "Vent max"), header = true)
+        sources.forEachIndexed { index, (name, values) ->
+            val t = values.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
+            val horizonEnd = start.plusSeconds(24 * 3600L)
+            val p = values.filter { forecast ->
+                val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
+                intervalEnd != null && intervalEnd.isAfter(start) && !intervalEnd.isAfter(horizonEnd)
+            }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
+            val w = values.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
+            val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
+            val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
+            val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
+            val shortName = when (name) {
+                "Météo-France" -> "Météo-France"
+                "DWD / ICON EU" -> "Allemagne (DWD)"
+                else -> name
+            }
+            tableRow(listOf(shortName, temp, rain, wind), shaded = index % 2 == 1)
+        }
+        comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        comparisonContainer.addView(sectionTitle("Évolution des températures"))
+        val chart = card()
+        chart.addView(TemperatureChartView(sources))
+        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
+        val legend = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (rowIndex in 0..1) {
+            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (column in 0..1) {
+                val index = rowIndex * 2 + column
+                val item = sources.getOrNull(index) ?: continue
+                val name = when (item.first) { "DWD / ICON EU" -> "Allemagne (DWD)"; else -> item.first }
+                val entry = label("●  $name", 10f, colors[index])
+                entry.maxLines = 1
+                legendRow.addView(entry, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            legend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        }
+        chart.addView(legend)
+        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
+        comparisonContainer.addView(sectionTitle("Pluie annoncée • par tranche de 3 h"))
+        comparisonContainer.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.", 11f, muted).apply {
+            setPadding(dp(2), 0, dp(2), dp(8))
+        })
+        val rainCard = card()
+        val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        for (block in 0 until 8) {
+            val from = start.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
+            val blockResults = sources.map { source ->
+                val amounts = source.second.filter { f ->
+                    val intervalEnd = try { Instant.parse(f.precipitationEndAt ?: f.slotKey) } catch (_: Exception) { null }
+                    intervalEnd != null && intervalEnd.isAfter(from) && !intervalEnd.isAfter(until)
+                }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
+                val expectedIntervals = if (source.first == "Infoclimat") 1 else 3
+                if (amounts.size < expectedIntervals) null else amounts.sum() >= 0.1
+            }
+            val available = blockResults.count { it != null }
+            val count = blockResults.count { it == true }
+            val rainLabel = if (available == 4) "$count/4" else "$count/$available dispo."
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(label(formatHour(from, zone), 12f, ink, true), LinearLayout.LayoutParams(dp(62),-2))
+            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (i in 0..3) bar.addView(View(this@MainActivity).apply {
+                setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
+            }, LinearLayout.LayoutParams(0,dp(10),1f).apply { rightMargin = dp(3) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(14),1f))
+            row.addView(label(rainLabel,11f,ink,true),LinearLayout.LayoutParams(dp(58),-2))
+            rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(26)))
+        }
+        rainCard.addView(label("Seuil : 0,1 mm sur 3 h. Le nombre de modèles n'est pas une probabilité.",10f,muted))
+        comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
+    }
+
+    private inner class ComparisonLogoView(context: Context) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cardW = w * 0.34f
+            val top = h * 0.16f
+            val bottom = h * 0.84f
+            paint.color = Color.rgb(226, 239, 255)
+            canvas.drawRoundRect(w * 0.02f, top, w * 0.02f + cardW, bottom, dp(6).toFloat(), dp(6).toFloat(), paint)
+            paint.color = Color.rgb(232, 246, 239)
+            canvas.drawRoundRect(w * 0.64f, top, w * 0.64f + cardW, bottom, dp(6).toFloat(), dp(6).toFloat(), paint)
+            paint.color = Color.rgb(244, 174, 54)
+            canvas.drawCircle(w * 0.19f, h * 0.38f, dp(5).toFloat(), paint)
+            paint.color = Color.rgb(72, 143, 204)
+            canvas.drawCircle(w * 0.77f, h * 0.39f, dp(5).toFloat(), paint)
+            paint.strokeWidth = dp(2).toFloat()
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = blue
+            canvas.drawLine(w * 0.22f, h * 0.64f, w * 0.34f, h * 0.64f, paint)
+            canvas.drawLine(w * 0.69f, h * 0.64f, w * 0.81f, h * 0.64f, paint)
+            paint.color = ink
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = dp(17).toFloat()
+            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            canvas.drawText("↔", w * 0.50f, h * 0.65f, paint)
+        }
+    }
+
+    private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
+        private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(165)) }
+        override fun onDraw(canvas: Canvas) {
+            val all = sources.flatMap { it.second }.mapNotNull { f ->
+                val x = try { Instant.parse(f.slotKey).epochSecond.toDouble() } catch (_: Exception) { null }
+                if (x != null && f.temperature != null) x to f.temperature.toFloat() else null
+            }
+            if (all.size < 2) { paint.color = muted; paint.textSize = dp(12).toFloat(); canvas.drawText("Données insuffisantes pour le graphique.",0f,dp(40).toFloat(),paint); return }
+            val minX=all.minOf{it.first}; val maxX=all.maxOf{it.first}; val minY=all.minOf{it.second}-1f; val maxY=all.maxOf{it.second}+1f
+            val l=dp(30).toFloat(); val rr=width-dp(8).toFloat(); val top=dp(10).toFloat(); val bottom=dp(140).toFloat()
+            paint.color=Color.LTGRAY; paint.strokeWidth=dp(1).toFloat()
+            canvas.drawLine(l,top,l,bottom,paint); canvas.drawLine(l,bottom,rr,bottom,paint)
+            for(tick in 0..4){val y=bottom-(bottom-top)*tick/4f;paint.color=Color.LTGRAY;canvas.drawLine(l,y,rr,y,paint);paint.color=muted;paint.textSize=dp(10).toFloat();canvas.drawText(String.format(Locale.FRANCE,"%.0f°",minY+(maxY-minY)*tick/4f),0f,y+dp(4),paint)}
+            sources.forEachIndexed { index, src ->
+                val pts=src.second.mapNotNull{f->val x=try{Instant.parse(f.slotKey).epochSecond.toDouble()}catch(_:Exception){null};if(x!=null&&f.temperature!=null)x to f.temperature.toFloat()else null}.sortedBy{it.first}
+                if(pts.isEmpty())return@forEachIndexed
+                val path=Path();paint.color=colors[index];paint.strokeWidth=dp(2).toFloat();paint.style=Paint.Style.STROKE
+                pts.forEachIndexed{i,p->val x=l+((p.first-minX)/(maxX-minX).coerceAtLeast(1.0)).toFloat()*(rr-l);val y=bottom-((p.second-minY)/(maxY-minY).coerceAtLeast(1f))*(bottom-top);if(i==0)path.moveTo(x,y)else path.lineTo(x,y)}
+                canvas.drawPath(path,paint);paint.style=Paint.Style.FILL
+            }
+            val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+            paint.color = muted; paint.textSize = dp(10).toFloat()
+            val firstLabel = formatHour(Instant.ofEpochSecond(minX.toLong()), zone)
+            val lastLabel = formatHour(Instant.ofEpochSecond(maxX.toLong()), zone)
+            canvas.drawText(firstLabel, l, height - dp(2).toFloat(), paint)
+            canvas.drawText(lastLabel, rr - paint.measureText(lastLabel), height - dp(2).toFloat(), paint)
+        }
+    }
+
+    private fun locateMe() {
+        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),4102);return
+        }
+        val manager=getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val provider=listOf(LocationManager.NETWORK_PROVIDER,LocationManager.GPS_PROVIDER).firstOrNull{try{manager.isProviderEnabled(it)}catch(_:Exception){false}}
+        if(provider==null){weatherStatus.text="Activez la localisation pour utiliser Ma position.";return}
+        weatherStatus.text="Localisation ponctuelle en cours…"
+        val listener=object:LocationListener{
+            override fun onLocationChanged(location:Location){manager.removeUpdates(this);saveCurrentLocation(location)}
+            override fun onProviderEnabled(provider:String) {}
+            override fun onProviderDisabled(provider:String) {}
+            @Suppress("DEPRECATION")
+            override fun onStatusChanged(provider:String?, status:Int, extras:android.os.Bundle?) {}
+        }
+        try{
+            if(Build.VERSION.SDK_INT>=30)manager.getCurrentLocation(provider,null,mainExecutor){loc->if(loc!=null)saveCurrentLocation(loc)else weatherStatus.text="Position indisponible. Réessayez."}
+            else manager.requestSingleUpdate(provider,listener,Looper.getMainLooper())
+        }catch(_:SecurityException){weatherStatus.text="Autorisation de localisation refusée."}
+    }
+
+    private fun saveCurrentLocation(location:Location) {
+        weatherStatus.text = "Recherche du nom de la commune…"
+        worker.execute {
+            val locality = try {
+                @Suppress("DEPRECATION")
+                val addresses = Geocoder(this, Locale.FRANCE).getFromLocation(location.latitude, location.longitude, 1)
+                val address = addresses?.firstOrNull()
+                address?.locality ?: address?.subLocality ?: address?.subAdminArea ?: address?.adminArea
+            } catch (_: Exception) { null }
+            val cityName = locality?.takeIf { it.isNotBlank() } ?: "Position actuelle"
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+                    .putString("city", cityName)
+                    .putString("latitude", location.latitude.toString())
+                    .putString("longitude", location.longitude.toString())
+                    .putString("timezone", java.time.ZoneId.systemDefault().id)
+                    .putString("country", "France")
+                    .apply()
+                selectedCity.text = cityName
+                cityInput.setText("")
+                searchVisible = false
+                searchPanel.visibility = View.GONE
+                refreshWeather(forceRefresh = true)
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==4102){if(grantResults.any{it==PackageManager.PERMISSION_GRANTED})locateMe()else weatherStatus.text="Autorisation refusée. Choisissez une ville manuellement."}
+    }
+
+    private fun formatHour(instant: Instant, timezone: String): String =
+        DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE).withZone(ZoneId.of(timezone)).format(instant)
+
+    private fun formatDateTime(instant: Instant, timezone: String): String =
+        DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.FRANCE).withZone(ZoneId.of(timezone)).format(instant)
+
+    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+
+    private fun sectionTitle(value: String) = TextView(this).apply {
+        text = value; textSize = 18f; setTextColor(ink); setTypeface(null, Typeface.BOLD)
+        setPadding(0, dp(22), 0, dp(10))
+    }
+    private fun title(value: String, size: Float) = TextView(this).apply {
+        text = value; textSize = size; setTextColor(ink); setTypeface(null, Typeface.BOLD); setPadding(0, dp(3), 0, dp(4))
+    }
+    private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+        text = value; textSize = size; setTextColor(color); if (bold) setTypeface(null, Typeface.BOLD); setPadding(0, dp(2), 0, dp(2))
+    }
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(14))
+        background = rounded(Color.WHITE, 16); elevation = dp(1).toFloat()
+    }
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private data class ProviderSection(val name: String, val subtitle: String, val forecasts: List<ForecastCardData>, val status: String)
+
+    private data class ForecastCardData(
+        val time: String,
+        val temperature: Double?,
+        val humidityPercent: Int?,
+        val windKmh: Double?,
+        val precipitationMm: Double?,
+        val precipitationProbability: Int?,
+        val feelsLike: Double?,
+        val description: String?,
+        val slotKey: String = time,
+        val gustKmh: Double? = null,
+        val precipitationEndAt: String? = null
+    )
+}

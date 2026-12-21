@@ -11,9 +11,13 @@ Application Android native en Kotlin, sans serveur personnel et avec une archite
 - **data** : orchestration des chargements, cache local et dépôts.
 - **providers** : un adaptateur indépendant par fournisseur.
 - **security** : stockage et lecture sécurisés des identifiants.
-- **location** : recherche de ville et coordonnées sélectionnées.
+- **location** : recherche de ville et coordonnées sélectionnées. La première implémentation utilise Open-Meteo Geocoding (`/v1/search`) avec le filtre France ; elle conserve l'identifiant GeoNames, la latitude, la longitude, le pays et le fuseau horaire.
 
 Cette séparation est logique ; elle ne préjuge pas encore du découpage final en modules Gradle.
+
+## Recherche de ville
+
+La recherche de commune est effectuée à la demande de l'utilisateur via l'API Open-Meteo Geocoding, sans clé pour l'usage non commercial. Les résultats sont basés sur GeoNames. L'application doit afficher l'attribution de la source de géocodage. La sélection conserve localement le nom, l'identifiant de lieu, les coordonnées et le fuseau horaire ; aucune géolocalisation continue n'est utilisée.
 
 ## Contrat commun d'un fournisseur
 
@@ -45,13 +49,22 @@ Les données normalisées devront conserver au minimum :
 
 Les champs absents restent absents : aucune valeur ne doit être inventée.
 
+## Fournisseurs déjà connectés
+
+- **Open-Meteo** : conditions actuelles et prévisions horaires pour la ville sélectionnée.
+- **MET Norway Locationforecast** : prévisions horaires pour les échéances fournies par le flux, avec température, humidité, vent et précipitations de la prochaine heure lorsqu'elles sont disponibles.
+- Les vitesses de vent MET Norway, livrées en m/s, sont converties en km/h pour l'affichage.
+- MET Norway exige un User-Agent identifiable. L'application utilise l'URL publique du dépôt comme identifiant.
+- Le cache local MET Norway dure trois heures, conformément à la fréquence maximale de requête recommandée hors zone nordique.
+- L'interface affiche séparément les échéances horaires de chaque fournisseur dans des listes horizontales. Les échéances MET Norway peuvent être espacées différemment (notamment au-delà des premières heures) ; l'alignement strict entre fournisseurs reste à réaliser.
+
 ## Actualisation et cache
 
 - Chargement à l'ouverture de l'application.
 - Actualisation manuelle par bouton.
 - Pas de WorkManager, alarme ou service en arrière-plan pour la météo en V1.
-- Cache local avec durée de validité configurable par source selon ses conditions.
-- Éviter les appels si les données en cache sont encore valides, sauf demande explicite de forçage par l'utilisateur.
+- Cache local avec durée de validité configurable par source selon ses conditions.\n- Actualisation à l'ouverture et à la reprise de l'application, ainsi que par action manuelle.
+- Éviter les appels si les données en cache sont encore valides.
 - Afficher l'heure de dernière récupération et l'état de chaque source.
 
 ## Sécurité
