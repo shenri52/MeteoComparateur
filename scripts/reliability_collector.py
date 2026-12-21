@@ -90,16 +90,16 @@ def _float(value):
         return None
 
 
-def nearest_station(city, stations):
+def nearest_stations(city, stations):
     ranked = sorted(
         ((distance_km(city["latitude"], city["longitude"], s["latitude"], s["longitude"]), s)
          for s in stations),
         key=lambda item: item[0],
     )
-    for distance, station in ranked:
-        if distance <= MIN_STATION_DISTANCE_KM:
-            return {**station, "distance_km": round(distance, 1)}
-    return None
+    return [
+        {**station, "distance_km": round(distance, 1)}
+        for distance, station in ranked[:2] if distance <= MIN_STATION_DISTANCE_KM
+    ]
 
 
 def fetch_model(city, model_id, issued_at):
@@ -257,8 +257,14 @@ def main():
     })
     for city in cities:
         city_id = city["id"]
-        station = nearest_station(city, station_list)
-        status = {"city_id": city_id, "city": city["name"], "station": station, "model_errors": []}
+        candidates = nearest_stations(city, station_list)
+        selected_id = city.get("reference_station_id")
+        station = next((s for s in candidates if s["id"] == selected_id), None) if selected_id else (candidates[0] if candidates else None)
+        status = {
+            "city_id": city_id, "city": city["name"],
+            "station_candidates": candidates, "selected_station": station,
+            "model_errors": [],
+        }
         new_models = {}
         for label, model_id in MODELS:
             try:
@@ -316,7 +322,13 @@ def main():
         "records": records,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
-    persisted["scored_keys"] = sorted(already_scored)
+    retained_keys = set()
+    for record in records:
+        issue = record["issued_at"]
+        for model, hours in record.get("models", {}).items():
+            for hour in hours:
+                retained_keys.add("|".join((record["city_id"], model, issue, hour["valid_at"])))
+    persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
         json.dumps(persisted, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8"
@@ -335,6 +347,7 @@ def main():
         "observation_delay_hours": OBSERVATION_DELAY_HOURS,
         "raw_retention_days": RETENTION_DAYS,
         "minimum_samples_for_ranking": MIN_SAMPLES_FOR_RANKING,
+        "station_selection": "Deux stations NOAA GHCNh les plus proches sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id dans la configuration permet d'en choisir une autre.",
         "method": "Scores calculés uniquement sur échéances horaires communes, délai d'observation de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal dans l'application, jamais par simple somme des échantillons.",
         "cities": city_status,
         "monthly_scores": monthly_scores,
