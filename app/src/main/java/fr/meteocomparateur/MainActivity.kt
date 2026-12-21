@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         content.addView(label("Les prévisions de chaque fournisseur sont présentées séparément. Les horaires et unités sont harmonisés lorsque les données le permettent.", 11f, muted).apply {
             setPadding(0, dp(16), 0, 0)
         })
-        content.addView(label("Version de test 0.7.0", 11f, muted).apply {
+        content.addView(label("Version de test 0.8.0", 11f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
         })
 
@@ -304,7 +304,7 @@ class MainActivity : Activity() {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
                     .filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }
                     .map {
-                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h")
+                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString())
                     }
                 if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -314,7 +314,7 @@ class MainActivity : Activity() {
             try {
                 val weather = OpenMeteoClient.fetch(latitude, longitude, timezone, "meteofrance_arome_france_hd")
                 aromeForecasts = weather.hourly.map {
-                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) })
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString())
                 }
                 if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
@@ -334,28 +334,24 @@ class MainActivity : Activity() {
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
-                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null)
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.toInt(), it.windKmh, it.precipitationMm, null, null, null, it.validAt.toString())
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
                 metNorwayStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
-            val windowStartTime = periodStart.atZone(ZoneId.of(timezone)).toLocalTime()
-            val allTimes = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
-                .mapNotNull { forecast ->
-                    try { java.time.LocalTime.parse(forecast.time) } catch (_: Exception) { null }
-                }
+            // Les comparaisons utilisent l'instant exact, pas seulement HH:mm :
+            // cela évite de confondre deux échéances de dates différentes.
+            val allInstants = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
+                .mapNotNull { forecast -> try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } }
                 .distinct()
-                .sortedBy { time ->
-                    val offset = time.toSecondOfDay() - windowStartTime.toSecondOfDay()
-                    if (offset < 0) offset + 24 * 3600 else offset
-                }
+                .sorted()
             fun align(forecasts: List<ForecastCardData>): List<ForecastCardData> {
-                val byTime = forecasts.associateBy { it.time }
-                return allTimes.map { time ->
-                    val label = time.toString().let { if (it.length == 5) it else it.substring(0, 5) }
-                    byTime[label] ?: ForecastCardData(label, null, null, null, null, null, null, null)
+                val byInstant = forecasts.associateBy { it.slotKey }
+                return allInstants.map { instant ->
+                    val label = formatHour(instant, timezone)
+                    byInstant[instant.toString()] ?: ForecastCardData(label, null, null, null, null, null, null, null, instant.toString())
                 }
             }
 
@@ -365,7 +361,7 @@ class MainActivity : Activity() {
                 addProviderSection("ICON EU", "Modèle allemand DWD • via Open-Meteo", align(iconForecasts), iconStatus)
                 addProviderSection("INFOCLIMAT • GFS", "Modèle américain • précipitations en cumul 3 h", align(infoclimatForecasts), infoclimatStatus)
                 addProviderSection("MET NORWAY • ECMWF HRES", "Prévisions MET Norway basées sur ECMWF HRES", align(metNorwayForecasts), metNorwayStatus)
-                weatherStatus.text = if (allTimes.isEmpty()) {
+                weatherStatus.text = if (allInstants.isEmpty()) {
                     "Aucune échéance horaire reçue • ${selectedCity.text}"
                 } else {
                     "Horaires alignés sur les mêmes créneaux locaux • ${selectedCity.text}"
