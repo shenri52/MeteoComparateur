@@ -119,7 +119,7 @@ class MainActivity : Activity() {
         content.addView(weatherStatus)
         providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(providersContainer)
-        content.addView(label("Les prévisions de chaque fournisseur sont présentées séparément. Les horaires et unités sont harmonisés lorsque les données le permettent.", 11f, muted).apply {
+        content.addView(label("Les valeurs non disponibles sont indiquées par un tiret.", 11f, muted).apply {
             setPadding(0, dp(16), 0, 0)
         })
         content.addView(label("Version de test 0.8.0", 11f, muted).apply {
@@ -132,6 +132,8 @@ class MainActivity : Activity() {
             cityInput.setText(savedCity.substringBefore(","))
         } else {
             weatherStatus.text = "Choisissez une ville pour afficher les prévisions."
+            searchVisible = true
+            searchPanel.visibility = View.VISIBLE
         }
         if (!savedCity.isNullOrBlank()) refreshWeather()
     }
@@ -187,24 +189,30 @@ class MainActivity : Activity() {
         paragraph("MétéoComparateur compare les prévisions de quatre modèles ou sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.")
         paragraph("Développeur : shenri52")
         link("Dépôt GitHub : github.com/shenri52/MeteoComparateur")
+        panel.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(215, 223, 234))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(12)
+            bottomMargin = dp(4)
+        })
 
-        heading("Météo-France AROME HD")
+        heading("Météo-France")
         paragraph("Prévisions du modèle AROME France HD de Météo-France, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.")
         paragraph("Attribution : modèle Météo-France, distribué par Open-Meteo. Les données Météo-France sont soumises à la Licence Ouverte Etalab 2.0.")
         link("Documentation : open-meteo.com/en/docs/meteofrance-api")
 
-        heading("ICON EU")
-        paragraph("Prévisions du modèle ICON EU du service météorologique allemand DWD, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer.")
+        heading("Météo Allemagne (DWD)")
+        paragraph("Prévisions du modèle ICON EU, récupérées par l'intermédiaire d'Open-Meteo. Aucune clé ni aucun compte à créer.")
         paragraph("Ce modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution des données au DWD et du service de distribution à Open-Meteo.")
         link("Documentation : open-meteo.com/en/docs")
 
-        heading("Infoclimat • GFS")
+        heading("Infoclimat")
         paragraph("Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.")
         paragraph("Les précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.")
         paragraph("Conditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.")
         link("API : infoclimat.fr/api-previsions-meteo.html")
 
-        heading("MET Norway • ECMWF HRES")
+        heading("MET Norway")
         paragraph("Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.")
         paragraph("Conditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.")
         link("Documentation : api.met.no")
@@ -357,14 +365,14 @@ class MainActivity : Activity() {
 
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                addProviderSection("MÉTÉO-FRANCE AROME HD", "Modèle français haute résolution • via Open-Meteo", align(aromeForecasts), aromeStatus)
-                addProviderSection("ICON EU", "Modèle allemand DWD • via Open-Meteo", align(iconForecasts), iconStatus)
-                addProviderSection("INFOCLIMAT • GFS", "Modèle américain • précipitations en cumul 3 h", align(infoclimatForecasts), infoclimatStatus)
-                addProviderSection("MET NORWAY • ECMWF HRES", "Prévisions MET Norway basées sur ECMWF HRES", align(metNorwayForecasts), metNorwayStatus)
+                addProviderSection("Météo-France", "Modèle AROME HD via Open-Meteo", align(aromeForecasts), aromeStatus)
+                addProviderSection("Météo Allemagne (DWD)", "Modèle ICON EU via Open-Meteo", align(iconForecasts), iconStatus)
+                addProviderSection("Infoclimat", "Modèle GFS • précipitations : cumul sur 3 h", align(infoclimatForecasts), infoclimatStatus)
+                addProviderSection("MET Norway", "", align(metNorwayForecasts), metNorwayStatus)
                 weatherStatus.text = if (allInstants.isEmpty()) {
                     "Aucune échéance horaire reçue • ${selectedCity.text}"
                 } else {
-                    "Horaires alignés sur les mêmes créneaux locaux • ${selectedCity.text}"
+                    "Prévisions sur 24 h • ${selectedCity.text}"
                 }
                 refreshInProgress = false
                 refreshButton.isEnabled = true
@@ -376,7 +384,7 @@ class MainActivity : Activity() {
     private fun addProviderSection(name: String, subtitle: String, forecasts: List<ForecastCardData>, status: String) {
         val section = card()
         section.addView(title(name, 16f))
-        section.addView(label(subtitle, 11f, muted))
+        if (subtitle.isNotBlank()) section.addView(label(subtitle, 11f, muted))
         section.addView(label(status, 11f, muted).apply { setPadding(0, dp(4), 0, dp(8)) })
         if (forecasts.isEmpty()) {
             section.addView(label("Aucune prévision horaire disponible.", 13f, muted))
