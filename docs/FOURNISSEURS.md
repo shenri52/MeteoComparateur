@@ -4,7 +4,7 @@ Cette liste est un état de travail, pas une garantie contractuelle. Les conditi
 
 ## Météo-France
 
-- Source française prioritaire, **non encore intégrée**.
+- Source française prioritaire. Le champ de jeton est maintenant disponible dans Paramètres ; le connecteur de prévisions horaires reste à finaliser après validation du produit API Météo-France adapté.
 - Accès par les API officielles de la plateforme Météo-France.
 - Compte et souscription gratuite au produit API concerné à prévoir.
 - Les jetons d'accès générés depuis le portail sont temporaires ; le mécanisme de renouvellement doit être étudié pour le produit choisi.
