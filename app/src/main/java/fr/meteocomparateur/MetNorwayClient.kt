@@ -131,7 +131,7 @@ object MetNorwayClient {
                         details.optDouble("air_temperature").takeIf { details.has("air_temperature") },
                         details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") },
                         windMs?.times(3.6),
-                        nextDetails?.optDouble("precipitation_amount")?.takeIf { nextDetails.has("precipitation_amount") }
+                        nextDetails?.let { values -> values.optDouble("precipitation_amount").takeIf { values.has("precipitation_amount") } }
                     ))
                 }
             }
