@@ -64,7 +64,7 @@ La version actuelle garde un historique temporaire sur le téléphone, plafonné
 Une première chaîne de collecte centralisée est préparée sur la branche `feature/android-foundation` :
 - le workflow `.github/workflows/reliability-collection.yml` est prévu toutes les 6 heures (UTC), et peut être lancé manuellement ;
 - la liste des villes est définie dans `config/reliability-cities.json` (maximum cinq ; Chaumont 52 est la ville de validation initiale) ;
-- le collecteur Python récupère AROME France HD et ICON EU via Open-Meteo, puis cherche les deux stations NOAA GHCNh les plus proches (80 km maximum) ;
+- le collecteur Python récupère AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway / ECMWF, puis cherche les deux stations NOAA GHCNh les plus proches (80 km maximum) ;
 - les observations sont comparées après un délai prudent de 96 h ; les scores température/vent sont agrégés par mois avec MAE, biais, RMSE et nombre d'échantillons ;
 - les prévisions brutes sont conservées 14 jours ; les agrégats mensuels sont conservés sans limite de durée dans `data/reliability-aggregates.json` ;
 - les téléchargements NOAA restent temporaires sur le runner ; aucune clé GitHub personnelle n'est nécessaire dans l'APK.
