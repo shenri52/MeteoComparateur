@@ -102,3 +102,17 @@ Ordre recommandé :
 3. **Infoclimat Open Data** pour ajouter des stations StatIC locales, sous réserve de licence, de jeton et de compatibilité IP avec le runner.
 
 Aucune clé, aucun jeton ni secret ne doit être inscrit dans ce document, dans le code public ou dans l'APK.
+
+
+## Vérification pratique complémentaire du 21/12/2026
+
+Le premier lancement réel du collecteur GitHub Actions a confirmé que la liste NOAA GHCNh est accessible et que deux stations sont géographiquement candidates pour Chaumont :
+
+| Identifiant GHCNh | Nom NOAA | Distance du point Chaumont configuré |
+|---|---|---:|
+| `FRU52121007` | CHAUMONT | 1,2 km |
+| `FRW00034052` | CHAUMONT | 6,7 km |
+
+Les requêtes aux fichiers annuels NOAA pour la station sélectionnée ont répondu HTTP 404. La liste de stations est donc bien récupérée, mais la disponibilité des fichiers d'observations pour ces identifiants n'est **pas validée**. Le collecteur essaie désormais la seconde station si la première ne fournit pas de fichier exploitable. Tant qu'un relevé horaire réel n'est pas téléchargé et contrôlé, aucun score de fiabilité ne doit être affiché comme résultat mesuré.
+
+Le même lancement a récupéré les prévisions AROME France HD et ICON EU via Open-Meteo avec succès. Cela valide les deux sources de prévisions dans le runner GitHub, mais pas encore les observations NOAA.
