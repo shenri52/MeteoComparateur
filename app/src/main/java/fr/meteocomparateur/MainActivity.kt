@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private var refreshInProgress = false
     private var firstResume = true
     private var searchVisible = false
+    private var detailVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +86,8 @@ class MainActivity : Activity() {
         }
         header.addView(appTitle, LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(header)
-        content.addView(label("Météo sur 24 h", 21f, ink, true).apply { setPadding(0, dp(18), 0, dp(8)) })
+        content.addView(label("Comparaison des modèles", 21f, ink, true).apply { setPadding(0, dp(18), 0, dp(2)) })
+        content.addView(label("Prévisions météo sur 24 h", 13f, muted).apply { setPadding(0, 0, 0, dp(10)) })
 
         val cityLine = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -135,7 +137,7 @@ class MainActivity : Activity() {
         content.addView(weatherStatus)
         comparisonContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(comparisonContainer)
-        providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         content.addView(providersContainer)
         content.addView(label("Les valeurs non disponibles sont indiquées par un tiret.", 11f, muted).apply {
             setPadding(0, dp(16), 0, 0)
@@ -163,11 +165,24 @@ class MainActivity : Activity() {
 
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
+        menu.menu.add("Résumé").setOnMenuItemClickListener { showSummary(); true }
+        menu.menu.add("Détail horaire").setOnMenuItemClickListener { showHourlyDetail(); true }
         menu.menu.add("Changer de ville").setOnMenuItemClickListener { if (!searchVisible) toggleCitySearch(); true }
         menu.menu.add("À propos").setOnMenuItemClickListener { showHelp(); true }
         menu.show()
     }
 
+    private fun showSummary() {
+        detailVisible = false
+        comparisonContainer.visibility = View.VISIBLE
+        providersContainer.visibility = View.GONE
+    }
+
+    private fun showHourlyDetail() {
+        detailVisible = true
+        comparisonContainer.visibility = View.GONE
+        providersContainer.visibility = View.VISIBLE
+    }
     private fun showHelp() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -389,10 +404,12 @@ class MainActivity : Activity() {
                 val info = align(infoclimatForecasts)
                 val met = align(metNorwayForecasts)
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
-                addProviderSection("Météo-France", "Modèle AROME HD via Open-Meteo", arome, aromeStatus)
-                addProviderSection("Météo Allemagne (DWD)", "Modèle ICON EU via Open-Meteo", icon, iconStatus)
-                addProviderSection("Infoclimat", "Modèle GFS • précipitations : cumul sur 3 h", info, infoclimatStatus)
-                addProviderSection("MET Norway", "", met, metNorwayStatus)
+                renderProviderGrid(listOf(
+                    ProviderSection("Météo-France", "AROME HD", arome, aromeStatus),
+                    ProviderSection("Allemagne (DWD)", "ICON EU", icon, iconStatus),
+                    ProviderSection("Infoclimat", "GFS • pluie cumulée sur 3 h", info, infoclimatStatus),
+                    ProviderSection("MET Norway", "ECMWF HRES", met, metNorwayStatus)
+                ))
                 weatherStatus.text = if (allInstants.isEmpty()) {
                     "Aucune échéance horaire reçue"
                 } else {
@@ -405,47 +422,56 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun addProviderSection(name: String, subtitle: String, forecasts: List<ForecastCardData>, status: String) {
-        val section = card()
-        section.addView(title(name, 16f))
-        if (subtitle.isNotBlank()) section.addView(label(subtitle, 11f, muted))
-        if (status.isNotBlank()) section.addView(label(status, 11f, muted).apply { setPadding(0, dp(4), 0, dp(8)) })
-        if (forecasts.isEmpty()) {
-            section.addView(label("Aucune prévision horaire disponible.", 13f, muted))
+    private fun renderProviderGrid(items: List<ProviderSection>) {
+        providersContainer.removeAllViews()
+        for (pairStart in items.indices step 2) {
+            val gridRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+            items.subList(pairStart, minOf(pairStart + 2, items.size)).forEach { item ->
+                gridRow.addView(providerCard(item), LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (gridRow.childCount == 1) leftMargin = dp(6)
+                    rightMargin = dp(6)
+                })
+            }
+            providersContainer.addView(gridRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+    }
+
+    private fun providerCard(item: ProviderSection): LinearLayout {
+        val section = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
+        section.addView(title(item.name, 13f))
+        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
+        if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
+        if (item.forecasts.isEmpty()) {
+            section.addView(label("Aucune donnée horaire.", 11f, muted))
         } else {
             val horizontal = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
                 clipToPadding = false
                 setOnScrollChangeListener { view: View, scrollX: Int, _: Int, _: Int, _: Int ->
-                    providerHourScrolls.forEach { other ->
-                        if (other !== view && other.scrollX != scrollX) other.scrollTo(scrollX, 0)
-                    }
+                    providerHourScrolls.forEach { other -> if (other !== view && other.scrollX != scrollX) other.scrollTo(scrollX, 0) }
                 }
             }
             providerHourScrolls.add(horizontal)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            forecasts.forEach { forecast ->
-                row.addView(hourCard(forecast), LinearLayout.LayoutParams(dp(132), -2).apply { rightMargin = dp(8) })
-            }
+            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), -2).apply { rightMargin = dp(5) }) }
             horizontal.addView(row)
             section.addView(horizontal)
         }
-        providersContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        return section
     }
-
-    private fun hourCard(data: ForecastCardData): LinearLayout {
+    private fun hourCard(data: ForecastCardData, compact: Boolean = false): LinearLayout {
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            setPadding(dp(if (compact) 7 else 10), dp(if (compact) 8 else 12), dp(if (compact) 7 else 10), dp(if (compact) 8 else 12))
             background = rounded(Color.rgb(245, 248, 253), 12)
         }
         item.addView(label(data.time, 12f, blue, true))
-        item.addView(title(data.temperature?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—", 22f))
-        item.addView(label("Ressenti : ${data.feelsLike?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—"}", 10f, muted))
-        item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 10f, ink))
-        item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
-        item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
-        item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 10f, ink))
+        item.addView(title(data.temperature?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—", if (compact) 19f else 22f))
+        if (!compact) item.addView(label("Ressenti : ${data.feelsLike?.let { String.format(Locale.FRANCE, "%.1f°", it) } ?: "—"}", 10f, muted))
+        item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 9f, ink))
+        item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
+        if (!compact) item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
+        item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
         data.description?.let { item.addView(label(it, 10f, muted)) }
         return item
     }
@@ -466,7 +492,7 @@ class MainActivity : Activity() {
     private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         comparisonContainer.removeAllViews()
         if (sources.all { it.second.none { f -> f.temperature != null || f.precipitationMm != null } }) return
-        comparisonContainer.addView(sectionTitle("Comparaison sur 24 h"))
+        comparisonContainer.addView(sectionTitle("Comparaison des modèles"))
         val table = card()
         fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
             val row = LinearLayout(this).apply {
@@ -661,6 +687,8 @@ class MainActivity : Activity() {
     }
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private data class ProviderSection(val name: String, val subtitle: String, val forecasts: List<ForecastCardData>, val status: String)
 
     private data class ForecastCardData(
         val time: String,
