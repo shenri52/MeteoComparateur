@@ -66,7 +66,8 @@ object OpenMeteoClient {
                             winds?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             rains?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             feels?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
-                            codes?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } }
+                            codes?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
+                            java.time.LocalDateTime.parse(times.getString(i)).atZone(zone).toInstant()
                         ))
                     }
                 }
