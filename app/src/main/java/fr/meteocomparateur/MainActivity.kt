@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -13,28 +15,27 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
-
     private val ink = Color.rgb(28, 43, 66)
     private val muted = Color.rgb(103, 119, 142)
     private val blue = Color.rgb(38, 112, 220)
     private val page = Color.rgb(244, 247, 252)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var cityInput: EditText
+    private lateinit var searchStatus: TextView
+    private lateinit var searchResults: LinearLayout
+    private lateinit var selectedCity: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = page
         window.navigationBarColor = page
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(page)
-        }
-
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -47,44 +48,45 @@ class MainActivity : Activity() {
         content.addView(label("MÉTÉO • COMPARATEUR", 12f, blue, true))
         content.addView(title("MeteoComparateur", 30f))
         content.addView(label("Les prévisions météo réunies au même endroit.", 15f, muted))
-
         content.addView(sectionTitle("Votre ville"))
         cityInput = EditText(this).apply {
-            hint = "Ex. : Metz"
+            hint = "Ville ou code postal (ex. : Metz)"
             textSize = 16f
             setSingleLine(true)
-            setText(prefs.getString("city", ""))
             setPadding(dp(16), 0, dp(16), 0)
             background = rounded(Color.WHITE, 14)
         }
         content.addView(cityInput, LinearLayout.LayoutParams(-1, dp(54)))
-
-        val saveCity = Button(this).apply {
-            text = "Enregistrer la ville"
+        content.addView(Button(this).apply {
+            text = "Rechercher une ville"
             isAllCaps = false
             textSize = 15f
             setTextColor(Color.WHITE)
             background = rounded(blue, 14)
-            setOnClickListener {
-                val city = cityInput.text.toString().trim()
-                if (city.isBlank()) {
-                    Toast.makeText(this@MainActivity, "Saisissez d'abord une ville.", Toast.LENGTH_SHORT).show()
-                } else {
-                    prefs.edit().putString("city", city).apply()
-                    Toast.makeText(this@MainActivity, "Ville enregistrée : $city", Toast.LENGTH_SHORT).show()
-                }
-            }
+            setOnClickListener { searchCities() }
+        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
+        searchStatus = label("", 13f, muted).apply { setPadding(0, dp(8), 0, dp(4)) }
+        content.addView(searchStatus)
+        searchResults = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(searchResults)
+
+        content.addView(sectionTitle("Ville sélectionnée"))
+        selectedCity = label("", 14f, ink)
+        content.addView(selectedCity)
+        val savedCity = prefs.getString("city", null)
+        if (!savedCity.isNullOrBlank()) {
+            selectedCity.text = savedCity
+            cityInput.setText(savedCity)
+        } else {
+            selectedCity.text = "Aucune ville sélectionnée."
         }
-        content.addView(saveCity, LinearLayout.LayoutParams(-1, dp(50)).apply {
-            topMargin = dp(10)
-        })
 
         content.addView(sectionTitle("Votre météo"))
         val forecastCard = card()
         forecastCard.addView(label("PRÉVISIONS", 11f, blue, true))
         forecastCard.addView(title("Vos prévisions apparaîtront ici", 19f))
-        forecastCard.addView(label("Les fournisseurs météo sont en cours d’intégration. Aucune donnée fictive n’est affichée.", 14f, muted))
-        val refresh = Button(this).apply {
+        forecastCard.addView(label("La recherche de ville est maintenant disponible. Les fournisseurs météo restent à intégrer ; aucune donnée fictive n’est affichée.", 14f, muted))
+        forecastCard.addView(Button(this).apply {
             text = "Actualiser"
             isAllCaps = false
             setTextColor(Color.WHITE)
@@ -92,27 +94,78 @@ class MainActivity : Activity() {
             setOnClickListener {
                 Toast.makeText(this@MainActivity, "Les sources météo ne sont pas encore connectées.", Toast.LENGTH_LONG).show()
             }
-        }
-        forecastCard.addView(refresh, LinearLayout.LayoutParams(-1, dp(46)).apply {
-            topMargin = dp(14)
-        })
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(14) })
         content.addView(forecastCard)
 
         content.addView(sectionTitle("Comparer"))
-        content.addView(actionCard("Comparaison heure par heure", "Mettre les prévisions des fournisseurs côte à côte.") {
-            showComingSoon()
-        })
-        content.addView(actionCard("Fournisseurs météo", "Météo-France, Infoclimat, MET Norway et Open-Meteo.") {
-            showComingSoon()
-        })
-        content.addView(actionCard("Paramètres", "Configurer vos accès API et les préférences de l’application.") {
-            showComingSoon()
-        })
-
-        content.addView(label("Version de test 0.1.0 • Les fonctions météo arrivent progressivement.", 12f, muted).apply {
+        content.addView(actionCard("Comparaison heure par heure", "Mettre les prévisions des fournisseurs côte à côte.") { showComingSoon() })
+        content.addView(actionCard("Fournisseurs météo", "Météo-France, Infoclimat, MET Norway et Open-Meteo.") { showComingSoon() })
+        content.addView(actionCard("Paramètres", "Configurer vos accès API et les préférences de l’application.") { showComingSoon() })
+        content.addView(label("Version de test 0.2.0 • Recherche de ville active.", 12f, muted).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(24), 0, dp(8))
         })
+    }
+
+    private fun searchCities() {
+        val query = cityInput.text.toString().trim()
+        searchResults.removeAllViews()
+        if (query.length < 2) {
+            searchStatus.text = "Saisissez au moins deux caractères."
+            return
+        }
+        searchStatus.text = "Recherche en cours…"
+        worker.execute {
+            try {
+                val matches = CitySearchClient.search(query)
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    searchResults.removeAllViews()
+                    if (matches.isEmpty()) {
+                        searchStatus.text = "Aucune ville trouvée en France. Essayez un nom plus précis."
+                    } else {
+                        searchStatus.text = "Choisissez la bonne commune parmi les résultats :"
+                        matches.forEach { city ->
+                            val item = TextView(this).apply {
+                                text = city.displayName()
+                                textSize = 15f
+                                setTextColor(ink)
+                                setPadding(dp(14), dp(13), dp(14), dp(13))
+                                background = rounded(Color.WHITE, 12)
+                                isClickable = true
+                                setOnClickListener { selectCity(city) }
+                            }
+                            searchResults.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    searchStatus.text = "Recherche impossible : ${error.message ?: "erreur réseau"}"
+                }
+            }
+        }
+    }
+
+    private fun selectCity(city: CityLocation) {
+        getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+            .putString("city", city.displayName())
+            .putLong("geonames_id", city.id)
+            .putString("latitude", city.latitude.toString())
+            .putString("longitude", city.longitude.toString())
+            .putString("timezone", city.timezone)
+            .putString("country", city.country)
+            .apply()
+        selectedCity.text = "${city.displayName()}\nCoordonnées : ${city.latitude}, ${city.longitude}\nFuseau horaire : ${city.timezone}"
+        cityInput.setText(city.name)
+        searchStatus.text = "Ville enregistrée sur ce téléphone."
+        searchResults.removeAllViews()
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+        super.onDestroy()
     }
 
     private fun showComingSoon() {
@@ -120,25 +173,17 @@ class MainActivity : Activity() {
     }
 
     private fun sectionTitle(value: String) = TextView(this).apply {
-        text = value
-        textSize = 19f
-        setTextColor(ink)
-        setTypeface(null, Typeface.BOLD)
+        text = value; textSize = 19f; setTextColor(ink); setTypeface(null, Typeface.BOLD)
         setPadding(0, dp(26), 0, dp(12))
     }
 
     private fun title(value: String, size: Float) = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(ink)
-        setTypeface(null, Typeface.BOLD)
+        text = value; textSize = size; setTextColor(ink); setTypeface(null, Typeface.BOLD)
         setPadding(0, dp(5), 0, dp(5))
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(color)
+        text = value; textSize = size; setTextColor(color)
         if (bold) setTypeface(null, Typeface.BOLD)
         setPadding(0, dp(3), 0, dp(3))
     }
@@ -157,16 +202,12 @@ class MainActivity : Activity() {
         item.setOnClickListener { action() }
         item.isClickable = true
         item.background = rounded(Color.WHITE, 18)
-        val params = LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(10)
-        }
-        item.layoutParams = params
+        item.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
         return item
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
+        setColor(color); cornerRadius = dp(radius).toFloat()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
