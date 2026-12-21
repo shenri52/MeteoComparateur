@@ -19,8 +19,12 @@ Cette liste est un état de travail, pas une garantie contractuelle. Les conditi
 - Usage raisonnable et non commercial : la page indique moins de 5 000 requêtes par 24 h et moins d'une requête par seconde pour l'ensemble des API de prévisions.
 - Respecter les réponses d'état (`request_state`) et les codes d'erreur indiqués.
 - Attribution à Infoclimat avec un lien vers le site dans l'application.
-- À distinguer de l'API Open Data météo, qui concerne les observations brutes de stations et possède son propre processus de génération de clé.
-- Ne pas confondre la clé Open Data avec l'authentification de l'API de prévisions.
+- Configuration dans l'application : ouvrir Menu > Paramètres et saisir le jeton `_auth` fourni dans l'URL JSON générée par la page de prévisions de la ville sur Infoclimat. Ne pas saisir le paramètre `_c`.
+- Le jeton est chiffré localement avec une clé conservée dans Android Keystore ; aucun jeton n'est inclus dans le dépôt ou l'APK.
+- L'adaptateur GFS récupère température à 2 m (conversion Kelvin vers °C), humidité à 2 m, vent moyen à 10 m et précipitations (cumul sur 3 h). Les heures sont converties dans le fuseau de la ville.
+- Cache local d'une heure et limitation à moins d'une requête par seconde. L'utilisateur doit néanmoins respecter le plafond journalier d'Infoclimat.
+- À distinguer de l'API Open Data météo, qui concerne les observations brutes de stations et possède son propre processus de génération de clé. Ne pas confondre la clé Open Data avec l'authentification de l'API de prévisions.
+- L'API peut renvoyer HTTP 400 (authentification), 409 (calcul du modèle en cours) ou 509 (quota dépassé) ; l'application affiche un état d'erreur plutôt que de présenter ces réponses comme des prévisions.
 
 ## MET Norway
 
