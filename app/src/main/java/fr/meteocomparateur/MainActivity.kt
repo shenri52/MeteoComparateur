@@ -180,6 +180,7 @@ class MainActivity : Activity() {
         val menu = PopupMenu(this, anchor)
         menu.menu.add("Résumé").setOnMenuItemClickListener { showSummary(); true }
         menu.menu.add("Détail horaire").setOnMenuItemClickListener { showHourlyDetail(); true }
+        menu.menu.add("Fiabilité des modèles").setOnMenuItemClickListener { showReliability(); true }
         menu.menu.add("Changer de ville").setOnMenuItemClickListener { if (!searchVisible) toggleCitySearch(); true }
         menu.menu.add("À propos").setOnMenuItemClickListener { showHelp(); true }
         menu.show()
@@ -193,6 +194,62 @@ class MainActivity : Activity() {
     private fun showHourlyDetail() {
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
+    }
+    private fun showReliability() {
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+        if (latitude == null || longitude == null) {
+            AlertDialog.Builder(this).setMessage("Choisissez d'abord une ville.").setPositiveButton("Fermer", null).show()
+            return
+        }
+        val progress = AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
+            .setMessage("Recherche d'une station météo proche et comparaison avec les observations NOAA…")
+            .setNegativeButton("Fermer", null).create()
+        progress.show()
+        worker.execute {
+            try {
+                val history = ForecastHistoryStore.read(this, "$latitude,$longitude")
+                if (history.isEmpty()) throw IllegalStateException("L'historique des prévisions est encore vide. L'application doit enregistrer des prévisions avant de pouvoir les vérifier.")
+                val cutoff = Instant.now().minusSeconds(72 * 3600L)
+                val earliest = history.minOf { it.validAt }
+                if (!earliest.isBefore(cutoff)) throw IllegalStateException("Les prévisions sont archivées. Il faut attendre au moins 3 jours pour que les observations horaires soient publiées et comparables.")
+                val from = maxOf(earliest, cutoff.minusSeconds(14 * 24 * 3600L))
+                val observations = NoaaObservationClient.fetch(this, latitude, longitude, from, cutoff)
+                val scores = ForecastVerification.calculate(history, observations.observations)
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    progress.dismiss()
+                    val report = buildString {
+                        append("Station de référence : ${observations.station.name}\n")
+                        append(String.format(Locale.FRANCE, "Distance : %.1f km\n", observations.distanceKm))
+                        append("Source : NOAA GHCNh • observations horaires contrôlées\n\n")
+                        if (scores.isEmpty()) append("Pas encore assez de prévisions et d'observations communes.")
+                        scores.forEach { score ->
+                            append(score.provider).append('\n')
+                            append("Température : ")
+                            append(score.temperatureMae?.let { String.format(Locale.FRANCE, "MAE %.1f °C", it) } ?: "—")
+                            append(" • biais ")
+                            append(score.temperatureBias?.let { String.format(Locale.FRANCE, "%+.1f °C", it) } ?: "—")
+                            append(" • n=").append(score.temperatureSamples).append('\n')
+                            append("Vent : ").append(score.windMae?.let { String.format(Locale.FRANCE, "MAE %.1f km/h", it) } ?: "—")
+                            append(" • n=").append(score.windSamples).append("\n\n")
+                        }
+                        append("MAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Le biais indique une tendance à surestimer (+) ou sous-estimer (−).\n\n")
+                        append("Les précipitations ne sont pas encore notées : les périodes de cumul des stations doivent être alignées avec celles des modèles avant de calculer un score fiable.")
+                    }
+                    AlertDialog.Builder(this).setTitle("Fiabilité des modèles").setMessage(report).setPositiveButton("Fermer", null).show()
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    progress.dismiss()
+                    AlertDialog.Builder(this).setTitle("Fiabilité indisponible")
+                        .setMessage(error.message ?: "Impossible de comparer les observations.")
+                        .setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
     }
     private fun showHelp() {
         val panel = LinearLayout(this).apply {
