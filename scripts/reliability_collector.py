@@ -136,6 +136,34 @@ def fetch_model(city, model_id, issued_at):
     return result
 
 
+def fetch_met_norway(city):
+    query = urllib.parse.urlencode({"lat": city["latitude"], "lon": city["longitude"]})
+    url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?" + query
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "MeteoComparateur/0.13.2 github.com/shenri52/MeteoComparateur",
+        "Accept": "application/json",
+    })
+    with urllib.request.urlopen(req, timeout=60) as response:
+        payload = json.loads(response.read())
+    rows = (payload.get("properties") or {}).get("timeseries") or []
+    forecasts = []
+    for row in rows:
+        try:
+            valid = datetime.fromisoformat(row["time"].replace("Z", "+00:00")).astimezone(timezone.utc)
+            details = row["data"]["instant"]["details"]
+        except (KeyError, TypeError, ValueError):
+            continue
+        wind_ms = _float(details.get("wind_speed"))
+        forecasts.append({
+            "valid_at": valid.isoformat(),
+            "temperature_c": _float(details.get("air_temperature")),
+            "wind_kmh": wind_ms * 3.6 if wind_ms is not None else None,
+        })
+    if not forecasts:
+        raise RuntimeError("MET Norway n'a renvoyé aucune échéance horaire.")
+    return forecasts
+
+
 def fetch_noaa_observations(station_id, years):
     observations = {}
     for year in sorted(set(years)):
@@ -282,6 +310,10 @@ def main():
                 new_models[label] = fetch_model(city, model_id, now)
             except Exception as error:
                 status["model_errors"].append({"model": label, "error": str(error)[:300]})
+        try:
+            new_models["MET Norway / ECMWF"] = fetch_met_norway(city)
+        except Exception as error:
+            status["model_errors"].append({"model": "MET Norway / ECMWF", "error": str(error)[:300]})
         if new_models:
             records.append({
                 "city_id": city_id, "city": city["name"], "issued_at": issued_at,
