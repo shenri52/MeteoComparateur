@@ -481,13 +481,16 @@ class MainActivity : Activity() {
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
         for (block in 0 until 8) {
             val from = start.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
-            val count = sources.count { source ->
+            val blockResults = sources.map { source ->
                 val amounts = source.second.filter { f ->
                     val instant = try { Instant.parse(f.slotKey) } catch (_: Exception) { null }
                     instant != null && !instant.isBefore(from) && instant.isBefore(until)
                 }.mapNotNull { it.precipitationMm }
-                amounts.isNotEmpty() && amounts.sum() >= 0.1
+                if (amounts.isEmpty()) null else amounts.sum() >= 0.1
             }
+            val available = blockResults.count { it != null }
+            val count = blockResults.count { it == true }
+            val rainLabel = if (available == 4) "$count/4" else "$count/$available dispo."
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             row.addView(label(formatHour(from, zone), 12f, ink, true), LinearLayout.LayoutParams(dp(62),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -495,7 +498,7 @@ class MainActivity : Activity() {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
             }, LinearLayout.LayoutParams(0,dp(10),1f).apply { rightMargin = dp(3) })
             row.addView(bar, LinearLayout.LayoutParams(0,dp(14),1f))
-            row.addView(label("$count/4",12f,ink,true),LinearLayout.LayoutParams(dp(38),-2))
+            row.addView(label(rainLabel,11f,ink,true),LinearLayout.LayoutParams(dp(58),-2))
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(26)))
         }
         rainCard.addView(label("Seuil : 0,1 mm sur 3 h. Le nombre de modèles n'est pas une probabilité.",10f,muted))
