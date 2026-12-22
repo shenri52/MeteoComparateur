@@ -8,7 +8,7 @@
 - `.github/workflows/publish-v0.14.5.yml` a publié automatiquement la version 0.14.5 après fusion dans `main`.
 - `.github/workflows/publish-v0.14.6.yml` a publié automatiquement la version 0.14.6 après fusion dans `main`.
 
-Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub. Les actions utilisées par les workflows actifs sont épinglées sur des SHA complets et immuables.
+Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub. Toutes les actions GitHub référencées sont épinglées sur des SHA complets et immuables. Les anciens workflows de publication 0.14.2, 0.14.4 et 0.14.5 sont archivés et désactivés.
 
 ## Identité et signature
 
