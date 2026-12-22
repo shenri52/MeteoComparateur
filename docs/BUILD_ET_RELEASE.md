@@ -50,3 +50,8 @@ La version 0.14.6 est encore signée avec le keystore persistant de CI de type A
 La migration vers une clé de publication dédiée est planifiée mais volontairement non activée dans Gradle ni dans le workflow de release : les secrets GitHub doivent être configurés avant de changer de certificat. Ne jamais publier un APK signé avec une nouvelle clé tant que la procédure de transition et la sauvegarde hors ligne ne sont pas prêtes. La première installation de cette nouvelle identité nécessitera une désinstallation unique.
 
 La collecte planifiée exécute le code depuis main, puis publie uniquement les trois fichiers JSON de fiabilité sur la branche reliability-data. L'application lit le résumé sur cette branche. Cela sépare les commits de données des commits de développement.
+
+
+## Vérification de l'APK téléchargé
+
+Avant d'ouvrir l'installateur Android, l'application compare le SHA-256 du fichier téléchargé au champ `digest` fourni par l'API GitHub pour l'asset APK. Elle vérifie ensuite que le paquet est bien `fr.meteocomparateur.debug` et que son certificat correspond à l'empreinte attendue intégrée dans l'application. Le fichier `SHA256SUMS.txt` reste disponible dans la Release pour un contrôle manuel indépendant. L'empreinte de certificat intégrée devra être remplacée lors de la migration vers la nouvelle clé de publication.
