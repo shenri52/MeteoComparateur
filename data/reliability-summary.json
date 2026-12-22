@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T12:00:00+00:00",
+  "updated_at": "2026-12-22T13:00:00+00:00",
   "collection_interval_hours": 6,
   "observation_delay_hours": 96,
   "raw_retention_days": 14,
@@ -67,21 +67,21 @@
         {
           "station_id": "01072001",
           "station_name": "CEYZERIAT_SAPC",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "01200002",
           "station_name": "LA BALME SUR CERDON_SAPC",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 375
+      "observation_count_loaded": 374
     },
     {
       "city_id": "laon-02",
@@ -162,21 +162,21 @@
         {
           "station_id": "02037002",
           "station_name": "AULNOIS-SS-LAON",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "02471001",
           "station_name": "MARTIGNY-COURPI",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 375
+      "observation_count_loaded": 374
     },
     {
       "city_id": "auto-03-03134",
@@ -237,21 +237,21 @@
         {
           "station_id": "03059001",
           "station_name": "CHAREIL-CINTRAT_SAPC",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "03114001",
           "station_name": "FERTE-HAUTERIVE",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 375
+      "observation_count_loaded": 374
     },
     {
       "city_id": "auto-04-04001",
@@ -312,21 +312,21 @@
         {
           "station_id": "04070009",
           "station_name": "DIGNE LES BAINS",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "04049001",
           "station_name": "ST AUBAN",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 375
+      "observation_count_loaded": 374
     },
     {
       "city_id": "auto-05-05124",
@@ -387,21 +387,21 @@
         {
           "station_id": "05061009",
           "station_name": "GAP",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "05004001",
           "station_name": "ANCELLE",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 375
+      "observation_count_loaded": 374
     },
     {
       "city_id": "auto-06-06061",
@@ -462,21 +462,21 @@
         {
           "station_id": "06050002",
           "station_name": "COURSEGOULES_SAPC",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "06075007",
           "station_name": "LEVENS",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 375
+      "observation_count_loaded": 374
     },
     {
       "city_id": "auto-07-07104",
@@ -537,21 +537,21 @@
         {
           "station_id": "07286002",
           "station_name": "ST-PIERREVILLE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "07096001",
           "station_name": "GLUIRAS RAD",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-08-08041",
@@ -612,21 +612,21 @@
         {
           "station_id": "08244001",
           "station_name": "LAMETZ_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "08248002",
           "station_name": "LAUNOIS-SUR-VENCE_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-09-09049",
@@ -687,21 +687,21 @@
         {
           "station_id": "09099001",
           "station_name": "COS",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "09181003",
           "station_name": "LE MAS D AZIL",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-10-10375",
@@ -762,21 +762,21 @@
         {
           "station_id": "10238001",
           "station_name": "MESNIL-ST-PERE",
-          "observation_count_loaded": 374,
+          "observation_count_loaded": 373,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "10030001",
           "station_name": "TROYES-BARBEREY",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 374
+      "observation_count_loaded": 373
     },
     {
       "city_id": "auto-11-11408",
@@ -837,21 +837,21 @@
         {
           "station_id": "11069001",
           "station_name": "CARCASSONNE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "11412001",
           "station_name": "VILLARDEBELLE_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-12-12102",
@@ -912,21 +912,21 @@
         {
           "station_id": "12050001",
           "station_name": "CANET-DE-SALARS_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "12011001",
           "station_name": "ARVIEU",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-13-13037",
@@ -987,21 +987,21 @@
         {
           "station_id": "13103001",
           "station_name": "SALON DE PROVENCE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "13091002",
           "station_name": "ST CANNAT",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-14-14181",
@@ -1062,21 +1062,21 @@
         {
           "station_id": "14137001",
           "station_name": "CAEN-CARPIQUET",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "14659001",
           "station_name": "ST SYLVAIN_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-15-15236",
@@ -1137,21 +1137,21 @@
         {
           "station_id": "15258004",
           "station_name": "VIC SUR CERE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "15101004",
           "station_name": "LE LIORAN_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-16-16026",
@@ -1212,21 +1212,21 @@
         {
           "station_id": "16078001",
           "station_name": "ANGOULEME - BRIE - CHAMPNIERS",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "16113001",
           "station_name": "LA COURONNE",
-          "observation_count_loaded": 368,
+          "observation_count_loaded": 367,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-17-17073",
@@ -1287,21 +1287,21 @@
         {
           "station_id": "17415003",
           "station_name": "SAINTES",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "16193001",
           "station_name": "LOUZAC ST ANDRE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-18-18254",
@@ -1362,21 +1362,21 @@
         {
           "station_id": "18033001",
           "station_name": "BOURGES",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "18092001",
           "station_name": "AVORD",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-19-19085",
@@ -1437,21 +1437,21 @@
         {
           "station_id": "19016001",
           "station_name": "BAR",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "19272001",
           "station_name": "TULLE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-21-21477",
@@ -1512,21 +1512,21 @@
         {
           "station_id": "21561003",
           "station_name": "ST-MARTIN-DU-M",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "21395001",
           "station_name": "MASSINGY-LES-VITTEAUX_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-22-22144",
@@ -1587,21 +1587,21 @@
         {
           "station_id": "22372001",
           "station_name": "ST BRIEUC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "22294003",
           "station_name": "ST-GILLES-PLIGEAUX-EDF",
-          "observation_count_loaded": 375,
+          "observation_count_loaded": 374,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-23-23001",
@@ -1662,21 +1662,21 @@
         {
           "station_id": "23206002",
           "station_name": "GUERET-ST LAURENT",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "23155001",
           "station_name": "PONTARION_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-24-24571",
@@ -1737,21 +1737,21 @@
         {
           "station_id": "24138004",
           "station_name": "COULOUNIEIX",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "24172001",
           "station_name": "LES EYZIES DE TAYAC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-25-25052",
@@ -1812,21 +1812,21 @@
         {
           "station_id": "25219002",
           "station_name": "EPENOY",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "25453001",
           "station_name": "PIERREFONTAINE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-26-26015",
@@ -1887,21 +1887,21 @@
         {
           "station_id": "26328001",
           "station_name": "ST SAUVEUR EN DIOIS",
-          "observation_count_loaded": 354,
+          "observation_count_loaded": 353,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "26056001",
           "station_name": "BOURDEAUX",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 354
+      "observation_count_loaded": 353
     },
     {
       "city_id": "auto-27-27511",
@@ -1962,21 +1962,21 @@
         {
           "station_id": "27375001",
           "station_name": "LOUVIERS",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "27347001",
           "station_name": "EVREUX-HUEST",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-28-28006",
@@ -2037,21 +2037,21 @@
         {
           "station_id": "28070001",
           "station_name": "CHARTRES",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "28380003",
           "station_name": "SOURS_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-29-29053",
@@ -2112,21 +2112,21 @@
         {
           "station_id": "29263002",
           "station_name": "ST-SEGAL S A",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "29277001",
           "station_name": "SIZUN",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-2A-2A312",
@@ -2237,21 +2237,21 @@
         {
           "station_id": "30101001",
           "station_name": "DEAUX",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "30068001",
           "station_name": "CARDET",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-31-31229",
@@ -2312,21 +2312,21 @@
         {
           "station_id": "31454001",
           "station_name": "RIEUMES",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "31406002",
           "station_name": "PALAMINY",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-32-32301",
@@ -2387,21 +2387,21 @@
         {
           "station_id": "32013005",
           "station_name": "AUCH",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "32256001",
           "station_name": "MIRANDE",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-33-33141",
@@ -2462,21 +2462,21 @@
         {
           "station_id": "33394002",
           "station_name": "ST EMILION",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "33550001",
           "station_name": "VILLENAVE D'ORNON-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-34-34138",
@@ -2537,21 +2537,21 @@
         {
           "station_id": "34319001",
           "station_name": "VAILHAN",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "34239002",
           "station_name": "ST ANDRE DE SANGONIS",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-35-35024",
@@ -2612,21 +2612,21 @@
         {
           "station_id": "35238003",
           "station_name": "RENNES GALLET",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "35240001",
           "station_name": "LE RHEU-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 376
+      "observation_count_loaded": 375
     },
     {
       "city_id": "auto-36-36202",
@@ -2687,21 +2687,21 @@
         {
           "station_id": "36063001",
           "station_name": "CHATEAUROUX  DEOLS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "36139001",
           "station_name": "NEUILLAY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-37-37159",
@@ -2762,21 +2762,21 @@
         {
           "station_id": "37122001",
           "station_name": "JOUE-LES-TOURS OB",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "37216003",
           "station_name": "SAINT EPAIN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-38-38332",
@@ -2837,21 +2837,21 @@
         {
           "station_id": "38133001",
           "station_name": "COUBLEVIE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "38275002",
           "station_name": "SERRE-NERPOL_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-39-39272",
@@ -2912,21 +2912,21 @@
         {
           "station_id": "39225002",
           "station_name": "LE FIED_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "39177001",
           "station_name": "CRANCOT",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-40-40309",
@@ -2987,21 +2987,21 @@
         {
           "station_id": "40031001",
           "station_name": "BEGAAR",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "40192001",
           "station_name": "MONT-DE-MARSAN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-41-41128",
@@ -3057,26 +3057,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 7.7
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "41281001",
           "station_name": "BLOIS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "41018001",
           "station_name": "BLOIS - VILLE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-42-42094",
@@ -3132,26 +3137,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 0.7
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "42094003",
           "station_name": "FEURS",
-          "observation_count_loaded": 354,
+          "observation_count_loaded": 353,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "42011001",
           "station_name": "BALBIGNY",
-          "observation_count_loaded": 138,
+          "observation_count_loaded": 137,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 354
+      "observation_count_loaded": 353
     },
     {
       "city_id": "auto-43-43122",
@@ -3207,26 +3217,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 6.8
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "43062001",
           "station_name": "LE PUY-LOUDES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "43095001",
           "station_name": "FIX-ST-GENEYS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-44-44217",
@@ -3282,26 +3297,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 14.4
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "44120002",
           "station_name": "PELLERIN(LE)",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "44015001",
           "station_name": "BLAIN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-45-45316",
@@ -3357,26 +3377,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 10.9
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "45069001",
           "station_name": "CHAMBON-LA-F.",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "45187001",
           "station_name": "LORRIS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-46-46138",
@@ -3432,26 +3457,35 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 7.8
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        },
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "46181001",
           "station_name": "LUNEGARDE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "46031001",
           "station_name": "BLARS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-47-47054",
@@ -3507,26 +3541,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 10.1
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "47038002",
           "station_name": "BOURRAN-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "47213001",
           "station_name": "PRAYSSAS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 366
+      "observation_count_loaded": 365
     },
     {
       "city_id": "auto-48-48095",
@@ -3587,21 +3626,21 @@
         {
           "station_id": "48095004",
           "station_name": "MENDE-VILLE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "48095005",
           "station_name": "MENDE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-49-49308",
@@ -3662,21 +3701,21 @@
         {
           "station_id": "49007011",
           "station_name": "ANGERS VILLE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "49022001",
           "station_name": "BEAULIEU-S-LAY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-50-50340",
@@ -3737,21 +3776,21 @@
         {
           "station_id": "50111001",
           "station_name": "CERISY LA SALLE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "50147001",
           "station_name": "COUTANCES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-51-51117",
@@ -3812,21 +3851,21 @@
         {
           "station_id": "51242001",
           "station_name": "FAGNIERES-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "51153001",
           "station_name": "CHOUILLY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 366
+      "observation_count_loaded": 365
     },
     {
       "city_id": "chaumont-52",
@@ -3907,21 +3946,21 @@
         {
           "station_id": "52469001",
           "station_name": "CHAUMONT-SEMOUTIERS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "52061002",
           "station_name": "BOURDONS_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-53-53049",
@@ -3982,21 +4021,21 @@
         {
           "station_id": "53159002",
           "station_name": "MONTOURTIER_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "53130008",
           "station_name": "LAVAL-ETRONNIER",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-54-54338",
@@ -4057,21 +4096,21 @@
         {
           "station_id": "54526001",
           "station_name": "NANCY-ESSEY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "54113002",
           "station_name": "CHAMPENOUX-ARBO-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-55-55566",
@@ -4132,21 +4171,21 @@
         {
           "station_id": "55129001",
           "station_name": "COUROUVRE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "55108004",
           "station_name": "CHAUMONT_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-56-56042",
@@ -4207,21 +4246,21 @@
         {
           "station_id": "56017003",
           "station_name": "BIGNAN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "56137001",
           "station_name": "VANNES-MEUCON",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-57-57549",
@@ -4282,21 +4321,21 @@
         {
           "station_id": "57550001",
           "station_name": "PORCELETTE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "57395001",
           "station_name": "LESSE_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-58-58240",
@@ -4357,21 +4396,21 @@
         {
           "station_id": "58218006",
           "station_name": "PREMERY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "58132001",
           "station_name": "GUIPY_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-59-59375",
@@ -4432,21 +4471,21 @@
         {
           "station_id": "59178001",
           "station_name": "DOUAI",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "59606004",
           "station_name": "VALENCIENNES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-60-60008",
@@ -4507,21 +4546,21 @@
         {
           "station_id": "60107001",
           "station_name": "BREUIL-LE-VERT",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "60040001",
           "station_name": "BAILLEUL-LE-SOC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-61-61240",
@@ -4582,21 +4621,21 @@
         {
           "station_id": "61464001",
           "station_name": "SEES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "61328001",
           "station_name": "PIN AU HARAS-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-62-62450",
@@ -4657,21 +4696,21 @@
         {
           "station_id": "62333001",
           "station_name": "FIEFS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "62468001",
           "station_name": "HUMIERES_SAPC",
-          "observation_count_loaded": 376,
+          "observation_count_loaded": 375,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-63-63124",
@@ -4727,31 +4766,26 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 5.8
       },
-      "model_errors": [
-        {
-          "model": "Météo-France AROME HD",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        }
-      ],
+      "model_errors": [],
       "station_observations": [
         {
           "station_id": "63113001",
           "station_name": "CLERMONT-FD",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "63345002",
           "station_name": "ST-GENES-CHPLLE-INRAE",
-          "observation_count_loaded": 366,
+          "observation_count_loaded": 365,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-64-64420",
@@ -4807,35 +4841,26 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 4.5
       },
-      "model_errors": [
-        {
-          "model": "Météo-France AROME HD",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        },
-        {
-          "model": "DWD ICON EU",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        }
-      ],
+      "model_errors": [],
       "station_observations": [
         {
           "station_id": "64416001",
           "station_name": "NAVARRENX",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "64301002",
           "station_name": "LAGOR",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-65-65147",
@@ -4891,35 +4916,26 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 6.3
       },
-      "model_errors": [
-        {
-          "model": "DWD ICON EU",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        },
-        {
-          "model": "Météo-France AROME HD",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        }
-      ],
+      "model_errors": [],
       "station_observations": [
         {
           "station_id": "65447001",
           "station_name": "TOURNAY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "65278001",
           "station_name": "LOMNE_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-66-66086",
@@ -4975,31 +4991,26 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 7.3
       },
-      "model_errors": [
-        {
-          "model": "DWD ICON EU",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        }
-      ],
+      "model_errors": [],
       "station_observations": [
         {
           "station_id": "66230001",
           "station_name": "VINCA",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "66183001",
           "station_name": "ST MARSAL",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-67-67109",
@@ -5055,35 +5066,26 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 7.4
       },
-      "model_errors": [
-        {
-          "model": "Météo-France AROME HD",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        },
-        {
-          "model": "DWD ICON EU",
-          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-        }
-      ],
+      "model_errors": [],
       "station_observations": [
         {
           "station_id": "67516001",
           "station_name": "WALTENHEIM-SUR-ZORN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "67067001",
           "station_name": "BRUMATH",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-68-68270",
@@ -5144,21 +5146,21 @@
         {
           "station_id": "68224006",
           "station_name": "MULHOUSE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "68112005",
           "station_name": "GUEBWILLER",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-69-69020",
@@ -5219,21 +5221,21 @@
         {
           "station_id": "69114001",
           "station_name": "LIERGUES_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "69239002",
           "station_name": "SAINT-VERAND",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-70-70513",
@@ -5294,21 +5296,21 @@
         {
           "station_id": "70550001",
           "station_name": "VESOUL VILLE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "70261001",
           "station_name": "FROTEY_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-71-71461",
@@ -5369,21 +5371,21 @@
         {
           "station_id": "71320001",
           "station_name": "MT-ST-VINCENT",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "71267001",
           "station_name": "LUGNY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-72-72095",
@@ -5444,21 +5446,21 @@
         {
           "station_id": "72181001",
           "station_name": "LE MANS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "72275003",
           "station_name": "SAINT CORNEILLE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-73-73079",
@@ -5519,21 +5521,21 @@
         {
           "station_id": "73052002",
           "station_name": "BOURGET EN HUILE_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "73220001",
           "station_name": "ST-ALBAN DES HURTIERES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-74-74090",
@@ -5594,7 +5596,7 @@
         {
           "station_id": "74211002",
           "station_name": "PERS JUSSY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
@@ -5608,7 +5610,7 @@
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-75-75056",
@@ -5669,21 +5671,21 @@
         {
           "station_id": "75106001",
           "station_name": "LUXEMBOURG",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "75110001",
           "station_name": "LARIBOISIERE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-76-76086",
@@ -5744,21 +5746,21 @@
         {
           "station_id": "76228001",
           "station_name": "ECTOT LES BAONS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "76582001",
           "station_name": "ST-GERMAIN-D'ETABLES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-77-77138",
@@ -5819,21 +5821,21 @@
         {
           "station_id": "77211001",
           "station_name": "NANGIS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "77306001",
           "station_name": "MELUN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-78-78588",
@@ -5894,21 +5896,21 @@
         {
           "station_id": "78380001",
           "station_name": "MAULE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "78505001",
           "station_name": "PRUNAY-LE-TEMPLE_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-79-79345",
@@ -5969,21 +5971,21 @@
         {
           "station_id": "79270003",
           "station_name": "SAINT-MAIXENT-L-ECOLE_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "79202003",
           "station_name": "PARTHENAY_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-80-80639",
@@ -6044,21 +6046,21 @@
         {
           "station_id": "80379002",
           "station_name": "AMIENS-GLISY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "80253002",
           "station_name": "DOULLENS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-81-81119",
@@ -6119,21 +6121,21 @@
         {
           "station_id": "81284001",
           "station_name": "ALBI",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "81182004",
           "station_name": "MONTREDON-LABESSONNIE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-82-82096",
@@ -6194,21 +6196,21 @@
         {
           "station_id": "82033005",
           "station_name": "CASTELSARRASIN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "82121002",
           "station_name": "MONTAUBAN",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-83-83026",
@@ -6269,21 +6271,21 @@
         {
           "station_id": "83083001",
           "station_name": "MONTFORT-SUR-ARGENS_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "83051001",
           "station_name": "ENTRECASTEAUX",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-84-84070",
@@ -6344,21 +6346,21 @@
         {
           "station_id": "84085004",
           "station_name": "MURS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "84031001",
           "station_name": "CARPENTRAS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "notre-dame-de-monts-85",
@@ -6429,21 +6431,21 @@
         {
           "station_id": "85172001",
           "station_name": "LE PERRIER",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "85113001",
           "station_name": "L ILE D YEU",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-86-86163",
@@ -6499,26 +6501,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 10.1
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "86027001",
           "station_name": "POITIERS-BIARD",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "86032001",
           "station_name": "BONNEUIL-MATOUR",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-87-87050",
@@ -6579,21 +6586,21 @@
         {
           "station_id": "87085006",
           "station_name": "LIMOGES-BELLEGARDE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "87113001",
           "station_name": "LE PALAIS SUR VIENNE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-88-88200",
@@ -6649,26 +6656,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 8.8
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "88136001",
           "station_name": "EPINAL",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "88147001",
           "station_name": "DOMMARTIN-AUX-BOIS_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-89-89263",
@@ -6729,21 +6741,21 @@
         {
           "station_id": "89295001",
           "station_name": "AUXERRE-PERRIGNY",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "89068001",
           "station_name": "CHABLIS_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-90-90026",
@@ -6804,21 +6816,21 @@
         {
           "station_id": "90074001",
           "station_name": "NOVILLARD_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "90035001",
           "station_name": "DORANS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-91-91156",
@@ -6874,26 +6886,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 7.0
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "91103001",
           "station_name": "BRETIGNY_SAPC",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "91184001",
           "station_name": "COURDIMANCHE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-92-92012",
@@ -6949,26 +6966,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 2.0
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "75116008",
           "station_name": "LONGCHAMP",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "92073001",
           "station_name": "SURESNES",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-93-93010",
@@ -7024,26 +7046,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 6.6
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "93050001",
           "station_name": "NEUILLY-SUR-M.",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "75110001",
           "station_name": "LARIBOISIERE",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-94-94028",
@@ -7099,26 +7126,35 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 4.0
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        },
+        {
+          "model": "DWD ICON EU",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "94068001",
           "station_name": "ST-MAUR",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "75114001",
           "station_name": "PARIS-MONTSOURIS",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     },
     {
       "city_id": "auto-95-95039",
@@ -7174,26 +7210,31 @@
         "source": "Météo-France / data.gouv.fr",
         "distance_km": 9.4
       },
-      "model_errors": [],
+      "model_errors": [
+        {
+          "model": "Météo-France AROME HD",
+          "error": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+        }
+      ],
       "station_observations": [
         {
           "station_id": "95078001",
           "station_name": "PONTOISE - AERO",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "95492001",
           "station_name": "LE PLESSIS GASSOT",
-          "observation_count_loaded": 377,
+          "observation_count_loaded": 376,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 377
+      "observation_count_loaded": 376
     }
   ],
   "general_scores": [],
