@@ -142,3 +142,19 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Chaumont : deux stations candidates confirmées — CHAUMONT-SEMOUTIERS (52469001, 7,2 km) et BOURDONS_SAPC (52061002, 16,6 km). Les deux disposent de 377 observations chargées dans le résumé.
 - [ ] Aucun score général ou mensuel n'est encore disponible. Respecter le délai d'observation de 96 h et le minimum de 24 échantillons avant tout classement ; ne pas présenter une fiabilité avant que les scores existent.
 - [ ] Publier la 0.14.7 uniquement après réussite des contrôles de signature avec la nouvelle clé et accord explicite de l'utilisateur pour la réinstallation unique. Ne pas supprimer l'application actuelle avant cette étape.
+
+## Mise à jour du 22 décembre 2026 — interface et migration HONOR
+
+Cette section remplace les états antérieurs de la migration 0.14.7 : l'APK de transition signé avec la nouvelle clé a été installé sur le HONOR. La version 0.14.7 démarre et les quatre fournisseurs météo ont été testés. La Release GitHub 0.14.7 n'est pas encore publiée.
+
+- [x] Générer et vérifier la nouvelle clé de signature, sauvegarder le JKS deux fois hors ligne et configurer les quatre secrets GitHub.
+- [x] Fusionner la migration de signature (PR #21) et sa documentation (PR #22).
+- [x] Compiler sur main avec les secrets réels : Debug et Release signés avec le certificat attendu ; run Actions #282 réussi.
+- [x] Préparer et vérifier l'APK de transition et son SHA-256 ; installer la version 0.14.7 sur le HONOR après désinstallation unique de l'ancienne signature.
+- [x] Vérifier le démarrage, la version 0.14.7, les quatre fournisseurs et le parcours de mise à jour intégré après migration.
+- [ ] Vérifier la cadence réelle du contrôle automatique hebdomadaire et la prochaine mise à jour sans désinstallation.
+- [x] Élargir le graphique de température : marges intérieures symétriques réduites à 28 dp.
+- [x] Remplacer le logo dessiné dans l'application par la même ressource d'icône que celle du menu Android ; supprimer l'ancien dessin devenu inutile.
+- [ ] Installer la prochaine compilation sur le HONOR et confirmer visuellement la largeur du graphique et l'identité du logo.
+- [ ] Publier la Release 0.14.7 avec APK direct et SHA-256 lorsque la validation finale de l'interface sera terminée.
+- [ ] Poursuivre la fiabilité : attendre les 96 h de recul et au moins 24 observations valides par indicateur avant d'afficher les premiers scores.
