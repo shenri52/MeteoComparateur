@@ -11,7 +11,7 @@ Application Android native Kotlin, sans serveur applicatif personnel. Les prévi
 - `OpenMeteoClient.kt` : prévisions AROME France HD et ICON EU, avec timestamps Unix/UTC et unités explicites.
 - `InfoclimatClient.kt` : prévisions GFS Infoclimat et cumuls de précipitations sur trois heures.
 - `MetNorwayClient.kt` : prévisions MET Norway, avec conversion des vitesses de vent.
-- `ForecastHistoryStore.kt` et `ForecastVerification.kt` : archive locale limitée et fonctions de comparaison avec des observations.
+- `ForecastHistoryStore.kt`, `ForecastVerification.kt` et `StationObservation.kt` : archive locale limitée, modèle de relevé et fonctions de comparaison avec des observations.
 
 L'interface affiche les échéances en heure locale, mais les comparaisons reposent sur des instants UTC. Les données manquantes restent absentes et ne sont pas inventées.
 

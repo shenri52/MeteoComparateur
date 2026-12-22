@@ -16,7 +16,7 @@ Le fichier `config/reliability-cities.json` contient uniquement les points prior
 
 Le catalogue des ressources data.gouv.fr est récupéré une seule fois par exécution. Chaque CSV départemental est téléchargé une seule fois dans un répertoire temporaire du runner, puis relu pour les communes qui utilisent ce département. Les fichiers temporaires ne sont jamais commités.
 
-La ressource du département principal est obligatoire pour une commune. Une ressource voisine indisponible est signalée sans interrompre les autres communes.
+Une ressource du département principal manquante n'interrompt pas la collecte : les stations des départements voisins restent recherchées. Si aucune station exploitable n'est trouvée dans le rayon de 80 km, le point est conservé avec un statut explicite sans score d'observation.
 
 ## Cycle de collecte
 
