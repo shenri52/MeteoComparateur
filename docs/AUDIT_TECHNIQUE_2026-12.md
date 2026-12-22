@@ -10,7 +10,7 @@ Dernier résumé central examiné : `data/reliability-summary.json`, mis à jour
 - 96 communes de référence, une par département métropolitain, dont les deux départements corses.
 - 94 communes disposent de deux stations Météo-France candidates ; 2 communes corses n'ont aucune station candidate.
 - 188 stations candidates au total : 85 à 10 km ou moins, 102 entre 10 et 25 km, 1 entre 25 et 50 km, aucune au-delà de 50 km. Distance médiane : 10,2 km ; 90e percentile : 16,6 km ; maximum : 26,1 km.
-- Les deux absences concernent Santa-Maria-Siché (2A) et Castineta (2B). Les CSV horaires 2A/2B ne sont pas présents dans le catalogue actuellement utilisé ; le repli vers le département 06 ne trouve pas de station dans le rayon de 80 km.
+- Les deux absences concernent Santa-Maria-Siché (2A) et Castineta (2B). Les CSV horaires 2A/2B ne sont pas présents dans le jeu de données principal actuellement utilisé ; le repli vers le département 06 ne trouve pas de station dans le rayon de 80 km. J'ai identifié un second jeu officiel Météo-France, « Données climatologiques de base - horaires - stations complémentaires » (311 fichiers), qui n'est pas encore interrogé par le collecteur. Il faut vérifier s'il contient des stations corses avant de conclure à une absence de données : [jeu de données complémentaire](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires-stations-complementaires).
 - Chaumont : CHAUMONT-SEMOUTIERS à 7,2 km et BOURDONS_SAPC à 16,6 km.
 - Dernière collecte : 7 erreurs AROME HD et 9 erreurs ICON EU signalées sur des communes ; cela reste à surveiller sur plusieurs exécutions, car il s'agit d'un instantané et non d'un taux de disponibilité stabilisé.
 
@@ -84,7 +84,7 @@ La branche AGP 9.5 est disponible, mais sa documentation demande Gradle 9.6.0 : 
 ## 6. Actions restantes
 
 1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel.
-2. Trouver une source horaire exploitable pour les stations corses 2A/2B, ou documenter une exclusion explicite.
+2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
 3. Purger les anciennes entrées des caches météo locaux.
 4. Confirmer le statut des paramètres Infoclimat `_auth` / `_c` avec le fournisseur.
 5. Générer l'arbre réel des dépendances Gradle, confirmer les alertes transitoires AGP et planifier une mise à niveau testée ; envisager l'épinglage des actions par SHA.
