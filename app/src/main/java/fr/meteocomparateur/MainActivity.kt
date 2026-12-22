@@ -1038,36 +1038,6 @@ class MainActivity : Activity() {
         comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
     }
 
-    private inner class ComparisonLogoView(context: Context) : View(context) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            val cardW = w * 0.30f
-            val top = h * 0.18f
-            val bottom = h * 0.82f
-            paint.color = Color.rgb(226, 239, 255)
-            canvas.drawRoundRect(w * 0.08f, top, w * 0.08f + cardW, bottom, dp(6).toFloat(), dp(6).toFloat(), paint)
-            paint.color = Color.rgb(232, 246, 239)
-            canvas.drawRoundRect(w * 0.62f, top, w * 0.62f + cardW, bottom, dp(6).toFloat(), dp(6).toFloat(), paint)
-            paint.color = Color.rgb(244, 174, 54)
-            canvas.drawCircle(w * 0.23f, h * 0.37f, dp(4).toFloat(), paint)
-            paint.color = Color.rgb(72, 143, 204)
-            canvas.drawCircle(w * 0.77f, h * 0.38f, dp(4).toFloat(), paint)
-            paint.strokeWidth = dp(2).toFloat()
-            paint.strokeCap = Paint.Cap.ROUND
-            paint.color = blue
-            canvas.drawLine(w * 0.23f, h * 0.64f, w * 0.34f, h * 0.64f, paint)
-            canvas.drawLine(w * 0.66f, h * 0.64f, w * 0.77f, h * 0.64f, paint)
-            paint.color = ink
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = dp(15).toFloat()
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            canvas.drawText("↔", w * 0.50f, h * 0.65f, paint)
-        }
-    }
-
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
         private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
