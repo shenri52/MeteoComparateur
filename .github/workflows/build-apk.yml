@@ -92,12 +92,10 @@ jobs:
       - name: Build APK
         run: |
           gradle --no-daemon assembleDebug assembleRelease
-          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
-          test -n "$VERSION"
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MeteoComparateur.apk
-          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/MeteoComparateur-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/MeteoComparateur.apk"
           DEBUG_APK="app/build/outputs/apk/debug/MeteoComparateur.apk"
-          RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur-$VERSION.apk"
+          RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur.apk"
           KEY_CERT=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
           DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
           RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
@@ -115,6 +113,6 @@ jobs:
           name: MeteoComparateur-APK
           path: |
             app/build/outputs/apk/debug/MeteoComparateur.apk
-            app/build/outputs/apk/release/MeteoComparateur-*.apk
+            app/build/outputs/apk/release/MeteoComparateur.apk
           if-no-files-found: error
           retention-days: 14
