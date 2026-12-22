@@ -41,7 +41,7 @@ Données locales repérées :
 
 - Aucun fichier local de secrets n'est requis pour les fournisseurs actuels ; `.gitignore` protège notamment `secrets.properties`, les fichiers `.env` et les clés de signature.
 - Les préférences Android sont privées à l'application et la sauvegarde Android est désactivée.
-- L'application accepte uniquement les URLs HTTPS pour le téléchargement de l'APK depuis la Release GitHub.
+- L'application accepte uniquement les URLs HTTPS pour le téléchargement de l'APK depuis la Release GitHub. Le manifeste désactive maintenant explicitement le trafic HTTP en clair avec `android:usesCleartextTraffic="false"`.
 - Le code Infoclimat contient actuellement des paramètres `_auth` et `_c` intégrés à l'URL de requête. Ils sont volontairement omis de ce rapport. Leur statut doit être confirmé auprès d'Infoclimat : s'il s'agit d'identifiants personnels ou révocables, ils doivent être renouvelés et ne doivent pas être considérés comme secrets sûrs dans une APK distribuée (un jeton embarqué dans une application peut être extrait).
 - Le certificat de signature Android est conservé dans le cache GitHub Actions. Il ne faut ni le supprimer ni le remplacer, car les mises à jour installées en dépendent.
 
@@ -85,7 +85,7 @@ Un fichier `.github/dependabot.yml` est ajouté dans cette branche pour demander
 
 ## 6. Actions restantes
 
-1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel.
+1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel ; le manifeste interdit explicitement le trafic HTTP en clair.
 2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
 3. Purger les anciennes entrées des caches météo locaux.
 4. Confirmer le statut des paramètres Infoclimat `_auth` / `_c` avec le fournisseur.
