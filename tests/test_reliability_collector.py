@@ -11,7 +11,6 @@ from reliability_collector import (
 )
 
 
-
 class NeighbourDepartmentTests(unittest.TestCase):
     def test_department_list_is_normalized_and_deduplicated(self):
         city = {"department_code": "52", "neighbor_departments": ["10", "021", "52", "88", "88"]}
