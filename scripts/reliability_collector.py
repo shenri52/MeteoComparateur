@@ -154,6 +154,26 @@ def nearest_stations(city, stations):
         for distance, station in ranked[:2] if distance <= MIN_STATION_DISTANCE_KM
     ]
 
+def choose_reference_station(city, candidates):
+    """Return the configured station, or the nearest candidate by default.
+
+    An invalid explicit selection is an error: silently switching stations would
+    mix scores from different observation references.
+    """
+    if not candidates:
+        return None
+    selected_id = str(city.get("reference_station_id") or "").strip()
+    if not selected_id:
+        return candidates[0]
+    selected = next((station for station in candidates if station["id"] == selected_id), None)
+    if selected is None:
+        available = ", ".join(station["id"] for station in candidates)
+        raise ValueError(
+            f"Station de référence {selected_id} absente des deux candidates "
+            f"pour {city['name']} (candidates : {available})."
+        )
+    return selected
+
 
 def fetch_model(city, model_id, issued_at):
     query = urllib.parse.urlencode({
@@ -351,8 +371,7 @@ def main():
         station_bytes = request(resource_url, "application/gzip, text/csv, */*")
         station_list, department_observations = parse_meteofrance_hourly(station_bytes)
         candidates = nearest_stations(city, station_list)
-        selected_id = city.get("reference_station_id")
-        station = next((s for s in candidates if s["id"] == selected_id), None) if selected_id else (candidates[0] if candidates else None)
+        station = choose_reference_station(city, candidates)
         status = {
             "city_id": city_id, "city": city["name"],
             "observation_source": "Météo-France / data.gouv.fr",
@@ -376,26 +395,17 @@ def main():
                 "models": new_models,
             })
 
-        if candidates:
+        if station:
             oldest = now - timedelta(days=RETENTION_DAYS + OBSERVATION_DELAY_HOURS // 24 + 2)
             relevant = [
                 record for record in records
                 if record.get("city_id") == city_id and
                 datetime.fromisoformat(record["issued_at"].replace("Z", "+00:00")) >= oldest
             ]
-            ordered_candidates = ([station] if station else []) + [
-                candidate for candidate in candidates if not station or candidate["id"] != station["id"]
-            ]
-            working_station, observations = None, None
-            for candidate in ordered_candidates:
-                candidate_observations = department_observations.get(candidate["id"], {})
-                if candidate_observations:
-                    working_station, observations = candidate, candidate_observations
-                    break
-            if working_station and observations is not None:
-                status["selected_station"] = working_station
+            observations = department_observations.get(station["id"], {})
+            if observations:
                 aggregates, newly_scored = score_records(
-                    relevant, observations, city_id, city["name"], working_station, already_scored
+                    relevant, observations, city_id, city["name"], station, already_scored
                 )
                 for key, values in aggregates.items():
                     month_key = "|".join(key)
@@ -413,7 +423,10 @@ def main():
                 status["observation_count_loaded"] = len(observations)
             else:
                 status["observation_status"] = "no_recent_observations"
-                status["observation_error"] = "Aucun relevé récent exploitable dans les deux stations candidates."
+                status["observation_error"] = (
+                    f"Aucun relevé récent exploitable pour la station sélectionnée "
+                    f"{station['name']} ({station['id']}). Aucune bascule automatique vers l'autre station."
+                )
         else:
             status["observation_status"] = "no_station_within_80km"
         city_status.append(status)
