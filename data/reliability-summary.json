@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T06:00:00+00:00",
+  "updated_at": "2026-12-22T07:00:00+00:00",
   "collection_interval_hours": 6,
   "observation_delay_hours": 96,
   "raw_retention_days": 14,
@@ -87,21 +87,201 @@
         {
           "station_id": "52469001",
           "station_name": "CHAUMONT-SEMOUTIERS",
-          "observation_count_loaded": 383,
+          "observation_count_loaded": 382,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "52061002",
           "station_name": "BOURDONS_SAPC",
-          "observation_count_loaded": 383,
+          "observation_count_loaded": 382,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 383
+      "observation_count_loaded": 382
+    },
+    {
+      "city_id": "laon-02",
+      "city": "Laon",
+      "observation_source": "Météo-France / data.gouv.fr",
+      "observation_file": "HOR_departement_02_periode_2025-2026",
+      "observation_files": [
+        {
+          "department_code": "02",
+          "resource": "HOR_departement_02_periode_2025-2026"
+        },
+        {
+          "department_code": "08",
+          "resource": "HOR_departement_08_periode_2025-2026"
+        },
+        {
+          "department_code": "51",
+          "resource": "HOR_departement_51_periode_2025-2026"
+        },
+        {
+          "department_code": "60",
+          "resource": "HOR_departement_60_periode_2025-2026"
+        },
+        {
+          "department_code": "59",
+          "resource": "HOR_departement_59_periode_2025-2026"
+        },
+        {
+          "department_code": "80",
+          "resource": "HOR_departement_80_periode_2025-2026"
+        },
+        {
+          "department_code": "77",
+          "resource": "HOR_departement_77_periode_2025-2026"
+        }
+      ],
+      "departments_searched": [
+        "02",
+        "08",
+        "51",
+        "60",
+        "59",
+        "80",
+        "77"
+      ],
+      "department_errors": [],
+      "station_candidates": [
+        {
+          "id": "02037002",
+          "name": "AULNOIS-SS-LAON",
+          "latitude": 49.595667,
+          "longitude": 3.610333,
+          "elevation_m": 78.0,
+          "source": "Météo-France / data.gouv.fr",
+          "distance_km": 3.8
+        },
+        {
+          "id": "02471001",
+          "name": "MARTIGNY-COURPI",
+          "latitude": 49.485667,
+          "longitude": 3.693167,
+          "elevation_m": 95.0,
+          "source": "Météo-France / data.gouv.fr",
+          "distance_km": 9.8
+        }
+      ],
+      "selected_station": {
+        "id": "02037002",
+        "name": "AULNOIS-SS-LAON",
+        "latitude": 49.595667,
+        "longitude": 3.610333,
+        "elevation_m": 78.0,
+        "source": "Météo-France / data.gouv.fr",
+        "distance_km": 3.8
+      },
+      "model_errors": [],
+      "station_observations": [
+        {
+          "station_id": "02037002",
+          "station_name": "AULNOIS-SS-LAON",
+          "observation_count_loaded": 380,
+          "newly_scored_pairs": 0,
+          "observation_status": "ok"
+        },
+        {
+          "station_id": "02471001",
+          "station_name": "MARTIGNY-COURPI",
+          "observation_count_loaded": 380,
+          "newly_scored_pairs": 0,
+          "observation_status": "ok"
+        }
+      ],
+      "newly_scored_pairs": 0,
+      "observation_status": "ok",
+      "observation_count_loaded": 380
+    },
+    {
+      "city_id": "notre-dame-de-monts-85",
+      "city": "Notre-Dame-de-Monts",
+      "observation_source": "Météo-France / data.gouv.fr",
+      "observation_file": "HOR_departement_85_periode_2025-2026",
+      "observation_files": [
+        {
+          "department_code": "85",
+          "resource": "HOR_departement_85_periode_2025-2026"
+        },
+        {
+          "department_code": "44",
+          "resource": "HOR_departement_44_periode_2025-2026"
+        },
+        {
+          "department_code": "49",
+          "resource": "HOR_departement_49_periode_2025-2026"
+        },
+        {
+          "department_code": "79",
+          "resource": "HOR_departement_79_periode_2025-2026"
+        },
+        {
+          "department_code": "17",
+          "resource": "HOR_departement_17_periode_2025-2026"
+        }
+      ],
+      "departments_searched": [
+        "85",
+        "44",
+        "49",
+        "79",
+        "17"
+      ],
+      "department_errors": [],
+      "station_candidates": [
+        {
+          "id": "85172001",
+          "name": "LE PERRIER",
+          "latitude": 46.8265,
+          "longitude": -1.999833,
+          "elevation_m": 2.0,
+          "source": "Météo-France / data.gouv.fr",
+          "distance_km": 10.0
+        },
+        {
+          "id": "85113001",
+          "name": "L ILE D YEU",
+          "latitude": 46.693667,
+          "longitude": -2.330167,
+          "elevation_m": 32.0,
+          "source": "Météo-France / data.gouv.fr",
+          "distance_km": 21.5
+        }
+      ],
+      "selected_station": {
+        "id": "85172001",
+        "name": "LE PERRIER",
+        "latitude": 46.8265,
+        "longitude": -1.999833,
+        "elevation_m": 2.0,
+        "source": "Météo-France / data.gouv.fr",
+        "distance_km": 10.0
+      },
+      "model_errors": [],
+      "station_observations": [
+        {
+          "station_id": "85172001",
+          "station_name": "LE PERRIER",
+          "observation_count_loaded": 382,
+          "newly_scored_pairs": 0,
+          "observation_status": "ok"
+        },
+        {
+          "station_id": "85113001",
+          "station_name": "L ILE D YEU",
+          "observation_count_loaded": 382,
+          "newly_scored_pairs": 0,
+          "observation_status": "ok"
+        }
+      ],
+      "newly_scored_pairs": 0,
+      "observation_status": "ok",
+      "observation_count_loaded": 382
     }
   ],
   "general_scores": [],
