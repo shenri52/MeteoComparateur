@@ -271,12 +271,15 @@ def parse_meteofrance_hourly(body):
         stamp = parse_meteofrance_datetime(row.get("AAAAMMJJHH") or row.get("DATE") or row.get("date"))
         if stamp is None or stamp < cutoff:
             continue
-        temp_raw, wind_raw = _float(row.get("T") or row.get("t")), _float(row.get("FF") or row.get("ff"))
+        temp_raw = _float(row.get("T") or row.get("t"))
+        wind_raw = _float(row.get("FF") or row.get("ff"))
+        rain_raw = _float(row.get("RR") or row.get("rr"))
         temp = temp_raw if temp_raw is not None and quality_ok(row, "T") and temp_raw > -90 else None
         wind = wind_raw * 3.6 if wind_raw is not None and quality_ok(row, "FF") and wind_raw >= 0 else None
-        if temp is not None or wind is not None:
+        rain = rain_raw if rain_raw is not None and quality_ok(row, "RR") and rain_raw >= 0 else None
+        if temp is not None or wind is not None or rain is not None:
             observations.setdefault(station_id, {})[stamp.replace(minute=0, second=0, microsecond=0)] = {
-                "temperature_c": temp, "wind_kmh": wind,
+                "temperature_c": temp, "wind_kmh": wind, "precipitation_mm": rain,
             }
     if not stations:
         raise RuntimeError("CSV Météo-France inattendu : colonnes NUM_POSTE/LAT/LON introuvables.")
@@ -319,7 +322,7 @@ def fetch_model(city, model_id, issued_at):
     query = urllib.parse.urlencode({
         "latitude": city["latitude"],
         "longitude": city["longitude"],
-        "hourly": "temperature_2m,wind_speed_10m",
+        "hourly": "temperature_2m,wind_speed_10m,precipitation",
         "models": model_id,
         "forecast_days": 2,
         "timezone": "UTC",
@@ -330,6 +333,7 @@ def fetch_model(city, model_id, issued_at):
     times = hourly.get("time") or []
     temperatures = hourly.get("temperature_2m") or []
     winds = hourly.get("wind_speed_10m") or []
+    precipitation = hourly.get("precipitation") or []
     result = []
     for index, value in enumerate(times):
         try:
@@ -338,10 +342,14 @@ def fetch_model(city, model_id, issued_at):
             continue
         temp = _float(temperatures[index]) if index < len(temperatures) else None
         wind = _float(winds[index]) if index < len(winds) else None
+        rain = _float(precipitation[index]) if index < len(precipitation) else None
         result.append({
             "valid_at": valid.isoformat(),
             "temperature_c": temp,
             "wind_kmh": wind,
+            "precipitation_mm": rain,
+            "precipitation_start_at": (valid - timedelta(hours=1)).isoformat(),
+            "precipitation_end_at": valid.isoformat(),
         })
     if not result:
         raise RuntimeError(f"Open-Meteo n'a renvoyé aucune échéance pour {model_id}.")
@@ -366,10 +374,15 @@ def fetch_met_norway(city):
         except (KeyError, TypeError, ValueError):
             continue
         wind_ms = _float(details.get("wind_speed"))
+        next_hour = row.get("data", {}).get("next_1_hours") or {}
+        next_details = next_hour.get("details") or {}
         forecasts.append({
             "valid_at": valid.isoformat(),
             "temperature_c": _float(details.get("air_temperature")),
             "wind_kmh": wind_ms * 3.6 if wind_ms is not None else None,
+            "precipitation_mm": _float(next_details.get("precipitation_amount")),
+            "precipitation_start_at": valid.isoformat(),
+            "precipitation_end_at": (valid + timedelta(hours=1)).isoformat(),
         })
     if not forecasts:
         raise RuntimeError("MET Norway n'a renvoyé aucune échéance horaire.")
@@ -442,6 +455,7 @@ def score_records(records, observations, city_id, city_name, station, already_sc
     aggregates = defaultdict(lambda: {
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
     })
     scored = set(already_scored)
     new_scored = set()
@@ -470,6 +484,21 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                         add_error(bucket, field, forecast - actual)
                         scored.add(key)
                         new_scored.add(key)
+                rain_key = base_key + "|precipitation"
+                if rain_key not in scored:
+                    try:
+                        end_at = datetime.fromisoformat((hour.get("precipitation_end_at") or hour["valid_at"]).replace("Z", "+00:00")).astimezone(timezone.utc)
+                        start_at = datetime.fromisoformat(hour["precipitation_start_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                    except (ValueError, TypeError, KeyError, AttributeError):
+                        end_at = start_at = None
+                    if start_at is not None and end_at is not None and end_at - start_at == timedelta(hours=1):
+                        rain_observation = observations.get(end_at.replace(minute=0, second=0, microsecond=0))
+                        forecast_rain = hour.get("precipitation_mm")
+                        actual_rain = rain_observation.get("precipitation_mm") if rain_observation else None
+                        if forecast_rain is not None and actual_rain is not None:
+                            add_error(bucket, "precipitation", forecast_rain - actual_rain)
+                            scored.add(rain_key)
+                            new_scored.add(rain_key)
     return aggregates, new_scored
 
 
@@ -498,6 +527,8 @@ def main():
     city_status = []
     persisted = load_json(ROOT / "data/reliability-aggregates.json", {"version": 1, "monthly": {}})
     already_scored = set(persisted.get("scored_keys", []))
+    for entry in persisted.get("monthly", {}).values():
+        entry.setdefault("precipitation", {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0})
     all_aggregates = defaultdict(lambda: {
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
@@ -564,8 +595,9 @@ def main():
                             "provider": key[4], "month": key[5],
                             "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
                             "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+                            "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
                         })
-                        for field in ("temperature", "wind"):
+                        for field in ("temperature", "wind", "precipitation"):
                             for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                                 target[field][metric_key] += values[field][metric_key]
                     already_scored.update(newly_scored)
@@ -614,6 +646,7 @@ def main():
                 for hour in hours:
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "temperature")))
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "wind")))
+                    retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "precipitation")))
     persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
@@ -626,23 +659,26 @@ def main():
             "station_id": values.get("station_id"), "station_name": values.get("station_name"),
             "provider": values["provider"], "month": values["month"],
             "temperature": metric(values["temperature"]), "wind": metric(values["wind"]),
+            "precipitation": metric(values["precipitation"]),
         })
     city_totals = defaultdict(lambda: {
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
     })
     for values in persisted.get("monthly", {}).values():
         target = city_totals[(
             values["city_id"], values["city"], values.get("station_id"),
             values.get("station_name"), values["provider"]
         )]
-        for field in ("temperature", "wind"):
+        for field in ("temperature", "wind", "precipitation"):
             for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                 target[field][metric_key] += values[field][metric_key]
     general_scores = []
     for (city_id, city_name, station_id, station_name, provider), values in city_totals.items():
         temp_result = metric(values["temperature"])
         wind_result = metric(values["wind"])
+        rain_result = metric(values["precipitation"])
         general_scores.append({
             "city_id": city_id, "city": city_name,
             "station_id": station_id, "station_name": station_name,
@@ -651,6 +687,8 @@ def main():
             "temperature_cities": 1 if temp_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
             "wind_mae_equal_city": wind_result["mae"] if wind_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
             "wind_cities": 1 if wind_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
+            "precipitation_mae_equal_city": rain_result["mae"] if rain_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
+            "precipitation_cities": 1 if rain_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
         })
     summary = {
         "schema_version": 1,
