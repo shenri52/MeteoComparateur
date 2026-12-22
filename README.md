@@ -52,7 +52,7 @@ Les versions publiées sont générées par `.github/workflows/release-apk.yml` 
 - Aucun jeton GitHub personnel n'est intégré à l'APK.
 - Les données de localisation sont utilisées ponctuellement pour calculer la météo demandée.
 - Les choix de ville et de station de fiabilité sont stockés localement sur le téléphone.
-- L'ajout d'une ville au service central nécessite une modification de `config/reliability-cities.json`.
+- L'ajout d'une ville au service central nécessite une modification de `config/reliability-cities.json`. Le bouton « Ajouter une ville de collecte » dans Paramètres prépare une demande GitHub avec les coordonnées de la commune ; la validation et l'ajout au collecteur restent une opération du dépôt.
 - Infoclimat est utilisé pour les prévisions, mais pas encore pour les observations de fiabilité : l'accès Open Data impose des contraintes de jeton et d'adresse IP à valider pour GitHub Actions.
 - Les sites Plein Champ et Météociel ne sont pas intégrés ; aucun scraping fragile n'est utilisé pour les scores.
 
