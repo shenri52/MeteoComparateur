@@ -1,0 +1,35 @@
+name: Keep Android signing key alive
+
+on:
+  schedule:
+    - cron: "0 4 */5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-key:
+    name: Refresh and verify persistent Android signing key
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Restore persistent signing key cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: meteocomparateur-debug-signing-key-v1
+
+      - name: Verify key without rotating it
+        shell: bash
+        run: |
+          test -s "$HOME/.android/debug.keystore" || {
+            echo "::error::Clé persistante introuvable. Ne pas générer une nouvelle clé : contacter le mainteneur avant toute publication."
+            exit 1
+          }
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
