@@ -72,10 +72,10 @@ class MainActivity : Activity() {
                 android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
-            if (!verifyDownloadedUpdate(apkFile)) {
+            if (!verifyDownloadedUpdate(apkFile, prefs.getString("update_expected_sha256", null))) {
                 manager.remove(id)
                 runCatching { apkFile.delete() }
-                prefs.edit().remove("update_download_id").remove("pending_update_uri").apply()
+                prefs.edit().remove("update_download_id").remove("pending_update_uri").remove("update_expected_sha256").apply()
                 android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
@@ -410,6 +410,7 @@ class MainActivity : Activity() {
                 val tag = release.optString("tag_name")
                 val assetList = release.optJSONArray("assets") ?: org.json.JSONArray()
                 var apkUrl: String? = null
+                var apkDigest: String? = null
                 for (i in 0 until assetList.length()) {
                     val asset = assetList.optJSONObject(i) ?: continue
                     if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
@@ -420,10 +421,15 @@ class MainActivity : Activity() {
                                 uri.host?.equals("github.com", ignoreCase = true) == true &&
                                 uri.path?.startsWith("/shenri52/MeteoComparateur/releases/download/") == true
                         }
+                        val digest = asset.optString("digest")
+                        apkDigest = digest.removePrefix("sha256:").takeIf {
+                            digest.startsWith("sha256:") && it.matches(Regex("[0-9a-fA-F]{64}"))
+                        }
                         if (apkUrl != null) break
                     }
                 }
                 if (apkUrl == null) throw IllegalStateException("Aucun APK n'est attaché à la dernière Release GitHub.")
+                if (apkDigest == null) throw IllegalStateException("GitHub ne fournit pas d'empreinte SHA-256 exploitable pour cet APK.")
                 // N'enregistrer la date qu'après une réponse GitHub exploitable : une panne réseau
                 // ne doit pas repousser la prochaine tentative automatique d'une semaine.
                 if (automatic) {
@@ -448,7 +454,7 @@ class MainActivity : Activity() {
                             .setTitle("Mise à jour disponible")
                             .setMessage("Version installée : $current\nNouvelle version : $tag\n\nTélécharger l'APK et lancer son installation ?")
                             .setNegativeButton("Plus tard", null)
-                            .setPositiveButton("Télécharger") { _, _ -> downloadUpdate(apkUrl!!) }
+                            .setPositiveButton("Télécharger") { _, _ -> downloadUpdate(apkUrl!!, apkDigest!!) }
                             .show()
                     }
                 }
@@ -467,7 +473,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun downloadUpdate(url: String) {
+    private fun downloadUpdate(url: String, expectedSha256: String) {
         try {
             val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
                 .setTitle("Météo Comparateur")
@@ -477,7 +483,8 @@ class MainActivity : Activity() {
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
             val id = manager.enqueue(request)
             getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
-                .putLong("update_download_id", id).apply()
+                .putLong("update_download_id", id)
+                .putString("update_expected_sha256", expectedSha256).apply()
             android.widget.Toast.makeText(this, "Téléchargement lancé. Une notification indiquera la fin.", android.widget.Toast.LENGTH_LONG).show()
         } catch (error: Exception) {
             AlertDialog.Builder(this).setTitle("Téléchargement impossible")
@@ -486,7 +493,22 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun verifyDownloadedUpdate(apkFile: java.io.File): Boolean {
+    private fun verifyDownloadedUpdate(apkFile: java.io.File, expectedSha256: String?): Boolean {
+        if (expectedSha256 == null || !expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) return false
+        val fileDigest = runCatching {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            apkFile.inputStream().use { input ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }.getOrNull() ?: return false
+        if (!fileDigest.equals(expectedSha256, ignoreCase = true)) return false
+
         val archive = runCatching {
             packageManager.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
         }.getOrNull() ?: return false
@@ -545,7 +567,7 @@ class MainActivity : Activity() {
         }
 
         prefs.edit().remove("update_download_id").remove("pending_update_uri")
-            .remove("update_permission_prompted").apply()
+            .remove("update_permission_prompted").remove("update_expected_sha256").apply()
     }
     private fun installPendingUpdateIfAllowed() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
