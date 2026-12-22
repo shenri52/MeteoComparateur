@@ -1,96 +1,79 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réellement intégrés, ceux vérifiés automatiquement et les validations qui nécessitent encore un recul statistique ou un essai sur téléphone.
+Mise à jour : 22 décembre 2026. La branche prépare la publication 0.14.4. La compilation et les tests applicatifs sont réussis. La collecte nationale #42 a réussi (318 communes, 109 CSV, 34 min 14 s) ; son bilan conduit à réduire le réseau à un point métropolitain par département.
 
-## Réalisé
+## Confirmé sur la version 0.14.2
 
-### Fiabilité et observations
-- [x] Source d'observation principale : CSV horaires Météo-France publiés sur data.gouv.fr.
-- [x] Détection dynamique de la ressource départementale la plus récente.
-- [x] Chaumont configurée comme ville de validation.
-- [x] Recherche des stations dans le département principal et les départements limitrophes déclarés : 52, 10, 21, 51, 55, 70 et 88.
-- [x] Sélection des deux stations les plus proches dans un rayon maximal de 80 km.
-- [x] Scores et archives séparés par station ; aucun mélange des séries.
-- [x] Choix de la station depuis Paramètres, conservé localement sur le téléphone.
-- [x] Tests unitaires de normalisation des départements, recherche géographique, sélection explicite et séparation des scores.
-- [x] Collecte réelle multi-départements réussie : sept fichiers départementaux chargés, aucune erreur de département, deux stations candidates, 359 observations horaires par station et aucune erreur de prévision sur le run de validation.
-- [x] Collecte automatique toutes les six heures, indépendante de l'ouverture de l'application.
+- [x] La mise à jour Android de 0.13.1 vers 0.14.2 a fonctionné sans désinstallation (confirmation utilisateur).
+- [x] Collecte de Chaumont, Laon et Notre-Dame-de-Monts terminée avec succès, run GitHub Actions 51003047443.
+- [x] Les trois villes disposent de deux stations Météo-France candidates dans le résumé central.
+- [x] Version 0.14.2 compilée Debug et Release ; identifiant de paquet et certificat contrôlés.
+- [x] Release GitHub v0.14.2 créée depuis le commit source exact. Le versionName Gradle était bien 0.14.2 ; le libellé affiché dans l'application était resté codé en dur à 0.14.1. Le libellé doit devenir dynamique dans la prochaine version.
+- [x] Corrections UTC, unités explicites, fenêtres de pluie, graphique, écran À propos et ergonomie intégrées dans 0.14.2.
+- [x] Clé de signature persistante maintenue par GitHub Actions.
 
-### Interface
-- [x] Nouvelle base d'accueil avec logo comparatif.
-- [x] Sélecteur de ville et localisation ponctuelle.
-- [x] Accès rapide au résumé, au détail horaire et à la fiabilité.
-- [x] Paramètres avec sélection de villes suivies et de station de référence.
-- [x] Version Android compilée : 0.14.2 / versionCode 19 ; contrôle sur téléphone encore nécessaire.
-- [x] Logo de l'accueil redimensionné et aligné sur l'icône ; dessin de l'icône replacé dans la zone de sécurité de l'icône adaptative.
-- [x] Nom Android : « Météo Comparateur », sans majuscules forcées.
+## Version 0.14.3 — développements et test téléphone
 
-### Compilation et signature
-- [x] Version 0.14.2 / versionCode 19 : compilation Debug et Release réussie (CI PR #7, run 51002685157).
-- [x] Identifiant de paquet identique pour les deux variantes : `fr.meteocomparateur.debug`.
-- [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 actuelle : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`.
-- [x] APK Debug et APK Release produites comme artefacts distincts.
-- [x] PR #3 fusionnée dans `main` (collecte de fiabilité).
-- [x] PR #4 fusionnée dans `main` (premiers retours d'interface et version 0.14.1).
-- [x] PR #7 fusionnée dans `main` (corrections UTC, pluie, graphique, ergonomie et villes).
-- [x] Workflow de maintien de la clé de signature actif tous les cinq jours ; les builds refusent désormais de générer une nouvelle clé en cas de cache manquant.
+- [x] Graphique : remplacer les quatre lignes de valeurs min/max par deux repères globaux par tranche de six heures (maximum et minimum parmi les quatre modèles), placés au-dessus et au-dessous de leur courbe respective.
+- [x] Pluie annoncée : séparer le titre et le sous-titre « Tranches communes de 3 h », élargir les barres et équilibrer les espacements avec les heures et les compteurs.
+- [x] Retirer Paramètres et la sélection locale de villes/stations devenue inutile avec la collecte automatique.
+- [x] Afficher Fiabilité comme un écran de navigation, et non une fenêtre modale ; supprimer la liste des stations et le texte obsolète sur deux stations à choisir.
+- [x] Ajouter une loupe visible avant l'emoji de localisation pour rendre la recherche de ville évidente.
+- [x] Première collecte nationale réalisée sur trois communes par département : 318 communes, 109 fichiers départementaux, 322 exécutions archivées. Le run #42 a réussi en 34 min 14 s. Les erreurs de prévision observées (délais réseau et HTTP 400 outre-mer) motivent le passage à un point métropolitain par département.
+- [x] Réutiliser le catalogue des ressources et chaque CSV départemental téléchargé au cours d'une même exécution.
+- [x] Ajouter les précipitations à l'archive et au score de fiabilité, avec comparaison uniquement des fenêtres horaires complètes d'une heure et contrôle qualité Météo-France.
+- [x] Ajouter la vérification des Releases GitHub, le téléchargement par DownloadManager et le lancement guidé de l'installateur Android.
+- [x] Actualiser le README, le cahier des charges et les documents d'architecture, collecte et publication pour supprimer les consignes obsolètes.
+- [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
+- [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
+- [x] Collecte nationale #42 terminée avec succès : 318 communes, 109 CSV départementaux et 322 exécutions conservées. Les observations Météo-France ont été récupérées pour la très grande majorité des points. Des appels AROME/ICON ont échoué par timeout réseau et les appels outre-mer ont répondu HTTP 400 ; ces territoires sont donc exclus du prochain réseau métropolitain. Durée totale : 34 min 14 s.
+- [ ] Après réduction à une commune centrale par département métropolitain, vérifier la couverture des 96 départements, les deux stations candidates, les erreurs de fournisseurs et la nouvelle durée d'exécution.
+- [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
+- [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
+- [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
+- [ ] Tester la mise à jour intégrée depuis la 0.14.3 vers la prochaine version (0.14.4), avec la même signature.
+- [x] Les trois ajustements d'interface demandés sont intégrés dans la branche 0.14.4 ; contrôle visuel final à faire après installation de l'APK.
 
-## À faire — priorités immédiates
+## Publication
 
-### Fiabilité statistique
-- [ ] Attendre les premières échéances ayant dépassé 96 heures ; les premières prévisions ne sont pas encore assez anciennes au 22/12/2026.
-- [ ] Vérifier les premiers scores réels, leurs échantillons, leur MAE, leur biais et leur RMSE.
-- [ ] Surveiller plusieurs semaines pour confirmer que les scores restent cohérents et représentatifs.
-- [ ] Vérifier la pertinence climatologique des stations retenues (altitude, exposition, environnement), au-delà de la seule distance.
+- [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
+- [ ] Fusionner la branche après réussite des tests du collecteur réduit et contrôle du rapport national.
+- [x] Release GitHub `v0.14.3` publiée depuis le commit applicatif testé `9c8307c`, avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+- [ ] Publier la Release GitHub `v0.14.4` après validation du collecteur réduit. Le workflow automatique est déjà préparé dans `.github/workflows/publish-v0.14.4.yml` et se déclenchera après fusion dans `main`.
 
-### Villes suivies
-- [x] Ajouter Laon (Aisne, issue #5) et Notre-Dame-de-Monts (Vendée, issue #6) au référentiel central avec leurs départements limitrophes.
-- [ ] Vérifier après la collecte déclenchée par la fusion que les trois villes (Chaumont, Laon, Notre-Dame-de-Monts) apparaissent dans Paramètres et disposent de deux stations candidates valides.
-- [ ] Étudier une couverture automatique par trois communes de référence par département, sans sélection manuelle par l'utilisateur. Avant d'étendre à toute la métropole, optimiser la collecte pour télécharger chaque CSV départemental une seule fois et le réutiliser.
-- [ ] Vérifier le fonctionnement de la sélection locale de cinq villes dans l'application.
+## Prochaine version 0.14.4 — ajustements d'interface demandés
 
-### Mise à jour Android
-- [ ] L'APK annoncée comme 0.14.0 a affiché 0.13.3 sur le téléphone : artefact précédent erroné, ne pas s'en servir pour tester la mise à jour. Si la 0.13.3 est encore installée, désinstallation unique nécessaire à cause de la signature historique ; installer ensuite la vraie 0.14.2.
-- [x] Comparer les certificats des APK 0.13.3 et 0.14.0 : l'ancienne 0.13.3 avait l'empreinte `75b5cbcb1f873afc87e32bf92419b38895c4c797052229a082fc814692e52d2b`, tandis que la nouvelle 0.14.0 utilise `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`. Les certificats sont différents : la 0.13.3 ne peut donc pas être mise à jour directement.
-- [ ] Vérifier sur le téléphone qu'une version 0.14.3 signée avec la même clé s'installe par-dessus la 0.14.2 sans désinstallation.
-- [ ] Créer et tester la Release GitHub taguée `v0.14.2`.
-- [ ] Développer la détection des nouvelles versions et l'installation guidée depuis l'application. Cette fonction n'est pas encore implémentée.
+- [x] Graphique : retirer les valeurs numériques min/max de l'axe vertical tout en conservant les lignes de repère et les graduations horaires de 6 h.
+- [x] Graphique : réduire l'espace vertical entre le graphique et sa légende.
+- [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
+- [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
+- [x] Valider la compilation Debug et Release et les tests Python de la version 0.14.4 (run Actions 51021356343).
+- [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4.
 
-## À faire — interface et ergonomie
+## Contrôles de qualité sur plusieurs jours
 
-- [x] Recueillir le retour détaillé de l'utilisateur et intégrer les corrections de première passe.
-- [x] Refaire l'en-tête de l'accueil : logo cohérent avec l'icône, nom sur une ligne, libellé secondaire supprimé, accès à la localisation par emoji.
-- [x] Simplifier le menu : conserver Paramètres et À propos, supprimer les entrées redondantes avec les boutons de navigation.
-- [x] Reprendre le graphique : repères à 0 h, +6 h, +12 h, +18 h et +24 h ; min/max de chaque modèle sous chaque tranche de six heures, dans la couleur de sa courbe.
-- [x] Rééquilibrer la largeur des barres de pluie et appliquer des marges symétriques.
-- [ ] Faire changer le descriptif sous les boutons de sources dans À propos, sans ouvrir de nouvelle fenêtre (PR 0.14.2 en attente de CI).
-- [x] Supprimer le détour par les issues GitHub dans l'application ; les villes configurées apparaissent automatiquement après la collecte centrale.
-- [ ] Tester tous les écrans sur le téléphone HONOR sous Android 13 : tailles, alignements, défilements, clavier et lisibilité.
-- [ ] Vérifier les parcours complets sur l'appareil : ville, actualisation, résumé, détail, paramètres et fiabilité.
-- [ ] Ajuster les derniers espacements et libellés après l'essai réel sur le HONOR.
+- [ ] Contrôler les horaires, unités et valeurs manquantes sur plusieurs jours pour les quatre fournisseurs.
+- [ ] Vérifier les erreurs HTTP, les trous de série et la stabilité des caches.
+- [ ] Vérifier les scores température, vent et précipitations, les échantillons, le MAE, le biais et le RMSE.
+- [ ] Surveiller plusieurs semaines pour confirmer que les communes et stations donnent une couverture géographique représentative.
+- [ ] Contrôler la taille des archives et le comportement de la rétention de 14 jours et des agrégats mensuels.
 
-## À faire — données et fournisseurs
+## Audit de sécurité et finition
 
-- [x] Revue statique des unités, conversions et périodes des quatre fournisseurs ; résultats consignés dans `docs/AUDIT_SOURCES_FIABILITE.md`.
-- [x] Demander explicitement à Open-Meteo les unités Celsius, km/h et mm ; utiliser les timestamps Unix/UTC puis convertir en heure locale à l'affichage.
-- [x] Comparer les précipitations uniquement sur des fenêtres strictement identiques : un cumul Infoclimat de 3 h ou trois cumuls horaires complets des autres modèles.
-- [ ] Contrôler les erreurs HTTP, valeurs nulles et trous de série sur plusieurs jours pour chaque fournisseur ; la revue du code seule ne valide pas les données réelles.
-- [ ] Ajouter les observations horaires de précipitations Météo-France avec leurs codes qualité, puis étudier un score seulement après harmonisation des fenêtres de cumul.
-- [ ] Réévaluer l'intégration d'observations Infoclimat seulement si les conditions de jeton, licence et adresse IP sont compatibles avec une collecte automatisée.
-- [ ] Garder Plein Champ et Météociel en attente : aucune intégration ni extraction web fragile n'est prévue à ce stade.
-
-## À faire — historique, sécurité et finition
-
-- [ ] Contrôler la taille des archives et le comportement de la rétention sur plusieurs mois.
-- [ ] Étudier une visualisation de l'évolution mensuelle de la fiabilité.
-- [ ] Réaliser un audit de sécurité : permissions Android, données locales, dépendances, secrets et workflows GitHub.
-- [ ] Vérifier les sauvegardes et la pérennité de la clé de signature CI. Ne jamais supprimer ou remplacer cette clé après distribution.
-- [ ] Effectuer une validation générale avant de considérer la version comme stabilisée.
+- [ ] Réaliser une analyse de sécurité du projet et rechercher les secrets ou données sensibles accidentellement versionnés.
+- [ ] Vérifier les permissions Android réellement nécessaires et le comportement de l'autorisation d'installation APK.
+- [ ] Vérifier les données conservées localement, leur durée de conservation et l'absence de sauvegarde Android non souhaitée.
+- [ ] Vérifier les dépendances Gradle, leurs versions et vulnérabilités connues.
+- [ ] Vérifier les workflows GitHub Actions, leurs permissions minimales, les actions tierces, le cache et la protection de la clé de signature.
+- [x] Examiner puis supprimer le client Android NOAA, le collecteur NOAA Python et le stockage chiffré de secrets inutilisés. Aucun appel de l'application ne les référençait. Supprimer également le modèle `secrets.properties.example` obsolète ; conserver les règles `.gitignore` de protection et le secret CI de signature Android.
+- [ ] Mettre à jour le README et les documents techniques après validation finale de la version 0.14.4.
+- [ ] Effectuer une validation générale avant de considérer la version comme définitive.
 
 ## Points de vigilance
 
-- Les scores sont encore vides ou trop peu nombreux : une collecte réussie ne signifie pas encore qu'un classement de modèles est statistiquement fiable.
-- L'application ne peut sélectionner que les villes déjà ajoutées au référentiel central. Les paramètres du téléphone ne créent pas de nouvelles collectes ; les ajouts Laon et Notre-Dame-de-Monts sont intégrés dans la configuration, mais attendent la prochaine publication du résumé.
-- Le choix de station est local à chaque téléphone ; il ne modifie pas les données centrales.
-- La clé persistante de CI doit rester stable. Si l'ancienne application a été signée avec un autre certificat, Android imposera une désinstallation unique avant de pouvoir utiliser cette nouvelle chaîne de mises à jour.
-- Les APK Release actuelles sont des versions personnelles signées avec la clé de CI, et non des versions destinées au Google Play Store.
+- Une commune proche du centroïde est choisie automatiquement dans chaque département métropolitain, sauf pour les points prioritaires configurés. Ce réseau d'environ 96 points est un échantillon statistique de référence, pas une mesure exhaustive des microclimats.
+- Les stations les plus proches sont évaluées séparément ; le résumé général utilise la première candidate par défaut. La qualité climatologique (altitude, exposition, environnement) doit encore être vérifiée.
+- Un score n'est affiché que si le seuil d'échantillons est atteint. Une collecte réussie ne signifie pas automatiquement qu'un classement est statistiquement fiable.
+- Les cumuls de pluie de trois heures d'Infoclimat ne doivent jamais être mélangés avec des observations horaires sans harmonisation préalable.
+- La clé persistante de signature ne doit jamais être supprimée ou remplacée après distribution.
+- L'installation et la mise à jour intégrées restent soumises à l'autorisation Android explicite d'installer des applications provenant de cette source.

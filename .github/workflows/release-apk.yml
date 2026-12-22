@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle --no-daemon assembleRelease
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/app-release.apk "release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
-          APK="release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/MeteoComparateur.apk"
+          APK="release-assets/MeteoComparateur.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           KEY_CERT=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
           APK_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')

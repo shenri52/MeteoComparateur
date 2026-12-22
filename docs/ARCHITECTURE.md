@@ -1,82 +1,54 @@
-# Architecture envisagée
+# Architecture actuelle
 
-## Principes
+## Vue d'ensemble
 
-Application Android native en Kotlin, sans serveur personnel et avec une architecture suffisamment modulaire pour ajouter ou retirer une source sans réécrire l'interface.
+Application Android native Kotlin, sans serveur applicatif personnel. Les prévisions destinées à l'écran principal sont récupérées directement auprès des fournisseurs. Une collecte indépendante GitHub Actions archive les prévisions de référence et les compare aux observations Météo-France pour construire des statistiques de fiabilité.
 
-## Modules logiques
+## Application Android
 
-- **ui** : écrans, navigation, cartes fournisseurs, tableau horaire et paramètres.
-- **domain** : modèles météo communs, unités et règles de comparaison.
-- **data** : orchestration des chargements, cache local et dépôts.
-- **providers** : un adaptateur indépendant par fournisseur.
-- **security** : stockage et lecture sécurisés des identifiants.
-- **location** : recherche de ville et coordonnées sélectionnées. La première implémentation utilise Open-Meteo Geocoding (`/v1/search`) avec le filtre France ; elle conserve l'identifiant GeoNames, la latitude, la longitude, le pays et le fuseau horaire.
+- `MainActivity.kt` : navigation, écrans Résumé, Détail horaire, Fiabilité, À propos, recherche de ville et localisation ponctuelle.
+- `CitySearchClient.kt` : géocodage Open-Meteo pour les communes françaises.
+- `OpenMeteoClient.kt` : prévisions AROME France HD et ICON EU, avec timestamps Unix/UTC et unités explicites.
+- `InfoclimatClient.kt` : prévisions GFS Infoclimat et cumuls de précipitations sur trois heures.
+- `MetNorwayClient.kt` : prévisions MET Norway, avec conversion des vitesses de vent.
+- `ForecastHistoryStore.kt`, `ForecastVerification.kt` et `StationObservation.kt` : archive locale limitée, modèle de relevé et fonctions de comparaison avec des observations.
 
-Cette séparation est logique ; elle ne préjuge pas encore du découpage final en modules Gradle.
+L'interface affiche les échéances en heure locale, mais les comparaisons reposent sur des instants UTC. Les données manquantes restent absentes et ne sont pas inventées.
 
-## Recherche de ville
+## Mise à jour Android
 
-La recherche de commune est effectuée à la demande de l'utilisateur via l'API Open-Meteo Geocoding, sans clé pour l'usage non commercial. Les résultats sont basés sur GeoNames. L'application doit afficher l'attribution de la source de géocodage. La sélection conserve localement le nom, l'identifiant de lieu, les coordonnées et le fuseau horaire ; aucune géolocalisation continue n'est utilisée.
+Au lancement (au plus une fois par jour) et sur demande depuis À propos, l'application interroge la dernière Release GitHub, compare le numéro de version, télécharge l'APK avec DownloadManager puis lance l'installateur Android. Android peut demander une autorisation explicite d'installation pour cette application. La mise à jour conserve le même identifiant de paquet et le même certificat de signature.
 
-## Contrat commun d'un fournisseur
+## Collecte de fiabilité
 
-Chaque adaptateur devra pouvoir :
+Le workflow `.github/workflows/reliability-collection.yml` s'exécute toutes les six heures. Le collecteur :
+- sélectionne une commune proche du centre géographique de chaque département métropolitain via geo.api.gouv.fr ;
+- conserve les communes prioritaires définies dans `config/reliability-cities.json` ;
+- télécharge une seule fois chaque CSV départemental nécessaire pendant une exécution et le réutilise ;
+- récupère AROME HD, ICON EU et MET Norway ;
+- compare les valeurs horaires aux observations Météo-France après 96 heures ;
+- calcule température, vent et précipitations sur des fenêtres horaires complètes ;
+- conserve les prévisions brutes 14 jours et les agrégats mensuels au-delà.
 
-- indiquer son nom et les informations d'attribution ;
-- indiquer si une configuration ou un identifiant est nécessaire ;
-- vérifier sa configuration ;
-- récupérer les prévisions pour les coordonnées demandées ;
-- convertir la réponse dans le modèle commun ;
-- signaler clairement une erreur, une limitation de quota ou une donnée indisponible.
+Les deux stations les plus proches sont évaluées séparément. La première station candidate est utilisée par défaut dans la fiabilité générale. Les départements ultramarins sont exclus de ce premier réseau de référence métropolitain.
 
-L'orchestrateur interroge les fournisseurs indépendamment. Une erreur chez l'un ne doit pas empêcher l'affichage des autres.
+## Workflows GitHub Actions
 
-## Modèle de données commun
+- `build-apk.yml` : compilation Debug et Release, contrôle du certificat et publication d'artefacts.
+- `release-apk.yml` : compilation et publication d'une Release à partir d'un tag `v*`.
+- `reliability-collection.yml` : collecte et consolidation toutes les six heures.
+- `nettoyage.yml` : entretien du dépôt.
+- `signing-key-keepalive.yml` : maintien de la clé de signature persistante.
 
-Les données normalisées devront conserver au minimum :
+## Données locales et permissions
 
-- fournisseur ;
-- modèle météorologique, lorsqu'il est connu ;
-- coordonnées de la ville ;
-- date/heure de validité de chaque échéance ;
-- température et unité d'origine/normalisée ;
-- précipitations et probabilité lorsqu'elles sont disponibles ;
-- vent, direction et rafales lorsqu'ils sont disponibles ;
-- heure de récupération ;
-- fuseau horaire utilisé ;
-- attribution et lien vers la source.
+L'application demande Internet et l'accès ponctuel à la localisation approximative/précise. Elle ne demande pas de localisation en arrière-plan. Aucun secret fournisseur n'est requis ni stocké par l'application. Les préférences et la ville sélectionnée sont stockées dans SharedPreferences ; les archives de prévisions locales sont limitées en nombre d'exécutions. `allowBackup=false` est défini dans le manifeste.
 
-Les champs absents restent absents : aucune valeur ne doit être inventée.
+L'autorisation `REQUEST_INSTALL_PACKAGES` sert uniquement à l'installation guidée des mises à jour APK depuis les Releases GitHub. Elle doit être confirmée par l'utilisateur dans les paramètres Android si le système l'exige.
 
-## Fournisseurs déjà connectés
+## Points de validation
 
-- **Open-Meteo** : conditions actuelles et prévisions horaires pour la ville sélectionnée.
-- **MET Norway Locationforecast** : prévisions horaires pour les échéances fournies par le flux, avec température, humidité, vent et précipitations de la prochaine heure lorsqu'elles sont disponibles.
-- Les vitesses de vent MET Norway, livrées en m/s, sont converties en km/h pour l'affichage.
-- MET Norway exige un User-Agent identifiable. L'application utilise l'URL publique du dépôt comme identifiant.
-- Le cache local MET Norway dure trois heures, conformément à la fréquence maximale de requête recommandée hors zone nordique.
-- L'interface affiche séparément les échéances horaires de chaque fournisseur dans des listes horizontales. Les échéances MET Norway peuvent être espacées différemment (notamment au-delà des premières heures) ; l'alignement strict entre fournisseurs reste à réaliser.
-
-## Actualisation et cache
-
-- Chargement à l'ouverture de l'application.
-- Actualisation manuelle par bouton.
-- Pas de WorkManager, alarme ou service en arrière-plan pour la météo en V1.
-- Cache local avec durée de validité configurable par source selon ses conditions.\n- Actualisation à l'ouverture et à la reprise de l'application, ainsi que par action manuelle.
-- Éviter les appels si les données en cache sont encore valides.
-- Afficher l'heure de dernière récupération et l'état de chaque source.
-
-## Sécurité
-
-Les identifiants saisis dans l'application sont conservés localement. Android Keystore protège les clés cryptographiques utilisées pour protéger ces données.
-
-Les identifiants nécessaires uniquement au développement ne sont jamais commités. Une clé incluse dans l'APK reste extractible et ne constitue pas un secret serveur.
-
-## Tests
-
-- Tests unitaires de conversion par fournisseur à partir de réponses d'exemple anonymisées.
-- Tests d'alignement horaire et de fuseau.
-- Tests des erreurs réseau, réponses incomplètes et quotas.
-- Tests vérifiant qu'une source en échec ne bloque pas les autres.
-- Tests vérifiant l'absence de récupération périodique en arrière-plan.
+- Vérifier les permissions effectives et les données locales pendant l'audit de sécurité.
+- Vérifier les dépendances Gradle et les actions GitHub référencées.
+- Contrôler les erreurs réseau, valeurs nulles, unités et fuseaux sur plusieurs jours.
+- Valider les parcours et les dimensions sur un appareil Android réel.

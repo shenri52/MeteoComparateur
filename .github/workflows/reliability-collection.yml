@@ -20,13 +20,13 @@ permissions:
 
 concurrency:
   group: reliability-collection
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   collect:
     name: Collecte et consolidation
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7

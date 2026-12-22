@@ -21,7 +21,7 @@ Pour réduire le risque de manquer une station située juste de l'autre côté d
 - Prévisions collectées : AROME France HD et ICON EU via Open-Meteo, MET Norway / ECMWF.
 - Échéances comparées en UTC.
 - Délai de prudence : 96 heures après l'échéance.
-- Variables actuellement scorées : température à 2 m et vitesse moyenne du vent.
+- Variables scorées : température à 2 m, vitesse moyenne du vent et précipitations horaires lorsque les fenêtres sont compatibles.
 - Vent Météo-France converti de m/s en km/h.
 - Métriques : MAE, biais (prévision moins observation), RMSE et nombre d'échantillons.
 - Les deux stations candidates sont calculées et archivées séparément.
@@ -32,21 +32,13 @@ Les données brutes de prévision sont conservées 14 jours. Les agrégats mensu
 
 ## Choix de la station
 
-L'application propose les deux stations candidates et mémorise le choix sur le téléphone. Ce choix filtre les statistiques affichées sur cet appareil ; il ne modifie pas le référentiel central et n'affecte pas les autres utilisateurs. Les deux séries restent archivées afin de pouvoir changer de référence sans perdre les mesures déjà collectées.
+Les deux stations candidates sont calculées et archivées séparément. Le résumé général utilise la station candidate la plus proche ; l'application n'expose pas de sélecteur de station dans la version actuelle.
 
 ## Sources complémentaires évaluées
 
 ### Infoclimat Open Data
 
 Infoclimat dispose de données d'observation intéressantes, notamment des stations du réseau StatIC. Toutefois, l'accès Open Data nécessite un jeton et peut associer ce jeton à une adresse IP. Les runners GitHub hébergés n'offrent pas une adresse IP sortante fixe par défaut. La source n'est donc pas intégrée à la collecte automatisée tant qu'une solution d'accès compatible n'est pas validée.
-
-### NOAA / NCEI GHCNh
-
-NOAA GHCNh est une archive mondiale utile en complément. Le projet a cependant retenu Météo-France comme référence prioritaire pour les stations françaises, afin d'éviter de confondre les identifiants NOAA et les identifiants de postes Météo-France. NOAA pourra être réévalué en source secondaire après validation des correspondances station par station.
-
-### Sites météo et scraping
-
-Plein Champ et Météociel ne sont pas utilisés pour les scores de référence. Une extraction de pages Web serait trop fragile pour constituer une vérité terrain. Une API documentée et des conditions d'utilisation compatibles seront nécessaires avant toute intégration.
 
 ## Vérification technique des unités et des échéances — 22/12/2026
 
@@ -58,7 +50,7 @@ Cette vérification porte sur les conversions présentes dans le code. Elle ne r
 | Météo Allemagne ICON EU via Open-Meteo | °C | km/h par défaut de l'API | mm, cumul de l'heure précédente | Même traitement que pour AROME. |
 | Infoclimat GFS | Kelvin convertis en °C par soustraction de 273,15 | km/h, pas de conversion nécessaire | mm sur 3 heures | Les clés JSON sont d'abord interprétées comme instants ISO, sinon comme dates locales du fuseau de la ville. Le fuseau exact des clés doit encore être confirmé sur plusieurs réponses réelles. |
 | MET Norway / ECMWF | °C | m/s convertis en km/h par multiplication par 3,6 | mm pour la période suivante | Les dates sont lues avec leur décalage UTC. L'application n'utilise que `next_1_hours` pour la pluie ; si seule une période de 6 h existe, la pluie reste absente plutôt que d'être artificiellement transformée en cumul horaire. |
-| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | Non utilisée actuellement dans le score | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. |
+| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. |
 
 ### Points déjà vérifiés
 
@@ -71,7 +63,7 @@ Cette vérification porte sur les conversions présentes dans le code. Elle ne r
 
 1. **Changement d'heure (Open-Meteo, application Android).** L'application demande actuellement les heures dans le fuseau local puis reconstruit les instants depuis des dates locales sans offset. La documentation Open-Meteo précise que l'offset renvoyé est fixe dans la réponse, même si un changement d'heure intervient dans la période. Il faut passer la récupération de l'application en timestamps Unix/UTC, puis convertir uniquement pour l'affichage. C'est un correctif à faire avant de déclarer l'alignement horaire totalement robuste.
 2. **Cumul de pluie Infoclimat.** Le tableau actuel découpe les 24 h en blocs de 3 h à partir de l'heure de départ de l'application, alors que les cumuls Infoclimat sont des fenêtres de 3 h propres à ses échéances. Le code doit comparer des fenêtres strictement identiques et exclure les périodes qui chevauchent le début ou la fin de l'horizon.
-3. **Précipitations dans la fiabilité.** Le collecteur central ne score aujourd'hui que température et vent. Il faut d'abord extraire les observations horaires de pluie avec leurs indicateurs qualité, puis agréger les observations et prévisions sur des fenêtres identiques avant d'ajouter un score.
+3. **Précipitations dans la fiabilité.** Le collecteur lit RR1 et QRR1 et ne score que les fenêtres horaires complètes et compatibles avec la prévision.
 4. **Contrôle réel multi-jours.** Une revue du code ne prouve pas encore la stabilité des valeurs. Il reste à comparer des relevés sur plusieurs jours, relever les valeurs nulles, les erreurs HTTP, les trous de série et les décalages d'une heure ou de trois heures.
 
 Références techniques officielles :
@@ -81,8 +73,8 @@ Références techniques officielles :
 
 ## Limites et prochaines validations
 
-- La liste de départements limitrophes est explicitement configurée par ville ; elle doit être renseignée pour chaque nouvelle commune.
-- Si une ressource d'un département voisin est absente, l'erreur est signalée et les autres départements restent exploitables. La ressource du département principal reste obligatoire.
+- Les départements voisins sont calculés automatiquement à partir des centroïdes, sauf pour les points prioritaires dont les voisins sont explicitement configurés.
+- Si une ressource d'un département voisin est absente, l'erreur est signalée et les autres départements restent exploitables. Si le CSV du département principal manque, les stations des départements voisins peuvent être utilisées ; à défaut, le point est conservé sans score d'observation.
 - Une station ne peut être retenue que si elle figure dans les CSV téléchargés et dispose de coordonnées exploitables.
 - Les scores ne sont pas encore représentatifs après seulement quelques jours de collecte.
 - Les précipitations sont exclues tant que les durées et fenêtres des cumuls observés et prévus ne sont pas strictement comparables.
@@ -90,4 +82,4 @@ Références techniques officielles :
 
 ## Conclusion
 
-Météo-France / data.gouv.fr constitue la source principale pour les observations horaires françaises. La recherche multi-départements améliore la couverture géographique, tandis que le calcul séparé des deux stations évite de mélanger leurs séries. Les résultats devront être observés sur plusieurs semaines avant de conclure à un classement robuste des modèles.
+Météo-France / data.gouv.fr constitue la source principale pour les observations horaires françaises. Le réseau métropolitain d'une commune par département fournit un échantillon national compact. La recherche multi-départements améliore la couverture autour de chaque point, tandis que le calcul séparé des deux stations évite de mélanger leurs séries. Les résultats devront être observés sur plusieurs semaines avant de conclure à un classement robuste des modèles.

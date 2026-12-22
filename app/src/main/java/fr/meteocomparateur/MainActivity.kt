@@ -51,12 +51,29 @@ class MainActivity : Activity() {
     private lateinit var selectedCity: TextView
     private lateinit var weatherStatus: TextView
     private lateinit var providersContainer: LinearLayout
+    private lateinit var reliabilityContainer: LinearLayout
     private lateinit var comparisonContainer: LinearLayout
     private val providerHourScrolls = mutableListOf<HorizontalScrollView>()
     private lateinit var refreshButton: Button
     private var refreshInProgress = false
     private var firstResume = true
     private var searchVisible = false
+    private var updateReceiverRegistered = false
+    private val updateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: android.content.Intent) {
+            val id = intent.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+            val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+            if (id < 0 || id != prefs.getLong("update_download_id", -2L)) return
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+            val uri = manager.getUriForDownloadedFile(id)
+            if (uri == null) {
+                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.edit().putString("pending_update_uri", uri.toString()).putBoolean("update_permission_prompted", false).apply()
+            installPendingUpdateIfAllowed()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +90,14 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+        val updateFilter = android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(updateReceiver, updateFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(updateReceiver, updateFilter)
+        }
+        updateReceiverRegistered = true
 
         val header = card().apply {
             orientation = LinearLayout.HORIZONTAL
@@ -107,6 +132,11 @@ class MainActivity : Activity() {
             setOnClickListener { if (!searchVisible) toggleCitySearch() }
         }
         cityLine.addView(selectedCity, LinearLayout.LayoutParams(0, -2, 1f))
+        cityLine.addView(TextView(this).apply {
+            text = "🔍"; textSize = 19f; gravity = Gravity.CENTER
+            contentDescription = "Rechercher une ville"
+            setOnClickListener { if (!searchVisible) toggleCitySearch() }
+        }, LinearLayout.LayoutParams(dp(36), dp(40)))
         cityLine.addView(TextView(this).apply {
             text = "📍"; textSize = 22f; gravity = Gravity.CENTER
             contentDescription = "Utiliser ma position"
@@ -171,7 +201,12 @@ class MainActivity : Activity() {
         content.addView(comparisonContainer)
         providersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         content.addView(providersContainer)
-        content.addView(label("Version 0.14.1", 11f, muted).apply {
+        reliabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        content.addView(reliabilityContainer)
+        val displayedVersion = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull()?.let { "Version $it" } ?: "Version inconnue"
+        content.addView(label(displayedVersion, 11f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
         })
 
@@ -190,6 +225,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
+        installPendingUpdateIfAllowed()
+        maybeCheckForUpdates()
     }
 
     private fun archiveForecasts(
@@ -213,7 +250,6 @@ class MainActivity : Activity() {
     }
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
-        menu.menu.add("Paramètres").setOnMenuItemClickListener { showSettings(); true }
         menu.menu.add("À propos").setOnMenuItemClickListener { showHelp(); true }
         menu.show()
     }
@@ -221,306 +257,245 @@ class MainActivity : Activity() {
     private fun showSummary() {
         comparisonContainer.visibility = View.VISIBLE
         providersContainer.visibility = View.GONE
+        reliabilityContainer.visibility = View.GONE
     }
 
     private fun showHourlyDetail() {
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
-    }
-    private fun showSettings() {
-        val loading = AlertDialog.Builder(this).setTitle("Paramètres")
-            .setMessage("Chargement des villes disponibles…")
-            .setNegativeButton("Fermer", null).create()
-        loading.show()
-        worker.execute {
-            try {
-                val url = java.net.URL("https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json")
-                val connection = url.openConnection() as java.net.HttpURLConnection
-                connection.connectTimeout = 12000
-                connection.readTimeout = 15000
-                val summary = try {
-                    if (connection.responseCode !in 200..299) throw IllegalStateException("Statistiques centrales indisponibles.")
-                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-                } finally { connection.disconnect() }
-                val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    loading.dismiss()
-                    val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-                    val selected = prefs.getStringSet("reliability_cities", emptySet())?.toMutableSet() ?: mutableSetOf()
-                    val checks = linkedMapOf<String, CheckBox>()
-                    val panel = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(dp(20), dp(12), dp(20), dp(8))
-                    }
-                    panel.addView(title("Villes suivies pour la fiabilité", 16f))
-                    panel.addView(label("Sélectionnez jusqu'à cinq villes parmi celles configurées pour la collecte centralisée.", 12f, muted))
-                    if (cities.length() == 0) panel.addView(label("Aucune ville disponible dans l'archive.", 13f, muted))
-                    for (i in 0 until cities.length()) {
-                        val city = cities.optJSONObject(i) ?: continue
-                        val id = city.optString("city_id")
-                        val station = city.optJSONObject("selected_station")
-                        val detail = station?.let { " • " + it.optString("name") + " (" + it.optString("distance_km") + " km)" } ?: " • station à valider"
-                        val check = CheckBox(this).apply {
-                            text = city.optString("city") + detail
-                            textSize = 13f
-                            setTextColor(ink)
-                            isChecked = selected.isEmpty() || selected.contains(id)
-                        }
-                        checks[id] = check
-                        panel.addView(check, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-
-                        val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
-                        val configuredStation = city.optJSONObject("selected_station")?.optString("id").orEmpty()
-                        val stationKey = "reliability_station_$id"
-                        val stationPrefs = prefs.getString(stationKey, configuredStation).orEmpty()
-                        val currentStation = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
-                            .firstOrNull { it.optString("id") == stationPrefs }
-                        val stationButton = Button(this).apply {
-                            isAllCaps = false
-                            textSize = 12f
-                            minHeight = dp(48)
-                            gravity = Gravity.CENTER
-                            maxLines = 3
-                            setPadding(dp(10), dp(8), dp(10), dp(8))
-                            text = currentStation?.let {
-                                "Station : ${it.optString("name")} • ${it.optString("distance_km")} km"
-                            } ?: "Choisir la station de référence"
-                            setOnClickListener {
-                                val options = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
-                                if (options.isEmpty()) {
-                                    android.widget.Toast.makeText(this@MainActivity, "Aucune station proposée.", android.widget.Toast.LENGTH_SHORT).show()
-                                } else {
-                                    val labels = options.map { "${it.optString("name")} — ${it.optString("distance_km")} km" }.toTypedArray()
-                                    val checkedIndex = options.indexOfFirst { it.optString("id") == prefs.getString(stationKey, configuredStation) }
-                                    AlertDialog.Builder(this@MainActivity)
-                                        .setTitle("Station de référence — ${city.optString("city")}")
-                                        .setSingleChoiceItems(labels, checkedIndex) { stationDialog, selectedIndex ->
-                                            val chosen = options[selectedIndex]
-                                            prefs.edit().putString(stationKey, chosen.optString("id")).apply()
-                                            text = "Station : ${chosen.optString("name")} • ${chosen.optString("distance_km")} km"
-                                            stationDialog.dismiss()
-                                        }
-                                        .setNegativeButton("Annuler", null).show()
-                                }
-                            }
-                        }
-                        panel.addView(stationButton, LinearLayout.LayoutParams(-1, -2).apply {
-                            leftMargin = dp(4); rightMargin = dp(4); bottomMargin = dp(10)
-                        })
-                    }
-                    panel.addView(label("Les communes de référence sont publiées automatiquement par le collecteur central. Une nouvelle commune configurée apparaîtra ici après la prochaine collecte : aucune demande GitHub n'est nécessaire depuis l'application.", 11f, muted).apply {
-                        setPadding(0, dp(12), 0, 0)
-                    })
-                    val scroll = ScrollView(this).apply { addView(panel) }
-                    val dialog = AlertDialog.Builder(this)
-                        .setTitle("Paramètres").setView(scroll)
-                        .setNegativeButton("Annuler", null).setPositiveButton("Enregistrer", null).create()
-                    dialog.show()
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val chosen = checks.filterValues { it.isChecked }.keys.toMutableSet()
-                        if (chosen.size > 5) {
-                            android.widget.Toast.makeText(this, "Cinq villes maximum.", android.widget.Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        prefs.edit().putStringSet("reliability_cities", chosen).apply()
-                        dialog.dismiss()
-                        android.widget.Toast.makeText(this, "Paramètres enregistrés.", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
-            } catch (error: Exception) {
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    loading.dismiss()
-                    AlertDialog.Builder(this).setTitle("Paramètres")
-                        .setMessage(error.message ?: "Impossible de charger les villes.")
-                        .setPositiveButton("Fermer", null).show()
-                }
-            }
-        }
+        reliabilityContainer.visibility = View.GONE
     }
 
     private fun showReliability() {
-        val progress = AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
-            .setMessage("Récupération des statistiques centralisées…")
-            .setNegativeButton("Fermer", null).create()
-        progress.show()
+        comparisonContainer.visibility = View.GONE
+        providersContainer.visibility = View.GONE
+        reliabilityContainer.visibility = View.VISIBLE
+        reliabilityContainer.removeAllViews()
+        reliabilityContainer.addView(sectionTitle("Fiabilité des modèles"))
+        val status = label("Récupération des statistiques centralisées…", 13f, muted)
+        reliabilityContainer.addView(status)
         worker.execute {
             try {
                 val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json"
                 val connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
-                    requestMethod = "GET"
                     connectTimeout = 12000
-                    readTimeout = 15000
+                    readTimeout = 20000
                     setRequestProperty("Accept", "application/json")
                     setRequestProperty("Cache-Control", "no-cache")
                 }
                 val summary = try {
-                    val status = connection.responseCode
-                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val code = connection.responseCode
+                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                     val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                    if (status !in 200..299) throw IllegalStateException("Serveur de statistiques : HTTP $status.")
+                    if (code !in 200..299) throw IllegalStateException("Serveur de statistiques : HTTP $code.")
                     org.json.JSONObject(body)
                 } finally { connection.disconnect() }
 
-                val generalRows = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
-                val allCities = summary.optJSONArray("cities") ?: org.json.JSONArray()
-                val monthly = summary.optJSONArray("monthly_scores") ?: org.json.JSONArray()
-                val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-                val selectedIds = prefs.getStringSet("reliability_cities", emptySet())?.toSet().orEmpty()
-                val cities = org.json.JSONArray().apply {
-                    for (i in 0 until allCities.length()) {
-                        val item = allCities.optJSONObject(i) ?: continue
-                        if (selectedIds.isEmpty() || selectedIds.contains(item.optString("city_id"))) put(item)
-                    }
-                }
-                val stationByCity = linkedMapOf<String, String>()
+                val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                val defaultStations = mutableMapOf<String, String>()
                 for (i in 0 until cities.length()) {
                     val city = cities.optJSONObject(i) ?: continue
-                    val cityId = city.optString("city_id")
-                    val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
-                    val configured = city.optJSONObject("selected_station")?.optString("id").orEmpty()
-                    val saved = prefs.getString("reliability_station_$cityId", configured).orEmpty()
-                    val chosen = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
-                        .firstOrNull { it.optString("id") == saved }
-                    stationByCity[cityId] = chosen?.optString("id") ?: configured
+                    val selected = city.optJSONObject("selected_station")?.optString("id").orEmpty()
+                    if (selected.isNotBlank()) defaultStations[city.optString("city_id")] = selected
                 }
-
-                val tempByProvider = linkedMapOf<String, MutableList<Double>>()
-                val windByProvider = linkedMapOf<String, MutableList<Double>>()
-                for (i in 0 until generalRows.length()) {
-                    val item = generalRows.optJSONObject(i) ?: continue
+                val rows = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
+                val grouped = linkedMapOf<String, MutableList<org.json.JSONObject>>()
+                for (i in 0 until rows.length()) {
+                    val item = rows.optJSONObject(i) ?: continue
                     val cityId = item.optString("city_id")
-                    if (stationByCity[cityId] != item.optString("station_id")) continue
-                    val provider = item.optString("provider")
-                    val temp = item.optDouble("temperature_mae_equal_city", Double.NaN)
-                    val wind = item.optDouble("wind_mae_equal_city", Double.NaN)
-                    if (temp.isFinite()) tempByProvider.getOrPut(provider) { mutableListOf() }.add(temp)
-                    if (wind.isFinite()) windByProvider.getOrPut(provider) { mutableListOf() }.add(wind)
-                }
-
-                val report = buildString {
-                    append("Statistiques centralisées sur GitHub\n")
-                    append("Mise à jour : ").append(summary.optString("updated_at", "inconnue")).append("\n")
-                    append("Collecte toutes les 6 heures • délai observations : 96 h\n")
-                    append("Les deux stations sont évaluées séparément. Le choix de station est enregistré sur cet appareil.\n\n")
-                    append("FIABILITÉ GÉNÉRALE (moyenne équilibrée par ville)\n")
-                    val providers = (tempByProvider.keys + windByProvider.keys).distinct()
-                    if (providers.isEmpty()) append("Pas encore de score exploitable : les observations doivent s'accumuler pendant au moins 96 h et atteindre 24 échantillons.\n")
-                    for (provider in providers) {
-                        val temps = tempByProvider[provider].orEmpty()
-                        val winds = windByProvider[provider].orEmpty()
-                        append(provider).append("\n")
-                        append("Température : ")
-                        append(if (temps.isEmpty()) "—" else String.format(Locale.FRANCE, "MAE %.2f °C", temps.average()))
-                        append(" • villes : ").append(temps.size).append("\n")
-                        append("Vent : ")
-                        append(if (winds.isEmpty()) "—" else String.format(Locale.FRANCE, "MAE %.2f km/h", winds.average()))
-                        append(" • villes : ").append(winds.size).append("\n\n")
-                    }
-                    append("VILLES ET STATIONS\n")
-                    for (i in 0 until cities.length()) {
-                        val city = cities.optJSONObject(i) ?: continue
-                        val cityId = city.optString("city_id")
-                        val chosenId = stationByCity[cityId].orEmpty()
-                        val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
-                        val chosen = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
-                            .firstOrNull { it.optString("id") == chosenId }
-                        append("\n").append(city.optString("city")).append("\n")
-                        if (chosen != null) {
-                            append("Station choisie : ").append(chosen.optString("name"))
-                                .append(" • ").append(chosen.optString("distance_km")).append(" km\n")
-                        } else append("Station de référence non disponible.\n")
-                        append("Stations proposées :\n")
-                        for (j in 0 until candidates.length()) {
-                            val station = candidates.optJSONObject(j) ?: continue
-                            append(if (station.optString("id") == chosenId) "  ✓ " else "  • ")
-                                .append(station.optString("name"))
-                                .append(" : ").append(station.optString("distance_km")).append(" km\n")
-                        }
-                        val stationStatuses = city.optJSONArray("station_observations") ?: org.json.JSONArray()
-                        for (j in 0 until stationStatuses.length()) {
-                            val stationStatus = stationStatuses.optJSONObject(j) ?: continue
-                            if (stationStatus.optString("station_id") == chosenId) {
-                                append("Observations station choisie : ")
-                                    .append(stationStatus.optString("observation_status"))
-                                    .append(" • ").append(stationStatus.optInt("observation_count_loaded"))
-                                    .append(" relevés chargés\n")
-                            }
-                        }
-                    }
-                    var shownMonthly = 0
-                    for (i in 0 until monthly.length()) {
-                        val item = monthly.optJSONObject(i) ?: continue
-                        if (stationByCity[item.optString("city_id")] != item.optString("station_id")) continue
-                        if (shownMonthly == 0) append("\nDÉTAIL MENSUEL (station choisie)\n")
-                        shownMonthly++
-                        append(item.optString("city")).append(" • ").append(item.optString("station_name"))
-                            .append(" • ").append(item.optString("provider"))
-                            .append(" • ").append(item.optString("month")).append("\n")
-                        val temp = item.optJSONObject("temperature")
-                        val wind = item.optJSONObject("wind")
-                        if (temp != null) append("Température : ").append(temp.optString("mae", "—"))
-                            .append(" °C • n=").append(temp.optInt("samples")).append("\n")
-                        if (wind != null) append("Vent : ").append(wind.optString("mae", "—"))
-                            .append(" km/h • n=").append(wind.optInt("samples")).append("\n")
-                    }
-                    if (shownMonthly == 0) append("\nAucun détail mensuel disponible pour le moment.\n")
-                    append("\nMAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Les résultats restent indicatifs tant que l'échantillon est limité.")
+                    if (defaultStations[cityId] != item.optString("station_id")) continue
+                    grouped.getOrPut(item.optString("provider")) { mutableListOf() }.add(item)
                 }
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    progress.dismiss()
-                    AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
-                        .setMessage(report)
-                        .setNeutralButton("Choisir une station") { _, _ -> showStationChooser(cities) }
-                        .setPositiveButton("Fermer", null).show()
+                    reliabilityContainer.removeAllViews()
+                    reliabilityContainer.addView(sectionTitle("Fiabilité des modèles"))
+                    reliabilityContainer.addView(label(
+                        "Résultats calculés automatiquement sur une commune proche du centre de chaque département métropolitain et les deux stations Météo-France les plus proches. Collecte toutes les 6 heures ; observations vérifiées après 96 h.",
+                        12f, muted
+                    ).apply { setPadding(0, 0, 0, dp(12)) })
+                    val updated = summary.optString("updated_at", "")
+                    reliabilityContainer.addView(label("Dernière collecte : $updated", 11f, muted))
+                    val panel = card()
+                    if (grouped.isEmpty()) {
+                        panel.addView(label(
+                            "Les premières statistiques sont en cours de constitution. Il faut au moins 96 h de recul et 24 observations valides par indicateur avant d'afficher un score.",
+                            13f, ink
+                        ))
+                    } else {
+                        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                        heading.addView(label("Modèle", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 1.3f))
+                        heading.addView(label("Température", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+                        heading.addView(label("Vent", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 0.8f))
+                        heading.addView(label("Pluie", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 0.8f))
+                        panel.addView(heading)
+                        grouped.forEach { (provider, values) ->
+                            fun average(field: String): Pair<Double, Int> {
+                                val scores = values.mapNotNull { it.optDouble(field, Double.NaN).takeIf(Double::isFinite) }
+                                return (scores.average() to scores.size)
+                            }
+                            val temp = average("temperature_mae_equal_city")
+                            val wind = average("wind_mae_equal_city")
+                            val rain = average("precipitation_mae_equal_city")
+                            fun fmt(value: Pair<Double, Int>, unit: String) =
+                                if (value.second == 0) "—" else String.format(Locale.FRANCE, "%.2f %s", value.first, unit)
+                            val line = LinearLayout(this).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(0, dp(9), 0, dp(9))
+                            }
+                            line.addView(label(provider, 11f, ink, true), LinearLayout.LayoutParams(0, -2, 1.3f))
+                            line.addView(label(fmt(temp, "°C"), 11f, ink), LinearLayout.LayoutParams(0, -2, 1f))
+                            line.addView(label(fmt(wind, "km/h"), 11f, ink), LinearLayout.LayoutParams(0, -2, 0.8f))
+                            line.addView(label(fmt(rain, "mm"), 11f, ink), LinearLayout.LayoutParams(0, -2, 0.8f))
+                            panel.addView(line)
+                            panel.addView(View(this).apply { setBackgroundColor(Color.rgb(235, 239, 245)) },
+                                LinearLayout.LayoutParams(-1, dp(1)))
+                        }
+                    }
+                    reliabilityContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+                    reliabilityContainer.addView(label(
+                        "MAE : erreur absolue moyenne ; plus elle est faible, plus le modèle est précis. Les scores restent indicatifs tant que l'historique est limité.",
+                        11f, muted
+                    ).apply { setPadding(0, dp(10), 0, dp(8)) })
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    progress.dismiss()
-                    AlertDialog.Builder(this).setTitle("Fiabilité indisponible")
-                        .setMessage(error.message ?: "Impossible de récupérer les statistiques centralisées.")
-                        .setPositiveButton("Fermer", null).show()
+                    reliabilityContainer.removeAllViews()
+                    reliabilityContainer.addView(sectionTitle("Fiabilité des modèles"))
+                    reliabilityContainer.addView(label(
+                        error.message ?: "Impossible de récupérer les statistiques centralisées.",
+                        13f, muted
+                    ))
                 }
             }
         }
     }
 
-    private fun showStationChooser(cities: org.json.JSONArray) {
-        val availableCities = (0 until cities.length()).mapNotNull { cities.optJSONObject(it) }
-        if (availableCities.isEmpty()) {
-            AlertDialog.Builder(this).setMessage("Aucune ville disponible pour choisir une station.")
+    private fun maybeCheckForUpdates() {
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val lastCheck = prefs.getLong("last_update_check", 0L)
+        if (System.currentTimeMillis() - lastCheck < 24L * 60L * 60L * 1000L) return
+        prefs.edit().putLong("last_update_check", System.currentTimeMillis()).apply()
+        checkForUpdates(automatic = true)
+    }
+
+    private fun checkForUpdates(automatic: Boolean = false) {
+        if (!automatic) android.widget.Toast.makeText(this, "Recherche d'une nouvelle version…", android.widget.Toast.LENGTH_SHORT).show()
+        worker.execute {
+            try {
+                val connection = (java.net.URL("https://api.github.com/repos/shenri52/MeteoComparateur/releases/latest")
+                    .openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 20000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "MeteoComparateur-Android")
+                }
+                val release = try {
+                    val code = connection.responseCode
+                    if (code !in 200..299) throw IllegalStateException("GitHub : HTTP $code")
+                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                } finally { connection.disconnect() }
+                val tag = release.optString("tag_name")
+                val assetList = release.optJSONArray("assets") ?: org.json.JSONArray()
+                var apkUrl: String? = null
+                for (i in 0 until assetList.length()) {
+                    val asset = assetList.optJSONObject(i) ?: continue
+                    if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
+                        apkUrl = asset.optString("browser_download_url").takeIf { it.startsWith("https://") }
+                        if (apkUrl != null) break
+                    }
+                }
+                if (apkUrl == null) throw IllegalStateException("Aucun APK n'est attaché à la dernière Release GitHub.")
+                val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
+                fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
+                val currentParts = parts(current)
+                val latestParts = parts(tag)
+                val newer = (0 until maxOf(currentParts.size, latestParts.size)).firstNotNullOfOrNull { index ->
+                    val a = currentParts.getOrElse(index) { 0 }
+                    val b = latestParts.getOrElse(index) { 0 }
+                    if (a == b) null else b > a
+                } ?: false
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    if (!newer) {
+                        if (!automatic) android.widget.Toast.makeText(this, "L'application est déjà à jour ($current).", android.widget.Toast.LENGTH_LONG).show()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle("Mise à jour disponible")
+                            .setMessage("Version installée : $current\nNouvelle version : $tag\n\nTélécharger l'APK et lancer son installation ?")
+                            .setNegativeButton("Plus tard", null)
+                            .setPositiveButton("Télécharger") { _, _ -> downloadUpdate(apkUrl!!) }
+                            .show()
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    if (automatic) {
+                        android.widget.Toast.makeText(this, "Vérification des mises à jour impossible.", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        AlertDialog.Builder(this).setTitle("Mise à jour indisponible")
+                            .setMessage(error.message ?: "Impossible de vérifier les mises à jour.")
+                            .setPositiveButton("Fermer", null).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun downloadUpdate(url: String) {
+        try {
+            val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                .setTitle("Météo Comparateur")
+                .setDescription("Téléchargement de la mise à jour")
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, "MeteoComparateur-update.apk")
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+            val id = manager.enqueue(request)
+            getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+                .putLong("update_download_id", id).apply()
+            android.widget.Toast.makeText(this, "Téléchargement lancé. Une notification indiquera la fin.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            AlertDialog.Builder(this).setTitle("Téléchargement impossible")
+                .setMessage(error.message ?: "Erreur lors du téléchargement.")
                 .setPositiveButton("Fermer", null).show()
+        }
+    }
+
+    private fun installPendingUpdateIfAllowed() {
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val pending = prefs.getString("pending_update_uri", null) ?: return
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            if (!prefs.getBoolean("update_permission_prompted", false)) {
+                prefs.edit().putBoolean("update_permission_prompted", true).apply()
+                AlertDialog.Builder(this)
+                    .setTitle("Autoriser l'installation")
+                    .setMessage("Android demande d'autoriser cette application à installer les mises à jour téléchargées depuis GitHub. Activez cette autorisation sur l'écran suivant, puis revenez dans l'application.")
+                    .setPositiveButton("Ouvrir les paramètres") { _, _ ->
+                        startActivity(android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            android.net.Uri.parse("package:$packageName")
+                        ))
+                    }
+                    .setNegativeButton("Plus tard", null).show()
+            }
             return
         }
-        AlertDialog.Builder(this).setTitle("Choisir une ville")
-            .setItems(availableCities.map { it.optString("city") }.toTypedArray()) { _, cityIndex ->
-                val city = availableCities[cityIndex]
-                val cityId = city.optString("city_id")
-                val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
-                val stations = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
-                if (stations.isEmpty()) {
-                    android.widget.Toast.makeText(this, "Aucune station candidate pour cette ville.", android.widget.Toast.LENGTH_SHORT).show()
-                    return@setItems
-                }
-                val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-                val configured = city.optJSONObject("selected_station")?.optString("id").orEmpty()
-                val selectedId = prefs.getString("reliability_station_$cityId", configured)
-                val checked = stations.indexOfFirst { it.optString("id") == selectedId }
-                val labels = stations.map {
-                    "${it.optString("name")} — ${it.optString("distance_km")} km"
-                }.toTypedArray()
-                AlertDialog.Builder(this).setTitle("Station de référence — ${city.optString("city")}")
-                    .setSingleChoiceItems(labels, checked) { dialog, stationIndex ->
-                        prefs.edit().putString("reliability_station_$cityId", stations[stationIndex].optString("id")).apply()
-                        dialog.dismiss()
-                        showReliability()
-                    }
-                    .setNegativeButton("Annuler", null).show()
+        try {
+            val uri = android.net.Uri.parse(pending)
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            .setNegativeButton("Fermer", null).show()
+            prefs.edit().remove("pending_update_uri").apply()
+            startActivity(intent)
+        } catch (error: Exception) {
+            AlertDialog.Builder(this).setTitle("Installation impossible")
+                .setMessage(error.message ?: "Android n'a pas pu ouvrir le programme d'installation.")
+                .setPositiveButton("Fermer", null).show()
+        }
     }
 
     private fun showHelp() {
@@ -549,6 +524,11 @@ class MainActivity : Activity() {
             }
         }
         panel.addView(repoLink)
+        panel.addView(Button(this).apply {
+            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 13f
+            setTextColor(blue); background = rounded(Color.WHITE, 12)
+            setOnClickListener { checkForUpdates() }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
         panel.addView(View(this).apply { setBackgroundColor(Color.rgb(215, 223, 234)) },
             LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
@@ -657,7 +637,7 @@ class MainActivity : Activity() {
         val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
         val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
         if (latitude == null || longitude == null) {
-            weatherStatus.text = "Choisissez d’abord une ville dans Paramètres."
+            weatherStatus.text = "Choisissez d’abord une ville avec la loupe."
             return
         }
         refreshInProgress = true
@@ -906,8 +886,9 @@ class MainActivity : Activity() {
             legend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         }
         chart.addView(legend)
-        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
-        comparisonContainer.addView(sectionTitle("Pluie annoncée • tranches communes de 3 h"))
+        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(4) })
+        comparisonContainer.addView(sectionTitle("Pluie annoncée"))
+        comparisonContainer.addView(label("Tranches communes de 3 h", 12f, muted).apply { setPadding(0, 0, 0, dp(8)) })
         val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
         val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
@@ -936,13 +917,13 @@ class MainActivity : Activity() {
             val count = blockResults.count { it == true }
             val rainLabel = if (available == 4) "$count/4" else "$count/$available dispo."
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(label(formatHour(from, zone), 10f, ink, true), LinearLayout.LayoutParams(dp(48),-2))
+            row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (i in 0..3) bar.addView(View(this@MainActivity).apply {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
             }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(6); rightMargin = dp(8) })
-            row.addView(label(rainLabel,10f,ink,true),LinearLayout.LayoutParams(dp(56),-2).apply { marginStart = dp(2) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8) })
+            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
         rainCard.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
@@ -982,7 +963,7 @@ class MainActivity : Activity() {
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
         private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(210)) }
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(184)) }
         override fun onDraw(canvas: Canvas) {
             val series = sources.map { source ->
                 source.second.mapNotNull { forecast ->
@@ -1014,11 +995,7 @@ class MainActivity : Activity() {
                 val y = bottom - plotHeight * tick / 4f
                 paint.color = Color.rgb(229,234,241)
                 canvas.drawLine(left, y, right, y, paint)
-                paint.style = Paint.Style.FILL
-                paint.color = muted; paint.textSize = dp(9).toFloat(); paint.textAlign = Paint.Align.RIGHT
-                val value = minY + (maxY - minY) * tick / 4f
-                canvas.drawText(String.format(Locale.FRANCE, "%.0f°", value), left - dp(5), y + dp(3), paint)
-                paint.style = Paint.Style.STROKE
+                // Conserver les lignes de repère horizontales sans afficher les valeurs min/max.
             }
             val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                 .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
@@ -1031,7 +1008,7 @@ class MainActivity : Activity() {
                 }
                 paint.style = Paint.Style.FILL; paint.color = muted; paint.textSize = dp(9).toFloat()
                 paint.textAlign = when (tick) { 0 -> Paint.Align.LEFT; 4 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
-                canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(14), paint)
+                canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(32), paint)
             }
             series.forEachIndexed { index, allPoints ->
                 val points = allPoints.filter { it.first <= maxX }
@@ -1044,19 +1021,36 @@ class MainActivity : Activity() {
                     if (pointIndex == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 canvas.drawPath(path, paint)
-                paint.style = Paint.Style.FILL; paint.color = colors[index % colors.size]
-                paint.textSize = dp(8).toFloat(); paint.textAlign = Paint.Align.CENTER
-                for (segment in 0 until 4) {
-                    val segmentStart = minX + segment * 6.0 * 3600.0
-                    val segmentEnd = segmentStart + 6.0 * 3600.0
-                    val values = points.filter {
-                        it.first >= segmentStart && (it.first < segmentEnd || segment == 3 && it.first <= segmentEnd)
-                    }.map { it.second }
-                    if (values.isEmpty()) continue
-                    val centerX = left + ((segmentStart + 3.0 * 3600.0 - minX) / (maxX - minX)).toFloat() * plotWidth
-                    val labelY = bottom + dp(31 + index * 10).toFloat()
-                    canvas.drawText(String.format(Locale.FRANCE, "%.0f/%.0f°", values.minOrNull(), values.maxOrNull()), centerX, labelY, paint)
+            }
+            // Deux repères seulement par tranche de six heures : extrêmes de tous les modèles.
+            paint.style = Paint.Style.FILL
+            paint.textSize = dp(8).toFloat()
+            paint.textAlign = Paint.Align.CENTER
+            fun pointX(point: Pair<Double, Float>) =
+                left + ((point.first - minX) / (maxX - minX)).toFloat() * plotWidth
+            fun pointY(point: Pair<Double, Float>) =
+                bottom - ((point.second - minY) / (maxY - minY).coerceAtLeast(1f)) * plotHeight
+            for (segment in 0 until 4) {
+                val segmentStart = minX + segment * 6.0 * 3600.0
+                val segmentEnd = segmentStart + 6.0 * 3600.0
+                val candidates = series.flatMapIndexed { modelIndex, modelPoints ->
+                    modelPoints.filter {
+                        it.first <= maxX && it.first >= segmentStart &&
+                            (it.first < segmentEnd || segment == 3 && it.first <= segmentEnd)
+                    }.map { point -> point to modelIndex }
                 }
+                val low = candidates.minByOrNull { it.first.second } ?: continue
+                val high = candidates.maxByOrNull { it.first.second } ?: continue
+                paint.color = colors[high.second % colors.size]
+                canvas.drawText(
+                    String.format(Locale.FRANCE, "%.0f°", high.first.second),
+                    pointX(high.first), (pointY(high.first) - dp(7)).coerceAtLeast(top + dp(8)), paint
+                )
+                paint.color = colors[low.second % colors.size]
+                canvas.drawText(
+                    String.format(Locale.FRANCE, "%.0f°", low.first.second),
+                    pointX(low.first), (pointY(low.first) + dp(12)).coerceAtMost(bottom + dp(24)), paint
+                )
             }
         }
     }
@@ -1125,7 +1119,14 @@ class MainActivity : Activity() {
     private fun formatDateTime(instant: Instant, timezone: String): String =
         DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.FRANCE).withZone(ZoneId.of(timezone)).format(instant)
 
-    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() {
+        if (updateReceiverRegistered) {
+            try { unregisterReceiver(updateReceiver) } catch (_: IllegalArgumentException) {}
+            updateReceiverRegistered = false
+        }
+        worker.shutdownNow()
+        super.onDestroy()
+    }
 
     private fun sectionTitle(value: String) = TextView(this).apply {
         text = value; textSize = 18f; setTextColor(ink); setTypeface(null, Typeface.BOLD)
