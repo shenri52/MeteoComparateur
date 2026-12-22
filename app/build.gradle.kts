@@ -7,13 +7,20 @@ android {
     namespace = "fr.meteocomparateur"
     compileSdk = 35
 
+    // CI injects signing material through environment variables. Local builds may
+    // continue using the developer's standard Android debug keystore.
+    val signingStoreFilePath = System.getenv("ANDROID_KEYSTORE_PATH")
+        ?: "${System.getProperty("user.home")}/.android/debug.keystore"
+    val signingStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "android"
+    val signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "androiddebugkey"
+    val signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: "android"
+
     signingConfigs {
         create("ci") {
-            // Explicit path: both variants must use the exact keystore restored by Actions.
-            storeFile = file("${System.getProperty("user.home")}/.android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storeFile = file(signingStoreFilePath)
+            storePassword = signingStorePassword
+            keyAlias = signingKeyAlias
+            keyPassword = signingKeyPassword
         }
     }
 
@@ -33,8 +40,8 @@ android {
         }
         release {
             isMinifyEnabled = false
-            // Personal distribution: use the same persistent CI debug certificate as test APKs.
-            // This project is not intended for Google Play.
+            // Personal distribution: trusted CI builds use the dedicated release certificate.
+            // Pull requests use a disposable key and cannot update installed builds.
             signingConfig = signingConfigs.getByName("ci")
             applicationIdSuffix = ".debug"
         }
