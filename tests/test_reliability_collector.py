@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -168,6 +169,43 @@ class MeteoFranceRainFieldTests(unittest.TestCase):
         self.assertEqual(parsed["precipitation_mm"], 1.4)
         rejected = list(observations.get("01001002", {}).values())
         self.assertTrue(not rejected or rejected[0]["precipitation_mm"] is None)
+
+
+class NationalCollectionEfficiencyTests(unittest.TestCase):
+    def test_department_csv_is_downloaded_once_and_observations_are_filtered(self):
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H")
+        csv_body = (
+            "NUM_POSTE;NOM_USUEL;LAT;LON;AAAAMMJJHH;T;QT;FF;QFF;RR1;QRR1\\n"
+            "01001001;STATION A;46.0;5.0;{};12.0;0;2.0;0;1.4;0\\n"
+            "01001002;STATION B;46.1;5.1;{};13.0;0;3.0;0;0.4;0\\n"
+        ).format(stamp, stamp).encode()
+        cities = [
+            {
+                "id": "city-01", "name": "Ville A", "department_code": "01",
+                "neighbor_departments": ["02"], "latitude": 46.0, "longitude": 5.0,
+            },
+            {
+                "id": "city-02", "name": "Ville B", "department_code": "02",
+                "neighbor_departments": ["01"], "latitude": 46.1, "longitude": 5.1,
+            },
+        ]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch.object(collector, "DEPARTMENT_FILE_CACHE", Path(temp_dir)), \\
+                 patch.object(collector, "fetch_dataset_resources", return_value=[]), \\
+                 patch.object(
+                     collector, "department_hourly_resource",
+                     side_effect=lambda code: (f"resource-{code}", f"https://example.test/{code}"),
+                 ), \\
+                 patch.object(collector, "request", return_value=csv_body) as mocked_request:
+                result = collector.collect_national_observations(cities)
+
+        self.assertEqual(mocked_request.call_count, 2)
+        self.assertEqual(set(result), {"city-01", "city-02"})
+        for city_data in result.values():
+            self.assertLessEqual(len(city_data["station_candidates"]), 2)
+            for candidate in city_data["station_candidates"]:
+                self.assertIn(candidate["id"], city_data["observations"])
+                self.assertTrue(city_data["observations"][candidate["id"]])
 
 
 if __name__ == "__main__":
