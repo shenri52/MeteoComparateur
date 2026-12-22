@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "work/**"
     paths:
       - "scripts/reliability_collector.py"
       - "config/reliability-cities.json"
