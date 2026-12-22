@@ -19,6 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -145,6 +146,144 @@ def collect_city_observations(city):
         raise RuntimeError(f"Aucune station Météo-France trouvée pour {city.get('name', 'ville inconnue')}.")
     return list(stations_by_id.values()), observations_by_station, files, errors
 
+def _load_department_metadata(code):
+    """Download a department CSV once and extract station metadata only."""
+    resource_name, resource_url = department_hourly_resource(code)
+    cache_path = DEPARTMENT_FILE_CACHE / (code + ".csv.gz")
+    if cache_path.exists():
+        body = cache_path.read_bytes()
+    else:
+        body = request(resource_url, "application/gzip, text/csv, */*")
+        cache_path.write_bytes(body)
+    stations, _ = parse_meteofrance_hourly(body, observation_station_ids=set())
+    return resource_name, cache_path, stations
+
+
+def _load_department_observations(code, cache_path, station_ids):
+    """Read observations only for the stations selected for nearby communes."""
+    if not station_ids:
+        return {}
+    body = cache_path.read_bytes()
+    _, observations = parse_meteofrance_hourly(body, observation_station_ids=station_ids)
+    return observations
+
+
+def collect_national_observations(cities):
+    """Load each department CSV once for metadata and once for selected station rows."""
+    city_departments = {city["id"]: department_codes_for_city(city) for city in cities}
+    departments = sorted({code for codes in city_departments.values() for code in codes})
+    # Warm the catalogue once before parallel department downloads.
+    fetch_dataset_resources(METEOFRANCE_HOURLY_DATASET)
+    print(
+        f"Stations nationales : {len(cities)} communes, {len(departments)} fichiers départementaux.",
+        flush=True,
+    )
+
+    loaded = {}
+    department_errors = {}
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        futures = {executor.submit(_load_department_metadata, code): code for code in departments}
+        for index, future in enumerate(as_completed(futures), start=1):
+            code = futures[future]
+            try:
+                resource_name, cache_path, stations = future.result()
+                loaded[code] = {
+                    "resource": resource_name,
+                    "path": cache_path,
+                    "stations": stations,
+                }
+            except Exception as error:
+                department_errors[code] = str(error)[:250]
+            if index % 10 == 0 or index == len(futures):
+                print(
+                    f"Fichiers départementaux traités : {index}/{len(futures)}",
+                    flush=True,
+                )
+
+    station_department = {}
+    city_candidates = {}
+    station_ids_by_department = defaultdict(set)
+    for city in cities:
+        city_id = city["id"]
+        codes = city_departments[city_id]
+        if codes and codes[0] in department_errors:
+            raise RuntimeError(
+                f"Département principal {codes[0]} indisponible pour {city['name']}: "
+                f"{department_errors[codes[0]]}"
+            )
+        stations_by_id = {}
+        for code in codes:
+            department = loaded.get(code)
+            if not department:
+                continue
+            for station in department["stations"]:
+                stations_by_id.setdefault(station["id"], station)
+                station_department.setdefault(station["id"], code)
+        if not stations_by_id:
+            raise RuntimeError(
+                f"Aucune station Météo-France trouvée pour {city.get('name', 'ville inconnue')}."
+            )
+        candidates = nearest_stations(city, list(stations_by_id.values()))
+        city_candidates[city_id] = candidates
+        for candidate in candidates:
+            code = station_department.get(candidate["id"])
+            if code:
+                station_ids_by_department[code].add(candidate["id"])
+
+    observations_by_station = {}
+    observation_errors = {}
+    departments_to_parse = [
+        (code, loaded[code]["path"], station_ids)
+        for code, station_ids in station_ids_by_department.items()
+        if code in loaded and station_ids
+    ]
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        futures = {
+            executor.submit(_load_department_observations, code, path, station_ids): code
+            for code, path, station_ids in departments_to_parse
+        }
+        for index, future in enumerate(as_completed(futures), start=1):
+            code = futures[future]
+            try:
+                observations_by_station.update(future.result())
+            except Exception as error:
+                observation_errors[code] = str(error)[:250]
+            if index % 10 == 0 or index == len(futures):
+                print(
+                    f"Fichiers d'observations filtrés : {index}/{len(futures)}",
+                    flush=True,
+                )
+
+    result = {}
+    for city in cities:
+        city_id = city["id"]
+        codes = city_departments[city_id]
+        files = [
+            {"department_code": code, "resource": loaded[code]["resource"]}
+            for code in codes if code in loaded
+        ]
+        errors = [
+            f"Département {code}: {department_errors[code]}"
+            for code in codes[1:] if code in department_errors
+        ]
+        errors.extend(
+            f"Observations département {code}: {observation_errors[code]}"
+            for code in codes if code in observation_errors
+        )
+        candidates = city_candidates[city_id]
+        result[city_id] = {
+            "stations": candidates,
+            "station_candidates": candidates,
+            "observations": {
+                candidate["id"]: observations_by_station.get(candidate["id"], {})
+                for candidate in candidates
+            },
+            "files": files,
+            "errors": errors,
+        }
+    return result
+
+
 def build_reference_cities(config):
     """Select three geographically spread communes in every French department."""
     params = urllib.parse.urlencode({
@@ -253,7 +392,7 @@ def quality_ok(row, key):
     return not quality or quality in {"0", "1", "9"}
 
 
-def parse_meteofrance_hourly(body):
+def parse_meteofrance_hourly(body, observation_station_ids=None):
     if body[:2] == b"\x1f\x8b":
         body = gzip.decompress(body)
     text = body.decode("utf-8-sig", errors="replace")
@@ -275,6 +414,8 @@ def parse_meteofrance_hourly(body):
             "elevation_m": _float(row.get("ALTI") or row.get("alti")),
             "source": "Météo-France / data.gouv.fr",
         }
+        if observation_station_ids is not None and station_id not in observation_station_ids:
+            continue
         stamp = parse_meteofrance_datetime(row.get("AAAAMMJJHH") or row.get("DATE") or row.get("date"))
         if stamp is None or stamp < cutoff:
             continue
@@ -395,6 +536,38 @@ def fetch_met_norway(city):
     if not forecasts:
         raise RuntimeError("MET Norway n'a renvoyé aucune échéance horaire.")
     return forecasts
+
+
+def fetch_forecasts_for_cities(cities, issued_at, city_data):
+    """Fetch provider forecasts concurrently instead of serializing hundreds of requests."""
+    forecasts = {city["id"]: {} for city in cities}
+    errors = {city["id"]: [] for city in cities}
+    tasks = []
+    for city in cities:
+        if not city_data[city["id"]]["station_candidates"]:
+            continue
+        for label, model_id in MODELS:
+            tasks.append((city, label, fetch_model, (city, model_id, issued_at)))
+        tasks.append((city, "MET Norway / ECMWF", fetch_met_norway, (city,)))
+
+    print(f"Récupération des prévisions : {len(tasks)} appels répartis sur 8 connexions.", flush=True)
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = {
+            executor.submit(function, *args): (city["id"], label)
+            for city, label, function, args in tasks
+        }
+        for index, future in enumerate(as_completed(futures), start=1):
+            city_id, label = futures[future]
+            try:
+                forecasts[city_id][label] = future.result()
+            except Exception as error:
+                errors[city_id].append({"model": label, "error": str(error)[:300]})
+            if index % 25 == 0 or index == len(futures):
+                print(
+                    f"Appels météo terminés : {index}/{len(futures)}",
+                    flush=True,
+                )
+    return forecasts, errors
 
 
 def fetch_noaa_observations(station_id, years):
@@ -540,11 +713,18 @@ def main():
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
     })
+    national_data = collect_national_observations(cities)
+    forecasts_by_city, forecast_errors = fetch_forecasts_for_cities(cities, now, national_data)
+    print("Prévisions et observations récupérées ; consolidation des scores.", flush=True)
+
     for city in cities:
         city_id = city["id"]
         departments = department_codes_for_city(city)
-        station_list, department_observations, observation_files, department_errors = collect_city_observations(city)
-        candidates = nearest_stations(city, station_list)
+        city_data = national_data[city_id]
+        department_observations = city_data["observations"]
+        observation_files = city_data["files"]
+        department_errors = city_data["errors"]
+        candidates = city_data["station_candidates"]
         station = choose_reference_station(city, candidates)
         status = {
             "city_id": city_id, "city": city["name"],
@@ -556,16 +736,8 @@ def main():
             "station_candidates": candidates, "selected_station": station,
             "model_errors": [],
         }
-        new_models = {}
-        for label, model_id in MODELS:
-            try:
-                new_models[label] = fetch_model(city, model_id, now)
-            except Exception as error:
-                status["model_errors"].append({"model": label, "error": str(error)[:300]})
-        try:
-            new_models["MET Norway / ECMWF"] = fetch_met_norway(city)
-        except Exception as error:
-            status["model_errors"].append({"model": "MET Norway / ECMWF", "error": str(error)[:300]})
+        new_models = forecasts_by_city.get(city_id, {})
+        status["model_errors"] = forecast_errors.get(city_id, [])
         if new_models:
             records.append({
                 "city_id": city_id, "city": city["name"], "issued_at": issued_at,
