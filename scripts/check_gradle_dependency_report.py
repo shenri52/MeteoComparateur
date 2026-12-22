@@ -42,7 +42,7 @@ def is_affected(group: str, artifact: str, version: str) -> str | None:
             continue
         if rule_artifact is not None and artifact != rule_artifact:
             continue
-        if rule_group == "io.netty" and not artifact.startswith("netty-"):
+        if rule_group == "io.netty" and (not artifact.startswith("netty-") or artifact.startswith("netty-tcnative-")):
             continue
         if resolved < fixed:
             return f"{description}: {group}:{artifact}:{version}"
