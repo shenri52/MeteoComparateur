@@ -20,7 +20,7 @@ Les variantes Debug et Release personnelles conservent volontairement le même i
 L'empreinte SHA-256 du certificat actuellement utilisé est :
 
 ```
-87845e7a0c6a59818b74ea504db9150fee04b524e8926bbd6119a62e59f38f93
+6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38
 ```
 
 Le workflow vérifie automatiquement que les deux APK ont le même identifiant de paquet et la même empreinte de certificat. Ne jamais supprimer, régénérer ou remplacer la clé persistante : cela empêcherait Android de reconnaître les mises à jour ultérieures.
