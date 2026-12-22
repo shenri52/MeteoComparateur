@@ -81,6 +81,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = page
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        cleanupInstalledUpdateDownload()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
@@ -474,6 +475,34 @@ class MainActivity : Activity() {
                 .setMessage(error.message ?: "Erreur lors du téléchargement.")
                 .setPositiveButton("Fermer", null).show()
         }
+    }
+
+    private fun cleanupInstalledUpdateDownload() {
+        val apkFile = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+            ?.let { java.io.File(it, "MeteoComparateur-update.apk") } ?: return
+        if (!apkFile.isFile) return
+
+        // Ne supprimer que si l'APK téléchargé est déjà installé ou plus ancien.
+        // Si l'utilisateur a annulé l'installation, son versionCode reste supérieur : le fichier est conservé.
+        val downloaded = runCatching { packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0) }.getOrNull()
+            ?: return
+        val installed = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
+            ?: return
+        if (downloaded.packageName != packageName || downloaded.versionCode > installed.versionCode) return
+
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val downloadId = prefs.getLong("update_download_id", -1L)
+        if (downloadId > 0L) {
+            runCatching {
+                (getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).remove(downloadId)
+            }
+        }
+        runCatching { apkFile.delete() }
+        prefs.edit()
+            .remove("update_download_id")
+            .remove("pending_update_uri")
+            .remove("update_permission_prompted")
+            .apply()
     }
 
     private fun installPendingUpdateIfAllowed() {
@@ -881,19 +910,29 @@ class MainActivity : Activity() {
         }
         comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         comparisonContainer.addView(sectionTitle("Évolution des températures"))
-        val chart = card()
+        val chart = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
         chart.addView(TemperatureChartView(sources))
         val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
-        val legend = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val legend = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
         for (rowIndex in 0..1) {
-            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val legendRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
             for (column in 0..1) {
                 val index = rowIndex * 2 + column
                 val item = sources.getOrNull(index) ?: continue
                 val name = when (item.first) { "DWD / ICON EU" -> "Météo Allemagne"; else -> item.first }
-                val entry = label("●  $name", 10f, colors[index])
-                entry.maxLines = 1
-                legendRow.addView(entry, LinearLayout.LayoutParams(0, -2, 1f))
+                val entry = label("●  $name", 10f, colors[index]).apply {
+                    maxLines = 1
+                    setPadding(0, 0, 0, 0)
+                }
+                legendRow.addView(entry, LinearLayout.LayoutParams(-2, -2).apply {
+                    if (column > 0) marginStart = dp(18)
+                })
             }
             legend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         }
@@ -975,7 +1014,7 @@ class MainActivity : Activity() {
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
         private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(184)) }
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(228)) }
         override fun onDraw(canvas: Canvas) {
             val series = sources.map { source ->
                 source.second.mapNotNull { forecast ->
@@ -995,10 +1034,11 @@ class MainActivity : Activity() {
             val chartValues = all.filter { it.first <= maxX }
             val minY = chartValues.minOf { it.second } - 1f
             val maxY = chartValues.maxOf { it.second } + 1f
-            val left = dp(34).toFloat()
-            val right = width - dp(10).toFloat()
+            // Aligner la zone tracée sur la largeur utile des barres de précipitations.
+            val left = dp(56).toFloat()
+            val right = width - dp(56).toFloat()
             val top = dp(10).toFloat()
-            val bottom = dp(126).toFloat()
+            val bottom = height - dp(35).toFloat()
             val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
             val plotHeight = (bottom - top).coerceAtLeast(dp(20).toFloat())
             paint.style = Paint.Style.STROKE

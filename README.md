@@ -9,7 +9,7 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 - Recherche de commune, sélection par toucher et localisation ponctuelle.
 - Actualisation à l'ouverture, à la reprise et par action manuelle ; aucun suivi GPS permanent.
 - Écran Fiabilité intégré à la navigation, alimenté par les archives centralisées.
-- Vérification automatique des nouvelles versions au lancement (au plus une fois par jour), avec contrôle manuel depuis À propos ; téléchargement de l'APK et installation guidée par Android.
+- Vérification automatique des nouvelles versions au lancement (au plus une fois par semaine), avec contrôle manuel depuis À propos ; téléchargement de l'APK et installation guidée par Android.
 
 ## Collecte et fiabilité
 
