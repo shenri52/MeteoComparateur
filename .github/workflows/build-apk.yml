@@ -50,10 +50,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
@@ -63,7 +63,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Set up Java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "17"
@@ -72,7 +72,7 @@ jobs:
       # PR builds use a disposable key and their APKs are not suitable for updating installed builds.
       - name: Restore stable debug signing key
         if: github.event_name != 'pull_request'
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.android/debug.keystore
           key: meteocomparateur-debug-signing-key-v1
@@ -113,7 +113,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           gradle-version: "8.13"
           # PRs may read trusted dependency caches but must not write to them.
@@ -129,7 +129,7 @@ jobs:
           python scripts/check_gradle_dependency_report.py dependency-report-runtime.txt dependency-report-build.txt
 
       - name: Upload dependency reports
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: MeteoComparateur-dependency-reports
           path: |
@@ -157,7 +157,7 @@ jobs:
           echo "OK : les deux APK utilisent le keystore persistant, le même certificat et le même identifiant Android."
 
       - name: Upload APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ github.event_name == 'pull_request' && 'MeteoComparateur-APK-PR' || 'MeteoComparateur-APK' }}
           path: |
