@@ -68,7 +68,11 @@ jobs:
           gradle --no-daemon assembleRelease
           mkdir -p release-assets
           cp app/build/outputs/apk/release/app-release.apk "release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
+          APK="release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          PACKAGE_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+          echo "Release package id=$PACKAGE_ID"
+          test "$PACKAGE_ID" = "fr.meteocomparateur.debug"
           sha256sum release-assets/*.apk > release-assets/SHA256SUMS.txt
 
       - name: Create GitHub Release and attach APK
