@@ -1009,30 +1009,36 @@ class MainActivity : Activity() {
                     if (pointIndex == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 canvas.drawPath(path, paint)
-                paint.style = Paint.Style.FILL
-                paint.color = colors[index % colors.size]
-                paint.textSize = dp(8).toFloat()
-                paint.textAlign = Paint.Align.CENTER
-                for (segment in 0 until 4) {
-                    val segmentStart = minX + segment * 6.0 * 3600.0
-                    val segmentEnd = segmentStart + 6.0 * 3600.0
-                    val segmentPoints = points.filter {
-                        it.first >= segmentStart && (it.first < segmentEnd || segment == 3 && it.first <= segmentEnd)
-                    }
-                    if (segmentPoints.isEmpty()) continue
-                    val low = segmentPoints.minByOrNull { it.second } ?: continue
-                    val high = segmentPoints.maxByOrNull { it.second } ?: continue
-                    fun pointX(point: Pair<Double, Float>) =
-                        left + ((point.first - minX) / (maxX - minX)).toFloat() * plotWidth
-                    fun pointY(point: Pair<Double, Float>) =
-                        bottom - ((point.second - minY) / (maxY - minY).coerceAtLeast(1f)) * plotHeight
-                    val highX = pointX(high)
-                    val highY = (pointY(high) - dp(7)).coerceAtLeast(top + dp(8))
-                    canvas.drawText(String.format(Locale.FRANCE, "%.0f°", high.second), highX, highY, paint)
-                    val lowX = pointX(low)
-                    val lowY = (pointY(low) + dp(12)).coerceAtMost(bottom + dp(24))
-                    canvas.drawText(String.format(Locale.FRANCE, "%.0f°", low.second), lowX, lowY, paint)
+            }
+            // Deux repères seulement par tranche de six heures : extrêmes de tous les modèles.
+            paint.style = Paint.Style.FILL
+            paint.textSize = dp(8).toFloat()
+            paint.textAlign = Paint.Align.CENTER
+            fun pointX(point: Pair<Double, Float>) =
+                left + ((point.first - minX) / (maxX - minX)).toFloat() * plotWidth
+            fun pointY(point: Pair<Double, Float>) =
+                bottom - ((point.second - minY) / (maxY - minY).coerceAtLeast(1f)) * plotHeight
+            for (segment in 0 until 4) {
+                val segmentStart = minX + segment * 6.0 * 3600.0
+                val segmentEnd = segmentStart + 6.0 * 3600.0
+                val candidates = series.flatMapIndexed { modelIndex, modelPoints ->
+                    modelPoints.filter {
+                        it.first <= maxX && it.first >= segmentStart &&
+                            (it.first < segmentEnd || segment == 3 && it.first <= segmentEnd)
+                    }.map { point -> point to modelIndex }
                 }
+                val low = candidates.minByOrNull { it.first.second } ?: continue
+                val high = candidates.maxByOrNull { it.first.second } ?: continue
+                paint.color = colors[high.second % colors.size]
+                canvas.drawText(
+                    String.format(Locale.FRANCE, "%.0f°", high.first.second),
+                    pointX(high.first), (pointY(high.first) - dp(7)).coerceAtLeast(top + dp(8)), paint
+                )
+                paint.color = colors[low.second % colors.size]
+                canvas.drawText(
+                    String.format(Locale.FRANCE, "%.0f°", low.first.second),
+                    pointX(low.first), (pointY(low.first) + dp(12)).coerceAtMost(bottom + dp(24)), paint
+                )
             }
         }
     }
