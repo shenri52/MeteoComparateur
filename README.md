@@ -65,3 +65,4 @@ Les versions publiées sont générées par `.github/workflows/release-apk.yml` 
 - [Collecte de fiabilité](docs/COLLECTE_FIABILITE.md)
 - [Audit des sources](docs/AUDIT_SOURCES_FIABILITE.md)
 - [Compilation et Releases](docs/BUILD_ET_RELEASE.md)
+- [Feuille de route complète](docs/ROADMAP.md)
