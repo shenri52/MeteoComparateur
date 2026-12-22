@@ -1,40 +1,70 @@
-# Signature Android — état réel et migration prévue
+# Signature Android — migration vers une clé de publication dédiée
 
-## Signature actuellement utilisée
+## Ancienne signature
 
-La version publiée 0.14.6 et les versions précédentes de cette chaîne utilisent le fichier `~/.android/debug.keystore`, alias `androiddebugkey`, mot de passe `android`. Gradle applique cette signature aux variantes Debug et Release. Le workflow GitHub Actions restaure le fichier depuis le cache `meteocomparateur-debug-signing-key-v1`.
+La version publiée 0.14.6 et les APK installés avant la migration utilisent l'ancien keystore Android debug persistant du workflow CI, alias \`androiddebugkey\`.
 
-Empreinte SHA-256 actuelle du certificat :
+Empreinte SHA-256 de l'ancien certificat :
 
-```
+\`\`\`
 6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38
-```
+\`\`\`
 
-**Important :** cette clé est persistante et contrôlée par le workflow, mais elle n'est pas une clé de publication dédiée protégée par les Secrets GitHub. Le mot de passe est connu et la clé est conservée dans un cache Actions. Il ne faut donc pas présenter cette configuration comme une clé privée de release correctement protégée.
+Cette signature ne doit plus être utilisée pour les prochaines publications après la transition.
 
-L'application 0.14.7 vérifie l'empreinte du certificat de l'APK téléchargé avant de transmettre le fichier à l'installateur Android. L'empreinte épinglée doit être mise à jour au moment de la migration.
+## Nouvelle clé de publication
 
-## Migration vers une vraie clé de publication
+Une clé RSA 4096 bits a été générée localement sur le PC Windows de confiance avec le script \`scripts/generate-release-keystore.ps1\`.
 
-La migration est volontairement en attente de la création de la clé et de la configuration des Secrets GitHub. Ne pas modifier le certificat de signature dans Gradle avant d'avoir réalisé les étapes suivantes.
+- Fichier : \`MeteoComparateur-release.jks\`
+- Alias : \`meteocomparateur-release\`
+- Type : JKS
+- Empreinte SHA-256 du certificat :
 
-1. Utiliser le script `scripts/generate-release-keystore.ps1` sur le PC Windows de confiance. Il génère un JKS RSA 4096, son export Base64 et l'empreinte SHA-256 dans `Documents\\MeteoComparateur-Signing`. Le script n'écrit aucun mot de passe et refuse d'écraser un keystore existant.
-2. Faire deux sauvegardes hors ligne du fichier JKS ; conserver le mot de passe dans un gestionnaire sécurisé. Le JKS et son export Base64 ne doivent jamais être commités ni envoyés en pièce jointe.
-3. Ajouter les secrets du dépôt GitHub Actions :
-   - `ANDROID_KEYSTORE_BASE64` : contenu Base64 du keystore ;
-   - `ANDROID_KEYSTORE_PASSWORD` : mot de passe du keystore ;
-   - `ANDROID_KEY_ALIAS` : alias choisi ;
-   - `ANDROID_KEY_PASSWORD` : mot de passe de la clé.
-4. Après confirmation des sauvegardes et des quatre Secrets, modifier Gradle et les workflows pour décoder le keystore uniquement dans les runners de confiance. Les Pull Requests ne doivent jamais avoir accès à ces secrets.
-5. Construire un APK de validation sans le publier, vérifier son certificat, son paquet et son empreinte, puis vérifier que le workflow échoue proprement si un secret manque.
-6. Préparer explicitement la transition sur téléphone : téléchargement de l'APK de migration dans le dossier Téléchargements public, désinstallation de l'ancienne application, puis installation de l'APK signé avec la nouvelle clé. Mettre à jour l'empreinte épinglée avant de publier.
+\`\`\`
+9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757
+\`\`\`
 
-Android n'autorise pas le remplacement d'une application installée par un APK portant un certificat différent. La migration imposera donc une désinstallation unique. L'APK de transition devra être téléchargé dans le dossier Téléchargements partagé avant la désinstallation, car les fichiers privés de l'application sont supprimés avec elle. Les versions suivantes devront conserver la nouvelle clé sans exception.
+Le fichier JKS doit être conservé sur deux supports hors ligne distincts. Le mot de passe doit rester dans un gestionnaire sécurisé. Le JKS et son export Base64 ne doivent jamais être commités, envoyés en pièce jointe ou ajoutés aux artefacts GitHub.
 
-Le script de génération ne fait pas partie du processus de publication et ne crée aucun secret GitHub automatiquement. La configuration des quatre Secrets se fera ensuite dans Settings → Secrets and variables → Actions → New repository secret. Ne jamais coller les mots de passe dans une issue, une PR ou une conversation.
+Les quatre secrets de dépôt suivants ont été configurés manuellement par le propriétaire :
+- \`ANDROID_KEYSTORE_BASE64\`
+- \`ANDROID_KEYSTORE_PASSWORD\`
+- \`ANDROID_KEY_ALIAS\`
+- \`ANDROID_KEY_PASSWORD\`
 
-## Protection de GitHub
+Aucune valeur secrète n'est inscrite dans le dépôt, les workflows ou les journaux.
 
-La double authentification du compte est déjà activée par le propriétaire du dépôt. Il reste à configurer des règles de protection pour `main` et les tags `v*` : fusion par Pull Request, contrôles CI requis, interdiction de force-push et protection contre la suppression ou le déplacement des tags de publication.
+## Comportement CI prévu
 
-La collecte des données météo doit écrire uniquement dans la branche `reliability-data`, jamais dans `main`.
+- Les compilations de Pull Request et les compilations de branches autres que \`main\` utilisent une clé temporaire jetable. Elles ne peuvent pas lire les secrets de publication.
+- Les compilations de confiance sur \`main\`, la vérification périodique et les publications de tags utilisent le keystore fourni par les secrets GitHub.
+- Les workflows décodent le keystore dans le répertoire temporaire du runner, limitent ses permissions et vérifient son empreinte avant de compiler.
+- Le workflow de publication refuse les tags dont le commit n'appartient pas à l'historique protégé de \`main\`.
+- Gradle reçoit le chemin et les mots de passe via l'environnement du runner ; aucun secret n'est codé en dur dans le fichier Gradle.
+- L'empreinte attendue est également épinglée dans l'application pour vérifier les APK téléchargés.
+
+## Transition obligatoire sur le téléphone
+
+Android n'autorise pas la mise à jour d'une application installée avec un APK signé par un certificat différent. Le passage de l'ancien certificat au nouveau imposera donc une désinstallation unique.
+
+Avant cette désinstallation :
+1. Télécharger l'APK de transition dans le dossier public **Téléchargements** du téléphone.
+2. Vérifier que le fichier \`MeteoComparateur.apk\` est bien présent dans ce dossier partagé. Il ne doit pas être uniquement dans le stockage privé de l'application.
+3. Noter que la désinstallation effacera les préférences locales, notamment la ville sélectionnée et les caches météo.
+4. Désinstaller l'ancienne application, puis installer l'APK de transition depuis Téléchargements.
+5. Vérifier le lancement, la sélection de ville, les quatre fournisseurs et la vérification des mises à jour.
+
+Le mécanisme de mise à jour intégré télécharge désormais dans le dossier public Téléchargements. La vérification SHA-256 et du certificat s'effectue sur une copie temporaire privée ; l'APK original reste dans le dossier partagé jusqu'à son installation ou sa suppression explicite.
+
+Ne jamais publier la version de transition avant que l'APK signé avec la nouvelle clé ait été compilé, vérifié et que l'utilisateur ait confirmé être prêt à effectuer la réinstallation. Après la transition, toutes les versions futures devront conserver exactement cette nouvelle clé.
+
+## Vérification manuelle
+
+Pour afficher le certificat localement :
+
+\`\`\`powershell
+keytool -list -v -keystore "$env:USERPROFILE\Documents\MeteoComparateur-Signing\MeteoComparateur-release.jks" -alias meteocomparateur-release
+\`\`\`
+
+Ne jamais transmettre le keystore, son export Base64 ni les mots de passe.
