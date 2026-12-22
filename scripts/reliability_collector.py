@@ -229,7 +229,8 @@ def build_reference_cities(config):
             nearby = sorted((
                 distance_km(city["latitude"], city["longitude"], *centroids[other]), other
             ) for other in centroids if other != department)
-            city["neighbor_departments"] = [code for _, code in nearby[:2]]
+            if not city.get("neighbor_departments"):
+                city["neighbor_departments"] = [code for _, code in nearby[:2]]
             city["department_code"] = department
             city.setdefault("timezone", "Europe/Paris")
             city["enabled"] = True
