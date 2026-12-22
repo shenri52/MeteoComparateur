@@ -91,8 +91,12 @@ class MainActivity : Activity() {
         root.addView(scroll)
         setContentView(root)
         val updateFilter = android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(updateReceiver, updateFilter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(updateReceiver, updateFilter)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(updateReceiver, updateFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(updateReceiver, updateFilter)
+        }
         updateReceiverRegistered = true
 
         val header = card().apply {
