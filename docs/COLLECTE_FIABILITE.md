@@ -9,7 +9,7 @@ Le collecteur :
 2. télécharge les prévisions AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway / ECMWF via l'API Locationforecast ;
 3. récupère via l'API de métadonnées data.gouv.fr le CSV horaire Météo-France du département de chaque ville ;
 4. repère les deux stations les plus proches présentes dans ce fichier (80 km maximum) ;
-5. utilise strictement la station sélectionnée dans la configuration, ou la plus proche par défaut ;
+5. évalue séparément les deux stations candidates, sans mélanger leurs observations ni leurs scores ;
 6. compare les prévisions échues depuis au moins 96 heures avec les observations horaires Météo-France (horodatage UTC) ;
 6. met à jour les agrégats mensuels et publie le résumé JSON.
 
@@ -52,6 +52,7 @@ Les précipitations sont volontairement exclues : il faut encore harmoniser les 
 - L'API Infoclimat lie son jeton à une adresse IP ; les runners GitHub hébergés ne garantissent pas une IP sortante fixe. Ne pas intégrer cette source tant qu'un accès compatible n'est pas validé.
 - Les stations candidates sont extraites du CSV horaire du département configuré. Les départements limitrophes ne sont pas encore interrogés ; pour une commune proche d'une frontière départementale, la station la plus proche peut donc se trouver hors du périmètre analysé.
 - Le référentiel accepte jusqu'à cinq villes et le collecteur traite chaque ville active. Seule Chaumont est actuellement renseignée ; les autres communes doivent être nommées et géolocalisées avant leur ajout.
+- Les scores des deux stations sont calculés séparément. Le choix de station fait dans l'application est local à l'appareil ; il ne modifie pas le référentiel GitHub ni le choix des autres utilisateurs.
 - Le premier run réel doit valider les noms exacts des colonnes, les unités et les codes qualité du CSV Météo-France pour les fichiers les plus récents.
 - Le déclenchement planifié GitHub Actions fonctionnera après fusion du workflow dans la branche par défaut (`main`).
 - L'écran Android Fiabilité lit le résumé central. Les Paramètres permettent de sélectionner jusqu'à cinq villes déjà présentes dans le référentiel ; l'ajout d'une nouvelle ville au référentiel reste une modification de `config/reliability-cities.json`.
