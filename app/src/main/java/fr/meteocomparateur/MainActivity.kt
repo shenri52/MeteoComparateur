@@ -917,7 +917,7 @@ class MainActivity : Activity() {
             val count = blockResults.count { it == true }
             val rainLabel = if (available == 4) "$count/4" else "$count/$available dispo."
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(label(formatHour(from, zone), 10f, ink, true), LinearLayout.LayoutParams(dp(48),-2))
+            row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (i in 0..3) bar.addView(View(this@MainActivity).apply {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
