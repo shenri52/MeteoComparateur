@@ -71,7 +71,10 @@ Aucune dépendance externe d'exécution n'est déclarée dans le module Android 
 - Android Gradle Plugin porté de 8.7.3 à 8.13.2.
 - Gradle des workflows porté de 8.9 à 8.13, version minimale requise par AGP 8.13.
 - Kotlin 2.0.21, Java 17 et SDK Android 35 conservés pour limiter le périmètre du changement.
-- Le workflow génère maintenant les rapports `debugRuntimeClasspath` et `buildEnvironment`, les publie en artefact et exécute `scripts/check_gradle_dependency_report.py`. Ce contrôle bloque les versions vulnérables précises relevées pendant l'audit. Il s'agit d'un garde-fou ciblé, pas d'un scanner exhaustif ni d'un SBOM.
+- Le workflow génère les rapports `debugRuntimeClasspath` et `buildEnvironment`, les publie en artefact et exécute `scripts/check_gradle_dependency_report.py`.
+- Résultat vérifié dans l'artefact CI du 22 décembre 2026 : le classpath d'exécution de l'application ne contient que Kotlin stdlib 2.0.21 et les annotations JetBrains 13.0 ; aucune des bibliothèques signalées ci-dessous n'est embarquée dans le runtime Android.
+- Le classpath de compilation contient toutefois encore des versions transitives vulnérables dans l'environnement de build : Bouncy Castle 1.79 (CVE-2026-8763, corrigé en 1.85), Netty 4.1.110.Final (plusieurs avis 2026, dont des corrections à partir de 4.1.136/4.1.137 selon l'avis) et Guava 33.3.1-jre (CVE-2026-102554, corrigé à partir de 33.7.2-android). Protobuf 3.25.5 est au niveau corrigé pour CVE-2024-7254.
+- Le contrôle Python initial ne détectait pas ces versions plus récentes mais encore affectées : il doit être corrigé et le classpath de build doit être assaini ou isolé avant de considérer l'audit des dépendances terminé. Ces bibliothèques appartiennent à l'outillage de compilation, pas à l'APK ; cela réduit l'exposition sur le téléphone, mais laisse un risque dans l'environnement CI.
 - Dependabot est activé pour proposer chaque semaine des mises à jour Gradle et GitHub Actions.
 
 Compatibilité officielle : AGP 8.13 requiert Gradle 8.13 ; Java 17 est compatible. Voir [la matrice officielle AGP/Gradle](https://developer.android.com/build/releases/about-agp).
@@ -91,7 +94,8 @@ Compatibilité officielle : AGP 8.13 requiert Gradle 8.13 ; Java 17 est compatib
 1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel ; le manifeste interdit explicitement le trafic HTTP en clair et l'URL de mise à jour est limitée aux Releases officielles.
 2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
 3. Tester la purge des caches sur l'appareil après plusieurs changements de ville.
-4. Vérifier les rapports Gradle générés par la CI après la mise à niveau AGP 8.13.2 / Gradle 8.13 ; compléter le scan des dépendances et envisager l'épinglage des actions par SHA.
+4. Corriger le garde-fou de dépendances : il manque actuellement les seuils Bouncy Castle < 1.85, Netty < 4.1.136/4.1.137 et Guava < 33.7.2-android ; mettre à niveau ou isoler les dépendances de build, puis revalider la compilation.
+5. Épingler les actions GitHub par SHA et vérifier les mises à jour dans Dependabot.
 6. Contrôler plusieurs collectes successives, puis la qualité climatologique des stations candidates.
 7. Vérifier sur le téléphone les permissions de localisation et le parcours d'installation APK.
 
