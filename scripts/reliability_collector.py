@@ -279,10 +279,10 @@ def parse_meteofrance_hourly(body):
             continue
         temp_raw = _float(row.get("T") or row.get("t"))
         wind_raw = _float(row.get("FF") or row.get("ff"))
-        rain_raw = _float(row.get("RR") or row.get("rr"))
+        rain_raw = _float(row.get("RR1") or row.get("rr1") or row.get("RR") or row.get("rr"))
         temp = temp_raw if temp_raw is not None and quality_ok(row, "T") and temp_raw > -90 else None
         wind = wind_raw * 3.6 if wind_raw is not None and quality_ok(row, "FF") and wind_raw >= 0 else None
-        rain = rain_raw if rain_raw is not None and quality_ok(row, "RR") and rain_raw >= 0 else None
+        rain = rain_raw if rain_raw is not None and quality_ok(row, "RR1") and rain_raw >= 0 else None
         if temp is not None or wind is not None or rain is not None:
             observations.setdefault(station_id, {})[stamp.replace(minute=0, second=0, microsecond=0)] = {
                 "temperature_c": temp, "wind_kmh": wind, "precipitation_mm": rain,
