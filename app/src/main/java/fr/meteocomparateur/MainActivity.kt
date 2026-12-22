@@ -506,6 +506,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
         var removedAny = false
+        var hasNewerPendingApk = false
 
         // Ne supprimer que les APK de cette application déjà installés ou plus anciens.
         // Un APK plus récent reste disponible si l’installation a été annulée ou reportée.
