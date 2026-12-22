@@ -33,9 +33,9 @@ Les quatre secrets de dépôt suivants ont été configurés manuellement par le
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
 
-Aucune valeur secrète n'est inscrite dans le dépôt, les workflows ou les journaux.
+Aucune valeur secrète n'est inscrite dans le dépôt, les workflows ou les journaux. La PR #21 est fusionnée. Le build PR a validé la compilation avec une clé temporaire ; un lancement manuel sur `main` reste nécessaire pour tester les secrets de publication.
 
-## Comportement CI prévu
+## Comportement CI activé dans main
 
 - Les compilations de Pull Request et les compilations de branches autres que `main` utilisent une clé temporaire jetable. Elles ne peuvent pas lire les secrets de publication.
 - Les compilations de confiance sur `main`, la vérification périodique et les publications de tags utilisent le keystore fourni par les secrets GitHub.
