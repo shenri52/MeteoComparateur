@@ -4,11 +4,9 @@
 
 - `.github/workflows/build-apk.yml` compile les APK Debug et Release sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours. Les Pull Requests utilisent une clé temporaire ; seuls les builds de confiance restaurent la clé persistante.
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub. Les tags `v*` sont désormais protégés contre la modification et la suppression.
-- `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
-- `.github/workflows/publish-v0.14.5.yml` a publié automatiquement la version 0.14.5 après fusion dans `main`.
-- `.github/workflows/publish-v0.14.6.yml` a publié automatiquement la version 0.14.6 après fusion dans `main`.
+- Les workflows historiques de publication 0.14.2, 0.14.4, 0.14.5 et 0.14.6 ont été retirés de `.github/workflows` pour empêcher leur réexécution accidentelle. Les Releases déjà publiées restent disponibles.
 
-Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub. Toutes les actions GitHub référencées sont épinglées sur des SHA complets et immuables. Les anciens workflows de publication 0.14.2, 0.14.4 et 0.14.5 sont archivés et désactivés.
+Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub. Toutes les actions GitHub référencées sont épinglées sur des SHA complets et immuables. Les anciens workflows de publication spécifiques aux versions 0.14.2, 0.14.4, 0.14.5 et 0.14.6 sont retirés du répertoire exécutable ; seul le workflow générique `release-apk.yml` reste disponible pour les prochaines versions.
 
 ## Identité et signature
 
@@ -67,4 +65,4 @@ Depuis le code préparé pour la 0.14.7, l'application :
 - vérifie ensuite l'identifiant du paquet et le certificat Android attendu ;
 - refuse la mise à jour si l'empreinte SHA-256 est absente ou invalide.
 
-Le contrôle de compilation Debug de cette modification a réussi (run Actions 51069793000). La validation sur téléphone reste nécessaire. Les règlesets GitHub « Protection de main » et « Protection des versions publiées » sont actifs.
+Le contrôle de compilation Debug de cette modification a réussi (run Actions 51069793000). La validation sur téléphone reste nécessaire. Les règles GitHub « Protection de main » et « Protection des versions publiées » sont actifs.
