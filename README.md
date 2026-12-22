@@ -1,72 +1,67 @@
 # MeteoComparateur
 
-Application Android native et gratuite permettant de comparer les prévisions météorologiques de plusieurs fournisseurs pour **une seule ville sélectionnée à la fois**.
+Application Android native et gratuite qui compare les prévisions météo de plusieurs sources pour une ville choisie dans l'application. Le projet est conçu pour une installation directe sur téléphone, sans publication sur Google Play.
 
-## Objectifs de la première version
+## Fonctionnalités
 
-- Afficher les prévisions de chaque fournisseur séparément.
-- Comparer les prévisions heure par heure.
-- Permettre de choisir et remplacer la ville suivie.
-- Actualiser les données uniquement à l'ouverture de l'application ou sur action de l'utilisateur.
-- Ne lancer aucun service météo en arrière-plan et aucune actualisation périodique.
-- Conserver localement les dernières données utiles pour limiter les requêtes et la consommation de batterie.
-- Ne dépendre d'aucun serveur personnel ni d'aucun service payant.
+- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, DWD ICON EU via Open-Meteo, Infoclimat GFS et MET Norway / ECMWF.
+- Résumé comparatif, graphique des températures et détail horaire par fournisseur.
+- Recherche d'une commune, sélection manuelle ou localisation ponctuelle.
+- Actualisation à l'ouverture et à la demande ; pas de suivi GPS permanent.
+- Paramètres de fiabilité : choix de jusqu'à cinq villes parmi celles enregistrées dans le référentiel central et choix local de la station de référence parmi les deux candidates proposées.
+- Écran de fiabilité alimenté par des observations horaires Météo-France et des prévisions archivées automatiquement par GitHub Actions.
 
-## Fournisseurs envisagés
+## Fiabilité des prévisions
 
-- Infoclimat (API de prévisions GFS)
-- MET Norway
-- Open-Meteo (modèle explicitement identifié, par exemple ECMWF)
-- Météo-France (connecteur à intégrer après validation de l'API de prévisions adaptée)
+Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les six heures (minute 17 UTC) et peut aussi être lancé manuellement.
 
-L'intégration de chaque fournisseur dépendra de la disponibilité de son API, de ses conditions d'accès, de ses quotas et de ses obligations d'attribution. Aucun fournisseur ne sera intégré par extraction fragile de pages Web.
+Pour chaque ville active de `config/reliability-cities.json`, le collecteur :
+1. récupère AROME HD, ICON EU et MET Norway / ECMWF ;
+2. télécharge les CSV horaires Météo-France du département principal et des départements limitrophes déclarés dans `neighbor_departments` ;
+3. recherche les deux stations les plus proches dans un rayon maximal de 80 km ;
+4. calcule séparément les scores de chaque station, sans mélanger leurs observations ;
+5. confronte les prévisions aux observations après 96 heures de recul ;
+6. publie les agrégats mensuels (MAE, biais, RMSE et nombre d'échantillons).
 
-## Identifiants API
+Les CSV d'observation sont temporaires sur le runner GitHub. Les prévisions brutes sont conservées 14 jours ; les statistiques mensuelles compactes sont conservées dans `data/reliability-aggregates.json`. Le résumé utilisé par l'application est `data/reliability-summary.json`.
 
-Aucune clé ni aucun jeton personnel ne doit être ajouté au dépôt.
+**Chaumont (52)** est la ville de validation actuelle. Le périmètre comprend le 52 et ses départements limitrophes déclarés : 10, 21, 51, 55, 70 et 88. La liste des villes disponibles dans l'application dépend de la configuration centrale : sélectionner une ville dans l'application ne l'ajoute pas au collecteur.
 
-Lorsqu'un fournisseur exige une authentification gratuite, chaque utilisateur configure ses propres identifiants dans l'application Android. Les identifiants seront stockés localement de façon sécurisée. Les clés intégrées dans une APK ne peuvent pas être considérées comme secrètes.
+Les scores restent indicatifs tant qu'un historique suffisamment long et représentatif n'a pas été accumulé. Le seuil de classement actuel est de 24 échantillons par variable et par station. Les précipitations ne sont pas encore incluses dans le score de fiabilité, car leurs fenêtres de cumul doivent être harmonisées avec les observations.
 
-Le fichier `secrets.properties.example` est un modèle sans véritable secret. Le fichier local `secrets.properties` est ignoré par Git.
+## Compilation et installation
 
-## Principes techniques
+Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles, vérifie leurs certificats et leurs identifiants de paquet, puis publie les deux APK comme artefacts GitHub Actions.
 
-- Android natif avec Kotlin.
-- Architecture modulaire : un adaptateur indépendant par fournisseur.
-- Modèle interne commun pour harmoniser les unités et les horaires.
-- Gestion indépendante des erreurs : l'indisponibilité d'une source ne bloque pas les autres.
-- Stockage local limité aux paramètres et au cache des dernières réponses.
-- Pas d'historique météorologique en version 1.
+La variante Release personnelle est signée avec la même clé persistante de CI que la variante Debug et conserve l'identifiant de paquet `fr.meteocomparateur.debug`. Cette signature est destinée à l'installation directe sur le téléphone, pas à une publication Google Play. Une ancienne installation signée avec une clé différente peut nécessiter une désinstallation unique avant la première installation de cette chaîne stabilisée ; les versions suivantes doivent conserver le même certificat.
 
-## État du projet
+Les versions publiées sont générées par `.github/workflows/release-apk.yml` à partir d'un tag `v*`.
 
-Le socle Android est en place sur la branche `feature/android-foundation` : projet Gradle/Kotlin, interface de test et compilation automatique de l'APK par GitHub Actions. La recherche de ville est désormais intégrée : l'utilisateur peut rechercher une commune française, choisir parmi plusieurs résultats et enregistrer localement son nom, ses coordonnées géographiques et son fuseau horaire.
+## Structure utile
 
-La recherche de ville utilise l'API de géocodage Open-Meteo. L'application propose deux vues : un **Résumé** (tableau comparatif, évolution des températures et comparaison des précipitations) et un **Détail horaire** présentant les quatre modèles les uns sous les autres en pleine largeur, avec défilement horaire synchronisé. Les fournisseurs intégrés sont Météo-France AROME France HD et ICON EU via Open-Meteo, Infoclimat GFS et MET Norway (ECMWF HRES pour la France). Les connecteurs utilisent des unités harmonisées : températures en °C, vent en km/h et précipitations en mm. Les précipitations sont comparées selon leur période réelle de validité : cumul horaire précédent pour Open-Meteo, intervalle horaire suivant pour MET Norway et cumul sur 3 h écoulées pour Infoclimat. Les blocs de 3 h ne sont déclarés comparables que lorsque les données nécessaires sont disponibles. L'entrée **Fiabilité des modèles** archive temporairement sur le téléphone jusqu'à 42 exécutions (au plus une toutes les 6 heures), puis les confronte aux observations horaires NOAA GHCNh de la station française la plus proche disponible (sans clé API). La comparaison utilise une fenêtre de publication différée de 4 jours et calcule l'erreur absolue moyenne et le biais pour la température, ainsi que l'erreur moyenne du vent. Les précipitations restent exclues du score tant que leurs périodes de mesure observées ne sont pas correctement alignées.
+- `app/` : application Android Kotlin.
+- `scripts/reliability_collector.py` : collecte et calcul des scores.
+- `config/reliability-cities.json` : villes suivies et départements à examiner.
+- `data/reliability-summary.json` : résumé public lu par l'application.
+- `data/reliability-forecasts.json` : archive temporaire des prévisions.
+- `data/reliability-aggregates.json` : agrégats mensuels compacts.
+- `tests/` : tests unitaires du collecteur.
 
-L'APK précédente a été installée avec succès sur le téléphone de test via ADB. Le problème d'installation directe depuis le gestionnaire de fichiers pourra être diagnostiqué séparément.
+## Sécurité et limites
 
-**Prochaines étapes :** tester sur téléphone l'accès Infoclimat avec une URL JSON personnelle, vérifier les variables et les échéances, intégrer Météo-France, puis terminer l'alignement strict des échéances entre fournisseurs et les tests automatisés.
+- Aucun jeton GitHub personnel n'est intégré à l'APK.
+- Les données de localisation sont utilisées ponctuellement pour calculer la météo demandée.
+- Les choix de ville et de station de fiabilité sont stockés localement sur le téléphone.
+- L'ajout d'une ville au service central nécessite une modification de `config/reliability-cities.json`.
+- Infoclimat est utilisé pour les prévisions, mais pas encore pour les observations de fiabilité : l'accès Open Data impose des contraintes de jeton et d'adresse IP à valider pour GitHub Actions.
+- Les sites Plein Champ et Météociel ne sont pas intégrés ; aucun scraping fragile n'est utilisé pour les scores.
 
 ## Documentation
 
 - [Cahier des charges](docs/CAHIER_DES_CHARGES.md)
-- [Architecture envisagée](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Fournisseurs et conditions d'accès](docs/FOURNISSEURS.md)
-- [Guide pas-à-pas pour créer les accès API gratuits](docs/GUIDE_CONFIGURATION_API.md)
-- [Compilation automatique de l'APK et publication des Releases](docs/BUILD_ET_RELEASE.md)
-
-
-## Fiabilité des modèles : conservation des données
-
-La version actuelle garde un historique temporaire sur le téléphone, plafonné à 42 exécutions par ville. Ce plafond évite une croissance illimitée du stockage, mais ne constitue pas encore une archive d'étude à long terme.
-
-Une première chaîne de collecte centralisée est préparée sur la branche `feature/android-foundation` :
-- le workflow `.github/workflows/reliability-collection.yml` est prévu toutes les 6 heures (UTC), et peut être lancé manuellement ;
-- la liste des villes est définie dans `config/reliability-cities.json` (maximum cinq ; Chaumont 52 est la ville de validation initiale) ;
-- le collecteur Python récupère AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway / ECMWF, puis cherche les deux stations NOAA GHCNh les plus proches (80 km maximum) ;
-- les observations sont comparées après un délai prudent de 96 h ; les scores température/vent sont agrégés par mois avec MAE, biais, RMSE et nombre d'échantillons ;
-- les prévisions brutes sont conservées 14 jours ; les agrégats mensuels sont conservés sans limite de durée dans `data/reliability-aggregates.json` ;
-- les téléchargements NOAA restent temporaires sur le runner ; aucune clé GitHub personnelle n'est nécessaire dans l'APK.
-
-**Limites à ce stade :** Infoclimat n'est pas encore intégré à l'archive de fiabilité. Les deux stations proposées sont recherchées dans le CSV du département configuré ; les départements limitrophes ne sont pas encore interrogés. L'écran Paramètres permet de sélectionner les villes déjà présentes dans le référentiel central (cinq maximum), mais l'ajout d'une nouvelle ville au référentiel reste une modification de configuration du dépôt. Le planning GitHub sera actif après intégration du workflow dans la branche par défaut `main`.
+- [Guide de configuration](docs/GUIDE_CONFIGURATION_API.md)
+- [Collecte de fiabilité](docs/COLLECTE_FIABILITE.md)
+- [Audit des sources](docs/AUDIT_SOURCES_FIABILITE.md)
+- [Compilation et Releases](docs/BUILD_ET_RELEASE.md)

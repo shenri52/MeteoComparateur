@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "work/**"
     paths:
       - "**/*.kt"
       - "**/*.java"
@@ -99,14 +100,27 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MeteoComparateur.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/MeteoComparateur.apk
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
+          DEBUG_APK="app/build/outputs/apk/debug/MeteoComparateur.apk"
+          RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk"
+          DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')
+          RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')
+          DEBUG_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+          RELEASE_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+          echo "Package Debug=$DEBUG_ID Release=$RELEASE_ID"
+          echo "Certificat SHA-256 Debug=$DEBUG_CERT Release=$RELEASE_CERT"
+          test -n "$DEBUG_CERT" && test "$DEBUG_CERT" = "$RELEASE_CERT"
+          test -n "$DEBUG_ID" && test "$DEBUG_ID" = "$RELEASE_ID"
+          echo "OK : même identifiant Android et même certificat pour Debug et Release."
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: MeteoComparateur-APK
-          path: app/build/outputs/apk/debug/MeteoComparateur.apk
+          name: MeteoComparateur-0.14.0-APK
+          path: |
+            app/build/outputs/apk/debug/MeteoComparateur.apk
+            app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
           if-no-files-found: error
           retention-days: 14

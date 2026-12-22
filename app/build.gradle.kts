@@ -27,8 +27,8 @@ android {
         applicationId = "fr.meteocomparateur"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.13.3"
+        versionCode = 17
+        versionName = "0.14.0"
     }
 
     buildTypes {
@@ -38,7 +38,10 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // Personal distribution: use the same persistent CI debug certificate as test APKs.
+            // This project is not intended for Google Play.
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".debug"
         }
     }
 

@@ -13,6 +13,46 @@
       "city": "Chaumont",
       "observation_source": "Météo-France / data.gouv.fr",
       "observation_file": "HOR_departement_52_periode_2025-2026",
+      "observation_files": [
+        {
+          "department_code": "52",
+          "resource": "HOR_departement_52_periode_2025-2026"
+        },
+        {
+          "department_code": "10",
+          "resource": "HOR_departement_10_periode_2025-2026"
+        },
+        {
+          "department_code": "21",
+          "resource": "HOR_departement_21_periode_2025-2026"
+        },
+        {
+          "department_code": "51",
+          "resource": "HOR_departement_51_periode_2025-2026"
+        },
+        {
+          "department_code": "55",
+          "resource": "HOR_departement_55_periode_2025-2026"
+        },
+        {
+          "department_code": "70",
+          "resource": "HOR_departement_70_periode_2025-2026"
+        },
+        {
+          "department_code": "88",
+          "resource": "HOR_departement_88_periode_2025-2026"
+        }
+      ],
+      "departments_searched": [
+        "52",
+        "10",
+        "21",
+        "51",
+        "55",
+        "70",
+        "88"
+      ],
+      "department_errors": [],
       "station_candidates": [
         {
           "id": "52469001",

@@ -10,7 +10,15 @@
       "longitude": 5.139,
       "timezone": "Europe/Paris",
       "enabled": true,
-      "department_code": "52"
+      "department_code": "52",
+      "neighbor_departments": [
+        "10",
+        "21",
+        "51",
+        "55",
+        "70",
+        "88"
+      ]
     }
   ]
 }
