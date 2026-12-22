@@ -6,7 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from reliability_collector import (\n    choose_reference_station, score_records, department_codes_for_city, nearest_stations,\n)
+from reliability_collector import (
+    choose_reference_station, score_records, department_codes_for_city, nearest_stations,
+)
 
 
 
