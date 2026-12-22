@@ -376,8 +376,8 @@ class MainActivity : Activity() {
     private fun maybeCheckForUpdates() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val lastCheck = prefs.getLong("last_update_check", 0L)
-        if (System.currentTimeMillis() - lastCheck < 24L * 60L * 60L * 1000L) return
-        prefs.edit().putLong("last_update_check", System.currentTimeMillis()).apply()
+        // Une vérification automatique par semaine ; une vérification manuelle reste disponible dans À propos.
+        if (System.currentTimeMillis() - lastCheck < 7L * 24L * 60L * 60L * 1000L) return
         checkForUpdates(automatic = true)
     }
 
@@ -408,6 +408,12 @@ class MainActivity : Activity() {
                     }
                 }
                 if (apkUrl == null) throw IllegalStateException("Aucun APK n'est attaché à la dernière Release GitHub.")
+                // N'enregistrer la date qu'après une réponse GitHub exploitable : une panne réseau
+                // ne doit pas repousser la prochaine tentative automatique d'une semaine.
+                if (automatic) {
+                    getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+                        .putLong("last_update_check", System.currentTimeMillis()).apply()
+                }
                 val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
                 fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
                 val currentParts = parts(current)
@@ -995,7 +1001,22 @@ class MainActivity : Activity() {
                 val y = bottom - plotHeight * tick / 4f
                 paint.color = Color.rgb(229,234,241)
                 canvas.drawLine(left, y, right, y, paint)
-                // Conserver les lignes de repère horizontales sans afficher les valeurs min/max.
+            }
+            // Axe vertical et graduations de température sur la gauche.
+            paint.color = Color.rgb(155,166,180)
+            paint.strokeWidth = dp(1).toFloat()
+            canvas.drawLine(left, top, left, bottom, paint)
+            for (tick in 0..4) {
+                val y = bottom - plotHeight * tick / 4f
+                canvas.drawLine(left - dp(4), y, left, y, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = muted
+                paint.textSize = dp(9).toFloat()
+                paint.textAlign = Paint.Align.RIGHT
+                val value = minY + (maxY - minY) * tick / 4f
+                canvas.drawText(String.format(Locale.FRANCE, "%.0f°", value), left - dp(7), y + dp(3), paint)
+                paint.style = Paint.Style.STROKE
+                paint.color = Color.rgb(155,166,180)
             }
             val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                 .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
@@ -1022,36 +1043,7 @@ class MainActivity : Activity() {
                 }
                 canvas.drawPath(path, paint)
             }
-            // Deux repères seulement par tranche de six heures : extrêmes de tous les modèles.
-            paint.style = Paint.Style.FILL
-            paint.textSize = dp(8).toFloat()
-            paint.textAlign = Paint.Align.CENTER
-            fun pointX(point: Pair<Double, Float>) =
-                left + ((point.first - minX) / (maxX - minX)).toFloat() * plotWidth
-            fun pointY(point: Pair<Double, Float>) =
-                bottom - ((point.second - minY) / (maxY - minY).coerceAtLeast(1f)) * plotHeight
-            for (segment in 0 until 4) {
-                val segmentStart = minX + segment * 6.0 * 3600.0
-                val segmentEnd = segmentStart + 6.0 * 3600.0
-                val candidates = series.flatMapIndexed { modelIndex, modelPoints ->
-                    modelPoints.filter {
-                        it.first <= maxX && it.first >= segmentStart &&
-                            (it.first < segmentEnd || segment == 3 && it.first <= segmentEnd)
-                    }.map { point -> point to modelIndex }
-                }
-                val low = candidates.minByOrNull { it.first.second } ?: continue
-                val high = candidates.maxByOrNull { it.first.second } ?: continue
-                paint.color = colors[high.second % colors.size]
-                canvas.drawText(
-                    String.format(Locale.FRANCE, "%.0f°", high.first.second),
-                    pointX(high.first), (pointY(high.first) - dp(7)).coerceAtLeast(top + dp(8)), paint
-                )
-                paint.color = colors[low.second % colors.size]
-                canvas.drawText(
-                    String.format(Locale.FRANCE, "%.0f°", low.first.second),
-                    pointX(low.first), (pointY(low.first) + dp(12)).coerceAtMost(bottom + dp(24)), paint
-                )
-            }
+
         }
     }
 
