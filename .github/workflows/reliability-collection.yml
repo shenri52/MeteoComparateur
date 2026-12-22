@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: reliability-collection
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   collect:
