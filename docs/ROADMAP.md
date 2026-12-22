@@ -114,7 +114,7 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Retirer ACCESS_FINE_LOCATION et ne demander que ACCESS_COARSE_LOCATION ; utiliser le fournisseur réseau pour « Ma position ».
 - [x] Déplacer la destination des collectes automatiques vers la branche dédiée reliability-data ; l’application lit désormais le résumé depuis cette branche.
 - [ ] Configurer la protection de main et des tags v* dans les règles GitHub après validation du déplacement des données.
-- [ ] Ajouter la vérification SHA-256 de SHA256SUMS.txt avant l’installation de l’APK.
+- [x] Vérifier le SHA-256 de l’APK téléchargé à partir du champ `digest` de l’asset GitHub Release, puis contrôler le certificat de signature attendu avant d’ouvrir l’installateur. `SHA256SUMS.txt` reste publié comme contrôle externe.
 - [ ] Généraliser et tester sur téléphone le nettoyage des anciens APK et des entrées DownloadManager.
 - [ ] Vérifier la couverture des stations horaires en Corse (2A et 2B).
 - [ ] Tester sur le HONOR la mise à jour et les permissions de localisation de la version 0.14.7.
