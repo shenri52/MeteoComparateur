@@ -375,7 +375,7 @@ class MainActivity : Activity() {
 
     private fun maybeCheckForUpdates() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-        val lastCheck = prefs.getLong("last_update_check", 0L)
+        val lastCheck = prefs.getLong("last_successful_update_check", 0L)
         // Une vérification automatique par semaine ; une vérification manuelle reste disponible dans À propos.
         if (System.currentTimeMillis() - lastCheck < 7L * 24L * 60L * 60L * 1000L) return
         checkForUpdates(automatic = true)
@@ -412,7 +412,7 @@ class MainActivity : Activity() {
                 // ne doit pas repousser la prochaine tentative automatique d'une semaine.
                 if (automatic) {
                     getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
-                        .putLong("last_update_check", System.currentTimeMillis()).apply()
+                        .putLong("last_successful_update_check", System.currentTimeMillis()).apply()
                 }
                 val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
                 fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
