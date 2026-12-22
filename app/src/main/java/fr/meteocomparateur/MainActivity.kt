@@ -279,6 +279,41 @@ class MainActivity : Activity() {
                         }
                         checks[id] = check
                         panel.addView(check, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+
+                        val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
+                        val configuredStation = city.optJSONObject("selected_station")?.optString("id").orEmpty()
+                        val stationKey = "reliability_station_$id"
+                        val stationPrefs = prefs.getString(stationKey, configuredStation).orEmpty()
+                        val currentStation = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == stationPrefs }
+                        val stationButton = Button(this).apply {
+                            isAllCaps = false
+                            textSize = 11f
+                            text = currentStation?.let {
+                                "Station : ${it.optString("name")} • ${it.optString("distance_km")} km"
+                            } ?: "Choisir la station de référence"
+                            setOnClickListener {
+                                val options = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
+                                if (options.isEmpty()) {
+                                    android.widget.Toast.makeText(this@MainActivity, "Aucune station proposée.", android.widget.Toast.LENGTH_SHORT).show()
+                                } else {
+                                    val labels = options.map { "${it.optString("name")} — ${it.optString("distance_km")} km" }.toTypedArray()
+                                    val checkedIndex = options.indexOfFirst { it.optString("id") == prefs.getString(stationKey, configuredStation) }
+                                    AlertDialog.Builder(this@MainActivity)
+                                        .setTitle("Station de référence — ${city.optString("city")}")
+                                        .setSingleChoiceItems(labels, checkedIndex) { stationDialog, selectedIndex ->
+                                            val chosen = options[selectedIndex]
+                                            prefs.edit().putString(stationKey, chosen.optString("id")).apply()
+                                            text = "Station : ${chosen.optString("name")} • ${chosen.optString("distance_km")} km"
+                                            stationDialog.dismiss()
+                                        }
+                                        .setNegativeButton("Annuler", null).show()
+                                }
+                            }
+                        }
+                        panel.addView(stationButton, LinearLayout.LayoutParams(-1, dp(40)).apply {
+                            leftMargin = dp(20); rightMargin = dp(4); bottomMargin = dp(8)
+                        })
                     }
                     panel.addView(label("La sélection est enregistrée sur ce téléphone. La liste disponible est alimentée par le référentiel central du projet.", 11f, muted).apply {
                         setPadding(0, dp(12), 0, 0)
