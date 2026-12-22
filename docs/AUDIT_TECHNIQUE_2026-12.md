@@ -88,7 +88,7 @@ Compatibilité officielle : AGP 8.13 requiert Gradle 8.13 ; Java 17 est compatib
 
 ## 6. Actions restantes
 
-1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel ; le manifeste interdit explicitement le trafic HTTP en clair.
+1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel ; le manifeste interdit explicitement le trafic HTTP en clair et l'URL de mise à jour est limitée aux Releases officielles.
 2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
 3. Tester la purge des caches sur l'appareil après plusieurs changements de ville.
 4. Vérifier les rapports Gradle générés par la CI après la mise à niveau AGP 8.13.2 / Gradle 8.13 ; compléter le scan des dépendances et envisager l'épinglage des actions par SHA.
