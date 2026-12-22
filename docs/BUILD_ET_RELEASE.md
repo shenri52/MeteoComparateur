@@ -43,9 +43,9 @@ La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour 0.14.3
 
 ## État de la migration de signature — décembre 2026
 
-La version publiée 0.14.6 utilise encore l'ancien certificat Android debug. La nouvelle clé de publication dédiée a été créée localement ; son empreinte SHA-256 est `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`. Les quatre secrets de dépôt GitHub ont été configurés par le propriétaire. La migration Gradle/workflows est préparée dans une Pull Request et n'est pas encore activée sur `main`.
+La version publiée 0.14.6 utilise encore l'ancien certificat Android debug. La nouvelle clé de publication dédiée a été créée localement ; son empreinte SHA-256 est `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`. Les quatre secrets de dépôt GitHub ont été configurés par le propriétaire. La migration Gradle/workflows a été fusionnée dans `main` via la PR #21. Le build de confiance sur `main` doit encore être exécuté manuellement pour confirmer l'accès aux secrets et le certificat des deux APK.
 
-Les compilations de Pull Request et des branches autres que `main` utilisent une clé temporaire jetable. Les compilations de confiance sur `main` et les publications de tags utilisent les secrets de dépôt. Le workflow de publication vérifie que le commit du tag appartient à l'historique de `main`, puis contrôle l'empreinte du keystore et de l'APK avant toute publication.
+Les compilations de Pull Request et des branches autres que `main` utilisent une clé temporaire jetable. Les compilations de confiance sur `main` et les publications de tags utilisent les secrets de dépôt. La compilation de PR #21 (#279) a réussi avec la clé temporaire ; elle ne valide pas encore les secrets de publication. Le workflow de publication vérifie que le commit du tag appartient à l'historique de `main`, puis contrôle l'empreinte du keystore et de l'APK avant toute publication.
 
 Ne pas publier la version 0.14.7 avant la réussite d'une compilation signée avec la nouvelle clé et la préparation de la transition sur téléphone. La transition impose une désinstallation unique. L'APK de transition doit être conservé dans le dossier public Téléchargements avant la désinstallation, car les données privées de l'application seront supprimées.
 
