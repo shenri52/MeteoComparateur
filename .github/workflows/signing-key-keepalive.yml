@@ -1,4 +1,4 @@
-name: Keep Android signing key alive
+name: Verify Android release signing key
 
 on:
   schedule:
@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   verify-key:
-    name: Refresh and verify persistent Android signing key
+    if: github.ref == 'refs/heads/main'
+    name: Verify protected release signing secret
     runs-on: ubuntu-latest
     steps:
       - name: Set up Java
@@ -19,17 +20,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Restore persistent signing key cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: ~/.android/debug.keystore
-          key: meteocomparateur-debug-signing-key-v1
-
-      - name: Verify key without rotating it
+      - name: Decode and verify signing secret
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          test -s "$HOME/.android/debug.keystore" || {
-            echo "::error::Clé persistante introuvable. Ne pas générer une nouvelle clé : contacter le mainteneur avant toute publication."
-            exit 1
-          }
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          set -euo pipefail
+          : "\${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64 repository secret}"
+          : "\${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD repository secret}"
+          : "\${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS repository secret}"
+          KEYSTORE_PATH="$RUNNER_TEMP/meteocomparateur-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          KEY_CERT=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
+          EXPECTED_CERT="9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757"
+          test "$KEY_CERT" = "$EXPECTED_CERT"
+          echo "La clé de signature est lisible et son certificat correspond à l'empreinte attendue."
