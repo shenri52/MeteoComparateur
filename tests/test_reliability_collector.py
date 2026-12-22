@@ -3,10 +3,10 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
-import reliability_collector as collector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import reliability_collector as collector
 
 from reliability_collector import (
     choose_reference_station, score_records, department_codes_for_city, nearest_stations, build_reference_cities,
