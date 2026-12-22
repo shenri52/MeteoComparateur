@@ -311,7 +311,7 @@ class MainActivity : Activity() {
                     reliabilityContainer.removeAllViews()
                     reliabilityContainer.addView(sectionTitle("Fiabilité des modèles"))
                     reliabilityContainer.addView(label(
-                        "Résultats calculés automatiquement sur trois communes de référence par département et les stations Météo-France les plus proches. Collecte toutes les 6 heures ; observations vérifiées après 96 h.",
+                        "Résultats calculés automatiquement sur une commune proche du centre de chaque département métropolitain et les deux stations Météo-France les plus proches. Collecte toutes les 6 heures ; observations vérifiées après 96 h.",
                         12f, muted
                     ).apply { setPadding(0, 0, 0, dp(12)) })
                     val updated = summary.optString("updated_at", "")
