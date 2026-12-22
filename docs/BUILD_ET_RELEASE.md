@@ -1,35 +1,59 @@
-# Automatisation Android (GitHub Actions)
+# Compilation et publication Android
 
-Deux workflows sont prévus dans `.github/workflows/` :
+## Workflows GitHub Actions
 
-- **`build-apk.yml`** : compile l'APK de débogage lors des changements de code Android sur `main` et les branches `feature/**`, ainsi que lors des Pull Requests vers `main`. L'APK est conservé comme artefact GitHub pendant 14 jours. Un lancement manuel est également possible depuis l'onglet Actions.
-- **`release-apk.yml`** : se déclenche lorsqu'un tag commençant par `v` est poussé (par exemple `v1.0.0`). Il compile l'APK, calcule son empreinte SHA-256 et crée une Release GitHub avec les fichiers en pièces jointes.
+Deux workflows sont utilisés :
 
-## Compilation de développement
+- `.github/workflows/build-apk.yml` : compile les APK Debug et Release personnelles sur les changements Android, les Pull Requests et les lancements manuels. Les deux fichiers sont conservés comme artefacts GitHub pendant 14 jours.
+- `.github/workflows/release-apk.yml` : se déclenche lorsqu'un tag commençant par `v` est poussé. Il compile l'APK Release, vérifie le paquet et la signature, calcule le SHA-256 du fichier et crée une Release GitHub.
 
-Le workflow installe Java 17 et Gradle 8.9 sur son environnement temporaire GitHub, puis lance `gradle assembleDebug`. Le wrapper Gradle n'est donc pas nécessaire dans le dépôt à ce stade.
+## Identité de l'application
 
-L'APK de test est signé automatiquement avec le certificat Debug Android. Il est destiné aux essais, pas à une diffusion publique comme version finale.
+L'identifiant de paquet utilisé pour l'installation directe est :
 
-## Signature de production
+```
+fr.meteocomparateur.debug
+```
 
-Avant une première publication de production, nous configurerons la signature `release` avec un keystore privé et des secrets GitHub Actions (keystore, mot de passe, alias et mot de passe de la clé). Ces secrets ne seront jamais ajoutés au dépôt. Le workflow de Release pourra alors passer de `assembleDebug` à `assembleRelease` et joindre l'APK de production signé.
+Les variantes Debug et Release personnelles conservent volontairement le même identifiant de paquet. Elles sont signées avec la même clé persistante conservée dans le cache GitHub Actions.
 
-La clé devra également être conservée dans une sauvegarde privée et sécurisée. Sa perte pourrait empêcher de publier des mises à jour compatibles avec les installations existantes.
+L'empreinte SHA-256 du certificat actuellement utilisé est :
 
-## Créer une version publique
+```
+87845e7a0c6a59818b74ea504db9150fee04b524e8926bbd6119a62e59f38f93
+```
 
-Après validation du code et fusion dans `main`, créer puis pousser un tag versionné, par exemple :
+Le workflow vérifie automatiquement que les deux APK ont le même identifiant de paquet et la même empreinte de certificat. Ne jamais supprimer, régénérer ou remplacer la clé persistante : cela empêcherait Android de reconnaître les mises à jour ultérieures.
+
+Cette méthode est adaptée à une distribution personnelle par APK. Elle n'est pas destinée à une publication Google Play.
+
+## Migration de l'ancienne version
+
+La version 0.13.3 distribuée précédemment avait le certificat SHA-256 :
+
+```
+75b5cbcb1f873afc87e32bf92419b38895c4c797052229a082fc814692e52d2b
+```
+
+La version 0.14.0 utilise un certificat différent. Android interdit une mise à jour par-dessus une application signée par un autre certificat. Il faut donc désinstaller une seule fois l'ancienne 0.13.3 avant d'installer 0.14.0. Les versions suivantes pourront se mettre à jour par-dessus, à condition de conserver l'identifiant et le certificat actuels.
+
+## Construire une version
+
+Le workflow de compilation produit :
+- `debug/MeteoComparateur.apk` : APK de développement ;
+- `release/MeteoComparateur-0.14.0.apk` : APK personnelle Release, sans suffixe de version dans le nom de paquet.
+
+Pour publier une version GitHub officielle, fusionner d'abord les changements validés dans `main`, puis créer et pousser un tag :
 
 ```powershell
 git checkout main
 git pull
-git tag v1.0.0
-git push origin v1.0.0
+git tag v0.14.0
+git push origin v0.14.0
 ```
 
-Ne pas pousser un tag tant que la version n'est pas prête à être publiée. Le workflow de Release reste séparé du workflow de compilation de test.
+Le workflow de Release se charge alors de compiler l'APK et de l'attacher à la Release GitHub.
 
-## État actuel
+## Mise à jour automatique depuis l'application
 
-Le squelette Android est en place : module `app`, activité Kotlin minimale et configuration Gradle. La première exécution de GitHub Actions doit maintenant confirmer que le projet compile et que l'APK Debug est bien archivé.
+La détection d'une nouvelle version et le téléchargement/installation guidés depuis l'application ne sont pas encore développés. Pour le moment, les APK sont récupérées depuis les artefacts GitHub Actions ou depuis une Release GitHub une fois celle-ci publiée.
