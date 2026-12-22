@@ -1,0 +1,84 @@
+# Feuille de route — MeteoComparateur
+
+Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réellement intégrés, ceux vérifiés automatiquement et les validations qui nécessitent encore un recul statistique ou un essai sur téléphone.
+
+## Réalisé
+
+### Fiabilité et observations
+- [x] Source d'observation principale : CSV horaires Météo-France publiés sur data.gouv.fr.
+- [x] Détection dynamique de la ressource départementale la plus récente.
+- [x] Chaumont configurée comme ville de validation.
+- [x] Recherche des stations dans le département principal et les départements limitrophes déclarés : 52, 10, 21, 51, 55, 70 et 88.
+- [x] Sélection des deux stations les plus proches dans un rayon maximal de 80 km.
+- [x] Scores et archives séparés par station ; aucun mélange des séries.
+- [x] Choix de la station depuis Paramètres, conservé localement sur le téléphone.
+- [x] Tests unitaires de normalisation des départements, recherche géographique, sélection explicite et séparation des scores.
+- [x] Collecte réelle multi-départements réussie : sept fichiers départementaux chargés, aucune erreur de département, deux stations candidates, 359 observations horaires par station et aucune erreur de prévision sur le run de validation.
+- [x] Collecte automatique toutes les six heures, indépendante de l'ouverture de l'application.
+
+### Interface
+- [x] Nouvelle base d'accueil avec logo comparatif.
+- [x] Sélecteur de ville et localisation ponctuelle.
+- [x] Accès rapide au résumé, au détail horaire et à la fiabilité.
+- [x] Paramètres avec sélection de villes suivies et de station de référence.
+- [x] Version affichée mise à jour en 0.14.0.
+
+### Compilation et signature
+- [x] Version 0.14.0 / versionCode 17.
+- [x] Compilation Debug et Release personnelle réussie.
+- [x] Identifiant de paquet identique pour les deux variantes : `fr.meteocomparateur.debug`.
+- [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 vérifiée dans GitHub Actions.
+- [x] APK Debug et APK Release produites comme artefacts distincts.
+- [x] PR #3 fusionnée dans `main`.
+
+## À faire — priorités immédiates
+
+### Fiabilité statistique
+- [ ] Attendre les premières échéances ayant dépassé 96 heures ; les premières prévisions ne sont pas encore assez anciennes au 22/12/2026.
+- [ ] Vérifier les premiers scores réels, leurs échantillons, leur MAE, leur biais et leur RMSE.
+- [ ] Surveiller plusieurs semaines pour confirmer que les scores restent cohérents et représentatifs.
+- [ ] Vérifier la pertinence climatologique des stations retenues (altitude, exposition, environnement), au-delà de la seule distance.
+
+### Villes suivies
+- [ ] Ajouter jusqu'à quatre villes supplémentaires au référentiel central. Seule Chaumont est actuellement configurée ; chaque ville doit avoir des coordonnées de référence et sa liste de départements limitrophes.
+- [ ] Après chaque ajout, vérifier les deux stations candidates, leurs distances, la disponibilité des relevés et les éventuelles erreurs de ressources.
+- [ ] Vérifier le fonctionnement de la sélection locale de cinq villes dans l'application.
+
+### Mise à jour Android
+- [ ] Installer la Release personnelle 0.14.0 sur le téléphone et vérifier qu'elle remplace bien l'application existante.
+- [ ] Comparer, si l'installation est encore refusée, le certificat de l'application déjà installée avec l'empreinte SHA-256 publiée par le workflow. Une ancienne APK signée avec un autre certificat ne peut pas être mise à jour par-dessus : une désinstallation unique sera alors nécessaire.
+- [ ] Vérifier qu'une version 0.14.1 signée avec la même clé s'installe par-dessus 0.14.0 sans désinstallation.
+- [ ] Créer et tester la première Release GitHub taguée `v0.14.0`.
+- [ ] Développer la détection des nouvelles versions et l'installation guidée depuis l'application. Cette fonction n'est pas encore implémentée.
+
+## À faire — interface et ergonomie
+
+- [ ] Recueillir le retour détaillé de l'utilisateur sur les écrans et appliquer les corrections demandées.
+- [ ] Vérifier l'ensemble des écrans sur le téléphone HONOR sous Android 13 : tailles, alignements, défilements, clavier et lisibilité.
+- [ ] Finaliser les espacements, libellés, couleurs et états vides après ce retour.
+- [ ] Ajuster si nécessaire le logo et l'icône d'application à partir du retour utilisateur.
+- [ ] Vérifier les parcours complets : choix de ville, actualisation, résumé, détail horaire, paramètres et fiabilité.
+
+## À faire — données et fournisseurs
+
+- [ ] Continuer l'audit des sources, unités, horaires UTC/locales, échéances et fenêtres de cumul.
+- [ ] Contrôler les erreurs et valeurs manquantes de chaque fournisseur sur plusieurs jours.
+- [ ] Étudier le score de précipitations uniquement lorsque les cumuls observés et prévus seront strictement comparables.
+- [ ] Réévaluer l'intégration d'observations Infoclimat seulement si les conditions de jeton, licence et adresse IP sont compatibles avec une collecte automatisée.
+- [ ] Garder Plein Champ et Météociel en attente : aucune intégration ni extraction web fragile n'est prévue à ce stade.
+
+## À faire — historique, sécurité et finition
+
+- [ ] Contrôler la taille des archives et le comportement de la rétention sur plusieurs mois.
+- [ ] Étudier une visualisation de l'évolution mensuelle de la fiabilité.
+- [ ] Réaliser un audit de sécurité : permissions Android, données locales, dépendances, secrets et workflows GitHub.
+- [ ] Vérifier les sauvegardes et la pérennité de la clé de signature CI. Ne jamais supprimer ou remplacer cette clé après distribution.
+- [ ] Effectuer une validation générale avant de considérer la version comme stabilisée.
+
+## Points de vigilance
+
+- Les scores sont encore vides ou trop peu nombreux : une collecte réussie ne signifie pas encore qu'un classement de modèles est statistiquement fiable.
+- L'application ne peut sélectionner que les villes déjà ajoutées au référentiel central. Les paramètres du téléphone ne créent pas de nouvelles collectes GitHub.
+- Le choix de station est local à chaque téléphone ; il ne modifie pas les données centrales.
+- La clé persistante de CI doit rester stable. Si l'ancienne application a été signée avec un autre certificat, Android imposera une désinstallation unique avant de pouvoir utiliser cette nouvelle chaîne de mises à jour.
+- Les APK Release actuelles sont des versions personnelles signées avec la clé de CI, et non des versions destinées au Google Play Store.
