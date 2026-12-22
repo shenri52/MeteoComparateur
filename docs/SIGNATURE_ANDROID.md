@@ -1,49 +1,38 @@
-# Signature Android et mises à jour
+# Signature Android — état réel et migration prévue
 
-## Pourquoi les mises à jour échouaient
+## Signature actuellement utilisée
 
-Les APK de test sont construits avec la variante `debug`. Le suffixe de cette variante est `.debug` et sa clé de signature ne doit pas servir de clé durable de publication.
+La version publiée 0.14.6 et les versions précédentes de cette chaîne utilisent le fichier `~/.android/debug.keystore`, alias `androiddebugkey`, mot de passe `android`. Gradle applique cette signature aux variantes Debug et Release. Le workflow GitHub Actions restaure le fichier depuis le cache `meteocomparateur-debug-signing-key-v1`.
 
-Le contrôle des deux artefacts GitHub Actions de décembre 2026 a montré deux certificats différents :
-- APK construit depuis `feature/android-foundation` : empreinte SHA-256 du certificat `cc1172270d1c08b9ea657bf25e164f83a36a3a08582d430cc3c99fa589544758` ;
-- APK construit depuis `main` : empreinte SHA-256 du certificat `087857d7a333b39ec6c71ae7532713feeb54b321885a3b91f4e2896b395794e6`.
+Empreinte SHA-256 actuelle du certificat :
 
-Android refuse une mise à jour si le nom de package est identique mais que le certificat est différent. Une compilation réussie ne suffit donc pas.
-
-## Signature durable de la version publiée
-
-Le workflow `.github/workflows/release-apk.yml` construit désormais la variante `release`, avec le même nom de package stable `fr.meteocomparateur` et une clé privée durable stockée dans les secrets GitHub Actions. La clé n'est jamais commise dans le dépôt.
-
-### Créer la clé sur un PC Windows
-
-Dans PowerShell, exécuter :
-
-```powershell
-keytool -genkeypair -v -keystore MeteoComparateur-release.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias meteocomparateur -dname "CN=MeteoComparateur, O=shenri52, C=FR"
+```
+6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38
 ```
 
-Choisir un mot de passe solide et le conserver dans un gestionnaire de mots de passe. Ne jamais perdre le fichier `MeteoComparateur-release.jks` ni ses mots de passe : toutes les futures mises à jour devront être signées avec cette même clé.
+**Important :** cette clé est persistante et contrôlée par le workflow, mais elle n'est pas une clé de publication dédiée protégée par les Secrets GitHub. Le mot de passe est connu et la clé est conservée dans un cache Actions. Il ne faut donc pas présenter cette configuration comme une clé privée de release correctement protégée.
 
-### Ajouter les secrets au dépôt
+L'application 0.14.7 vérifie l'empreinte du certificat de l'APK téléchargé avant de transmettre le fichier à l'installateur Android. L'empreinte épinglée doit être mise à jour au moment de la migration.
 
-Dans GitHub : Settings → Secrets and variables → Actions → New repository secret.
+## Migration vers une vraie clé de publication
 
-Créer les quatre secrets suivants :
-- `ANDROID_KEYSTORE_BASE64` : contenu Base64 du fichier JKS ;
-- `ANDROID_KEYSTORE_PASSWORD` : mot de passe du keystore ;
-- `ANDROID_KEY_ALIAS` : `meteocomparateur` ;
-- `ANDROID_KEY_PASSWORD` : mot de passe de la clé.
+La migration est volontairement en attente de la création de la clé et de la configuration des Secrets GitHub. Ne pas modifier le certificat de signature dans Gradle avant d'avoir réalisé les étapes suivantes.
 
-Pour obtenir le contenu Base64 dans PowerShell :
+1. Générer localement un keystore JKS dédié à MeteoComparateur, avec un mot de passe robuste.
+2. Conserver une copie chiffrée hors ligne du fichier JKS et des mots de passe, dans un emplacement sauvegardé.
+3. Configurer les secrets de dépôt GitHub Actions :
+   - `ANDROID_KEYSTORE_BASE64` : contenu Base64 du keystore ;
+   - `ANDROID_KEYSTORE_PASSWORD` : mot de passe du keystore ;
+   - `ANDROID_KEY_ALIAS` : alias choisi ;
+   - `ANDROID_KEY_PASSWORD` : mot de passe de la clé.
+4. Modifier Gradle et les workflows pour décoder le keystore uniquement dans le runner de confiance. Les Pull Requests ne doivent jamais avoir accès à ces secrets.
+5. Vérifier la signature et son empreinte sur un APK de test avant toute publication.
+6. Mettre à jour l'empreinte épinglée dans l'application et publier la version de transition.
 
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes(".\MeteoComparateur-release.jks"))
-```
+Android n'autorise pas le remplacement d'une application installée par un APK portant un certificat différent. Le passage à cette nouvelle clé nécessitera donc une désinstallation puis une installation propre de la version de transition. Les versions suivantes devront conserver la nouvelle clé sans exception.
 
-Ne pas coller le fichier JKS, les mots de passe ou la valeur Base64 dans un commit, une issue ou le code source.
+## Protection de GitHub
 
-Une fois ces secrets ajoutés, un tag `v*` déclenche la génération de l'APK publié. Le workflow vérifie sa signature avant de créer la release.
+La double authentification du compte est déjà activée par le propriétaire du dépôt. Il reste à configurer des règles de protection pour `main` et les tags `v*` : fusion par Pull Request, contrôles CI requis, interdiction de force-push et protection contre la suppression ou le déplacement des tags de publication.
 
-## Transition depuis les anciennes versions
-
-Les APK de test précédents peuvent être signés avec une autre clé et/ou porter le suffixe de package `.debug`. Android ne permet pas de remplacer une application par une APK de même package signée avec un autre certificat. Une désinstallation unique peut donc être nécessaire pour passer à la première version publiée. Les mises à jour suivantes devront conserver la clé de publication créée ci-dessus.
+La collecte des données météo doit écrire uniquement dans la branche `reliability-data`, jamais dans `main`.

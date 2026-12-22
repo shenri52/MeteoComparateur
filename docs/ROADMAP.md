@@ -105,3 +105,22 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Épingler toutes les Actions GitHub sur leurs SHA complets ; archiver et désactiver les anciens workflows de publication 0.14.2, 0.14.4 et 0.14.5.
 - [x] Valider les tests, les compilations Debug/Release, la signature stable et publier la Release v0.14.6 avec MeteoComparateur.apk et son SHA-256 (runs 51065552870, 51065981035 et 51065981043).
 - [ ] Tester sur le HONOR la mise à jour 0.14.5 vers 0.14.6 et vérifier la suppression automatique du fichier APK téléchargé.
+
+
+## Version 0.14.7 — sécurité et fiabilité
+
+- [ ] Migrer vers une clé Android de publication dédiée, protégée par les Secrets GitHub et sauvegardée hors ligne. Ne pas activer la nouvelle clé avant la création et la vérification des secrets ; cette migration imposera une réinstallation unique.
+- [x] Vérifier le certificat de signature de l’APK téléchargé avant d’ouvrir l’installateur Android (empreinte actuelle épinglée, à remplacer lors de la migration de clé).
+- [x] Retirer ACCESS_FINE_LOCATION et ne demander que ACCESS_COARSE_LOCATION ; utiliser le fournisseur réseau pour « Ma position ».
+- [x] Déplacer la destination des collectes automatiques vers la branche dédiée reliability-data ; l’application lit désormais le résumé depuis cette branche.
+- [ ] Configurer la protection de main et des tags v* dans les règles GitHub après validation du déplacement des données.
+- [ ] Ajouter la vérification SHA-256 de SHA256SUMS.txt avant l’installation de l’APK.
+- [ ] Généraliser et tester sur téléphone le nettoyage des anciens APK et des entrées DownloadManager.
+- [ ] Vérifier la couverture des stations horaires en Corse (2A et 2B).
+- [ ] Tester sur le HONOR la mise à jour et les permissions de localisation de la version 0.14.7.
+
+## Évolutions fonctionnelles après sécurisation
+
+- [ ] Reprendre les améliorations de l’interface : finition visuelle et ergonomique des écrans, graphiques et légendes.
+- [ ] Étudier la recommandation automatique du meilleur modèle à partir des scores de fiabilité historiques, avec seuil d’échantillons et niveau de confiance.
+- [ ] Poursuivre le suivi des collectes nationales, de la qualité des observations et des scores de fiabilité.

@@ -66,8 +66,17 @@ class MainActivity : Activity() {
             if (id < 0 || id != prefs.getLong("update_download_id", -2L)) return
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
             val uri = manager.getUriForDownloadedFile(id)
-            if (uri == null) {
+            val apkFile = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+                ?.let { java.io.File(it, "MeteoComparateur-update.apk") }
+            if (uri == null || apkFile == null || !apkFile.isFile) {
                 android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            if (!verifyDownloadedUpdate(apkFile)) {
+                manager.remove(id)
+                runCatching { apkFile.delete() }
+                prefs.edit().remove("update_download_id").remove("pending_update_uri").apply()
+                android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
             prefs.edit().putString("pending_update_uri", uri.toString()).putBoolean("update_permission_prompted", false).apply()
@@ -277,7 +286,7 @@ class MainActivity : Activity() {
         reliabilityContainer.addView(status)
         worker.execute {
             try {
-                val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/main/data/reliability-summary.json"
+                val address = "https://raw.githubusercontent.com/shenri52/MeteoComparateur/reliability-data/data/reliability-summary.json"
                 val connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection).apply {
                     connectTimeout = 12000
                     readTimeout = 20000
@@ -477,34 +486,67 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun cleanupInstalledUpdateDownload() {
-        val apkFile = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
-            ?.let { java.io.File(it, "MeteoComparateur-update.apk") } ?: return
-        if (!apkFile.isFile) return
-
-        // Ne supprimer que si l'APK téléchargé est déjà installé ou plus ancien.
-        // Si l'utilisateur a annulé l'installation, son versionCode reste supérieur : le fichier est conservé.
-        val downloaded = runCatching { packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0) }.getOrNull()
-            ?: return
-        val installed = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-            ?: return
-        if (downloaded.packageName != packageName || downloaded.versionCode > installed.versionCode) return
-
-        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-        val downloadId = prefs.getLong("update_download_id", -1L)
-        if (downloadId > 0L) {
-            runCatching {
-                (getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).remove(downloadId)
-            }
+    private fun verifyDownloadedUpdate(apkFile: java.io.File): Boolean {
+        val archive = runCatching {
+            packageManager.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+        }.getOrNull() ?: return false
+        if (archive.packageName != packageName) return false
+        @Suppress("DEPRECATION")
+        val signatures = archive.signatures ?: return false
+        val expectedCertificate = "6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38"
+        return signatures.any { signature ->
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+            digest.joinToString("") { "%02x".format(it) } == expectedCertificate
         }
-        runCatching { apkFile.delete() }
-        prefs.edit()
-            .remove("update_download_id")
-            .remove("pending_update_uri")
-            .remove("update_permission_prompted")
-            .apply()
     }
 
+    private fun cleanupInstalledUpdateDownload() {
+        val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: return
+        val installed = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+        var removedAny = false
+        var hasNewerPendingApk = false
+
+        // Ne supprimer que les APK de cette application déjà installés ou plus anciens.
+        // Un APK plus récent reste disponible si l’installation a été annulée ou reportée.
+        directory.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("MeteoComparateur") && it.extension.equals("apk", true) }
+            ?.forEach { apkFile ->
+                val downloaded = runCatching { packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0) }.getOrNull()
+                    ?: return@forEach
+                if (downloaded.packageName != packageName) return@forEach
+                if (downloaded.versionCode > installed.versionCode) {
+                    hasNewerPendingApk = true
+                } else if (runCatching { apkFile.delete() }.getOrDefault(false)) {
+                    removedAny = true
+                }
+            }
+
+        // Garder le fichier et les préférences si l'installation d'une version plus récente
+        // a été annulée ou reportée ; l'utilisateur pourra reprendre ce téléchargement.
+        if (hasNewerPendingApk) return
+
+        // Purger les anciennes entrées terminées ; ne jamais toucher un téléchargement en cours.
+        if (removedAny || !java.io.File(directory, "MeteoComparateur-update.apk").exists()) {
+            val cursor = runCatching { manager.query(android.app.DownloadManager.Query()) }.getOrNull()
+            cursor?.use { rows ->
+                val idColumn = rows.getColumnIndex(android.app.DownloadManager.COLUMN_ID)
+                val titleColumn = rows.getColumnIndex(android.app.DownloadManager.COLUMN_TITLE)
+                val statusColumn = rows.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS)
+                while (rows.moveToNext()) {
+                    if (idColumn < 0 || titleColumn < 0 || statusColumn < 0) continue
+                    if (rows.getString(titleColumn).orEmpty() == "Météo Comparateur" &&
+                        rows.getInt(statusColumn) == android.app.DownloadManager.STATUS_SUCCESSFUL) {
+                        runCatching { manager.remove(rows.getLong(idColumn)) }
+                    }
+                }
+            }
+        }
+
+        prefs.edit().remove("update_download_id").remove("pending_update_uri")
+            .remove("update_permission_prompted").apply()
+    }
     private fun installPendingUpdateIfAllowed() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val pending = prefs.getString("pending_update_uri", null) ?: return
@@ -1094,11 +1136,14 @@ class MainActivity : Activity() {
     }
 
     private fun locateMe() {
-        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),4102);return
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 4102)
+            return
         }
-        val manager=getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val provider=listOf(LocationManager.NETWORK_PROVIDER,LocationManager.GPS_PROVIDER).firstOrNull{try{manager.isProviderEnabled(it)}catch(_:Exception){false}}
+        val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val provider = LocationManager.NETWORK_PROVIDER.takeIf {
+            try { manager.isProviderEnabled(it) } catch (_: Exception) { false }
+        }
         if(provider==null){weatherStatus.text="Activez la localisation pour utiliser Ma position.";return}
         weatherStatus.text="Localisation ponctuelle en cours…"
         val listener=object:LocationListener{
