@@ -37,7 +37,7 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 
 - [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
 - [ ] Fusionner la branche après réussite des tests et validation de la collecte nationale.
-- [ ] Vérifier la publication de la Release GitHub `v0.14.3`, reconstruite depuis le commit applicatif testé `9c8307c` ; le workflow de publication est en cours.
+- [x] Release GitHub `v0.14.3` publiée depuis le commit applicatif testé `9c8307c`, avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
 - [ ] Publier la Release GitHub `v0.14.4` après réussite CI et validation de l'APK.
 
 ## Prochaine version 0.14.4 — ajustements d'interface demandés
