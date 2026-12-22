@@ -482,15 +482,13 @@ class MainActivity : Activity() {
             ?.let { java.io.File(it, "MeteoComparateur-update.apk") } ?: return
         if (!apkFile.isFile) return
 
-        // Ne supprimer le fichier que si l'APK téléchargé correspond bien à la version installée.
-        // Si l'utilisateur a annulé l'installation, les versions diffèrent : le téléchargement est conservé.
+        // Ne supprimer que si l'APK téléchargé est déjà installé ou plus ancien.
+        // Si l'utilisateur a annulé l'installation, son versionCode reste supérieur : le fichier est conservé.
         val downloaded = runCatching { packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0) }.getOrNull()
             ?: return
         val installed = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
             ?: return
-        if (downloaded.packageName != packageName ||
-            downloaded.versionName.isNullOrBlank() ||
-            downloaded.versionName != installed.versionName) return
+        if (downloaded.packageName != packageName || downloaded.versionCode > installed.versionCode) return
 
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val downloadId = prefs.getLong("update_download_id", -1L)
