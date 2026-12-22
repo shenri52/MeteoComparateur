@@ -111,9 +111,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.13"
           # PRs may read trusted dependency caches but must not write to them.
           cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Resolve and record Gradle dependencies
+        shell: bash
+        run: |
+          gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath --console=plain > dependency-report-runtime.txt
+          gradle --no-daemon buildEnvironment --console=plain > dependency-report-build.txt
+          cat dependency-report-build.txt
+          python scripts/check_gradle_dependency_report.py dependency-report-runtime.txt dependency-report-build.txt
+
+      - name: Upload dependency reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: MeteoComparateur-dependency-reports
+          path: |
+            dependency-report-runtime.txt
+            dependency-report-build.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Build APK
         run: |
