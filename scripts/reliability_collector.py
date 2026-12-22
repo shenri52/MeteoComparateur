@@ -183,7 +183,13 @@ def build_reference_cities(config):
     for department, candidates in sorted(grouped.items()):
         candidates.sort(key=lambda item: item["population"], reverse=True)
         chosen = manual.get(department, [])[:target]
-        used = {str(city.get("commune_code") or "") for city in chosen}
+        used = set()
+        for seed in chosen:
+            nearest = min(candidates, key=lambda item: distance_km(
+                seed["latitude"], seed["longitude"], item["latitude"], item["longitude"]
+            ))
+            if distance_km(seed["latitude"], seed["longitude"], nearest["latitude"], nearest["longitude"]) <= 5.0:
+                used.add(nearest["code"])
         pool = candidates[:max(40, target * 20)]
         while len(chosen) < target:
             available = [item for item in pool if item["code"] not in used]
