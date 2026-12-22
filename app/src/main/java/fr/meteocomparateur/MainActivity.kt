@@ -335,69 +335,118 @@ class MainActivity : Activity() {
                     org.json.JSONObject(body)
                 } finally { connection.disconnect() }
 
-                val general = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
+                val generalRows = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
                 val allCities = summary.optJSONArray("cities") ?: org.json.JSONArray()
                 val monthly = summary.optJSONArray("monthly_scores") ?: org.json.JSONArray()
-                val selectedIds = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-                    .getStringSet("reliability_cities", emptySet())?.toSet().orEmpty()
+                val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                val selectedIds = prefs.getStringSet("reliability_cities", emptySet())?.toSet().orEmpty()
                 val cities = org.json.JSONArray().apply {
                     for (i in 0 until allCities.length()) {
                         val item = allCities.optJSONObject(i) ?: continue
                         if (selectedIds.isEmpty() || selectedIds.contains(item.optString("city_id"))) put(item)
                     }
                 }
+                val stationByCity = linkedMapOf<String, String>()
+                for (i in 0 until cities.length()) {
+                    val city = cities.optJSONObject(i) ?: continue
+                    val cityId = city.optString("city_id")
+                    val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
+                    val configured = city.optJSONObject("selected_station")?.optString("id").orEmpty()
+                    val saved = prefs.getString("reliability_station_$cityId", configured).orEmpty()
+                    val chosen = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
+                        .firstOrNull { it.optString("id") == saved }
+                    stationByCity[cityId] = chosen?.optString("id") ?: configured
+                }
+
+                val tempByProvider = linkedMapOf<String, MutableList<Double>>()
+                val windByProvider = linkedMapOf<String, MutableList<Double>>()
+                for (i in 0 until generalRows.length()) {
+                    val item = generalRows.optJSONObject(i) ?: continue
+                    val cityId = item.optString("city_id")
+                    if (stationByCity[cityId] != item.optString("station_id")) continue
+                    val provider = item.optString("provider")
+                    val temp = item.optDouble("temperature_mae_equal_city", Double.NaN)
+                    val wind = item.optDouble("wind_mae_equal_city", Double.NaN)
+                    if (temp.isFinite()) tempByProvider.getOrPut(provider) { mutableListOf() }.add(temp)
+                    if (wind.isFinite()) windByProvider.getOrPut(provider) { mutableListOf() }.add(wind)
+                }
+
                 val report = buildString {
-                    append("Statistiques centralisées sur GitHub\\n")
-                    append("Mise à jour : ").append(summary.optString("updated_at", "inconnue")).append("\\n")
-                    append("Collecte prévue toutes les 6 heures • délai observations : 96 h\\n\\n")
-                    append("FIABILITÉ GÉNÉRALE (moyenne équilibrée par ville)\\n")
-                    if (general.length() == 0) append("Pas encore de score : les observations de référence doivent d'abord être validées et accumulées.\\n")
-                    for (i in 0 until general.length()) {
-                        val item = general.optJSONObject(i) ?: continue
-                        append(item.optString("provider")).append("\\n")
+                    append("Statistiques centralisées sur GitHub\n")
+                    append("Mise à jour : ").append(summary.optString("updated_at", "inconnue")).append("\n")
+                    append("Collecte toutes les 6 heures • délai observations : 96 h\n")
+                    append("Les deux stations sont évaluées séparément. Le choix de station est enregistré sur cet appareil.\n\n")
+                    append("FIABILITÉ GÉNÉRALE (moyenne équilibrée par ville)\n")
+                    val providers = (tempByProvider.keys + windByProvider.keys).distinct()
+                    if (providers.isEmpty()) append("Pas encore de score exploitable : les observations doivent s'accumuler pendant au moins 96 h et atteindre 24 échantillons.\n")
+                    for (provider in providers) {
+                        val temps = tempByProvider[provider].orEmpty()
+                        val winds = windByProvider[provider].orEmpty()
+                        append(provider).append("\n")
                         append("Température : ")
-                        append(item.optDouble("temperature_mae_equal_city", Double.NaN).takeIf { it.isFinite() }?.let { String.format(Locale.FRANCE, "MAE %.2f °C", it) } ?: "—")
-                        append(" • villes : ").append(item.optInt("temperature_cities")).append("\\n")
+                        append(if (temps.isEmpty()) "—" else String.format(Locale.FRANCE, "MAE %.2f °C", temps.average()))
+                        append(" • villes : ").append(temps.size).append("\n")
                         append("Vent : ")
-                        append(item.optDouble("wind_mae_equal_city", Double.NaN).takeIf { it.isFinite() }?.let { String.format(Locale.FRANCE, "MAE %.2f km/h", it) } ?: "—")
-                        append(" • villes : ").append(item.optInt("wind_cities")).append("\\n\\n")
+                        append(if (winds.isEmpty()) "—" else String.format(Locale.FRANCE, "MAE %.2f km/h", winds.average()))
+                        append(" • villes : ").append(winds.size).append("\n\n")
                     }
-                    append("VILLES ET STATIONS\\n")
+                    append("VILLES ET STATIONS\n")
                     for (i in 0 until cities.length()) {
                         val city = cities.optJSONObject(i) ?: continue
-                        append("\\n").append(city.optString("city")).append("\\n")
-                        val selected = city.optJSONObject("selected_station")
-                        if (selected != null) {
-                            append("Référence : ").append(selected.optString("name"))
-                                .append(" • ").append(selected.optString("distance_km")).append(" km\\n")
-                        } else append("Station de référence non validée.\\n")
+                        val cityId = city.optString("city_id")
+                        val chosenId = stationByCity[cityId].orEmpty()
                         val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
+                        val chosen = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == chosenId }
+                        append("\n").append(city.optString("city")).append("\n")
+                        if (chosen != null) {
+                            append("Station choisie : ").append(chosen.optString("name"))
+                                .append(" • ").append(chosen.optString("distance_km")).append(" km\n")
+                        } else append("Station de référence non disponible.\n")
+                        append("Stations proposées :\n")
                         for (j in 0 until candidates.length()) {
                             val station = candidates.optJSONObject(j) ?: continue
-                            append("  - ").append(station.optString("name"))
-                                .append(" : ").append(station.optString("distance_km")).append(" km\\n")
+                            append(if (station.optString("id") == chosenId) "  ✓ " else "  • ")
+                                .append(station.optString("name"))
+                                .append(" : ").append(station.optString("distance_km")).append(" km\n")
                         }
-                        append("Observations : ").append(city.optString("observation_status", "inconnues")).append("\\n")
-                        if (city.has("observation_error")) append("Détail : ").append(city.optString("observation_error")).append("\\n")
-                    }
-                    if (monthly.length() > 0) {
-                        append("\\nDÉTAIL MENSUEL\\n")
-                        for (i in 0 until monthly.length()) {
-                            val item = monthly.optJSONObject(i) ?: continue
-                            append(item.optString("city")).append(" • ").append(item.optString("provider"))
-                                .append(" • ").append(item.optString("month")).append("\\n")
-                            val temp = item.optJSONObject("temperature")
-                            if (temp != null) append("Température : ").append(temp.optString("mae", "—"))
-                                .append(" °C • n=").append(temp.optInt("samples")).append("\\n")
+                        val stationStatuses = city.optJSONArray("station_observations") ?: org.json.JSONArray()
+                        for (j in 0 until stationStatuses.length()) {
+                            val stationStatus = stationStatuses.optJSONObject(j) ?: continue
+                            if (stationStatus.optString("station_id") == chosenId) {
+                                append("Observations station choisie : ")
+                                    .append(stationStatus.optString("observation_status"))
+                                    .append(" • ").append(stationStatus.optInt("observation_count_loaded"))
+                                    .append(" relevés chargés\n")
+                            }
                         }
                     }
-                    append("\\nMAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Les résultats restent indicatifs tant que l'échantillon est limité.")
+                    var shownMonthly = 0
+                    for (i in 0 until monthly.length()) {
+                        val item = monthly.optJSONObject(i) ?: continue
+                        if (stationByCity[item.optString("city_id")] != item.optString("station_id")) continue
+                        if (shownMonthly == 0) append("\nDÉTAIL MENSUEL (station choisie)\n")
+                        shownMonthly++
+                        append(item.optString("city")).append(" • ").append(item.optString("station_name"))
+                            .append(" • ").append(item.optString("provider"))
+                            .append(" • ").append(item.optString("month")).append("\n")
+                        val temp = item.optJSONObject("temperature")
+                        val wind = item.optJSONObject("wind")
+                        if (temp != null) append("Température : ").append(temp.optString("mae", "—"))
+                            .append(" °C • n=").append(temp.optInt("samples")).append("\n")
+                        if (wind != null) append("Vent : ").append(wind.optString("mae", "—"))
+                            .append(" km/h • n=").append(wind.optInt("samples")).append("\n")
+                    }
+                    if (shownMonthly == 0) append("\nAucun détail mensuel disponible pour le moment.\n")
+                    append("\nMAE = erreur absolue moyenne ; plus elle est faible, mieux c'est. Les résultats restent indicatifs tant que l'échantillon est limité.")
                 }
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     progress.dismiss()
                     AlertDialog.Builder(this).setTitle("Fiabilité des modèles")
-                        .setMessage(report).setPositiveButton("Fermer", null).show()
+                        .setMessage(report)
+                        .setNeutralButton("Choisir une station") { _, _ -> showStationChooser(cities) }
+                        .setPositiveButton("Fermer", null).show()
                 }
             } catch (error: Exception) {
                 mainHandler.post {
@@ -409,6 +458,41 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun showStationChooser(cities: org.json.JSONArray) {
+        val availableCities = (0 until cities.length()).mapNotNull { cities.optJSONObject(it) }
+        if (availableCities.isEmpty()) {
+            AlertDialog.Builder(this).setMessage("Aucune ville disponible pour choisir une station.")
+                .setPositiveButton("Fermer", null).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("Choisir une ville")
+            .setItems(availableCities.map { it.optString("city") }.toTypedArray()) { _, cityIndex ->
+                val city = availableCities[cityIndex]
+                val cityId = city.optString("city_id")
+                val candidates = city.optJSONArray("station_candidates") ?: org.json.JSONArray()
+                val stations = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
+                if (stations.isEmpty()) {
+                    android.widget.Toast.makeText(this, "Aucune station candidate pour cette ville.", android.widget.Toast.LENGTH_SHORT).show()
+                    return@setItems
+                }
+                val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                val configured = city.optJSONObject("selected_station")?.optString("id").orEmpty()
+                val selectedId = prefs.getString("reliability_station_$cityId", configured)
+                val checked = stations.indexOfFirst { it.optString("id") == selectedId }
+                val labels = stations.map {
+                    "${it.optString("name")} — ${it.optString("distance_km")} km"
+                }.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Station de référence — ${city.optString("city")}")
+                    .setSingleChoiceItems(labels, checked) { dialog, stationIndex ->
+                        prefs.edit().putString("reliability_station_$cityId", stations[stationIndex].optString("id")).apply()
+                        dialog.dismiss()
+                        showReliability()
+                    }
+                    .setNegativeButton("Annuler", null).show()
+            }
+            .setNegativeButton("Fermer", null).show()
     }
 
     private fun showHelp() {
