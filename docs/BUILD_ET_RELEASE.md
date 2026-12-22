@@ -29,7 +29,7 @@ L'ancienne version 0.13.3 avait un certificat différent. La première installat
 
 La publication est pilotée directement depuis GitHub Actions : le workflow de Release compile l'APK depuis le commit/version ciblé, vérifie le numéro de version, l'identifiant de paquet et le certificat, calcule le SHA-256, puis crée la Release avec `MeteoComparateur.apk`. Aucune manipulation locale du dépôt n'est nécessaire.
 
-La Release historique `v0.14.2` est publiée depuis le commit exact de cette version. La Release `v0.14.3` est reconstruite depuis le commit applicatif testé `9c8307c`. La version `v0.14.4` sera publiée après validation de la collecte nationale, de la compilation et du test de mise à jour sur téléphone.
+La Release historique `v0.14.2` est publiée depuis le commit exact de cette version. La Release `v0.14.3` a été publiée depuis le commit applicatif testé `9c8307c` : https://github.com/shenri52/MeteoComparateur/releases/tag/v0.14.3. La version `v0.14.4` sera publiée après validation de la collecte nationale, de la compilation et du test de mise à jour sur téléphone.
 
 ## Mise à jour intégrée
 
