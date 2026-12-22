@@ -40,7 +40,7 @@ Les indicateurs sont calculés séparément :
 
 Les cumuls Open-Meteo correspondent à l'heure précédente ; les précipitations MET Norway sont associées à l'heure suivante. Le collecteur utilise l'heure de fin de la fenêtre pour retrouver l'observation Météo-France correspondante. Une fenêtre absente, incomplète ou d'une durée différente n'est pas scorée.
 
-Le contrôle qualité Météo-France est appliqué à chaque variable avant comparaison. Une valeur absente n'est jamais remplacée par zéro.
+Le contrôle qualité Météo-France est appliqué à chaque variable avant comparaison. Pour les pluies horaires, le collecteur lit RR1 (cumul de l'heure précédente, en mm) et son indicateur QRR1. Une valeur absente ou rejetée par le contrôle qualité n'est jamais remplacée par zéro.
 
 Le seuil minimal de classement est de 24 échantillons valides par variable. Le délai de 96 heures limite le risque d'utiliser des observations encore incomplètes. Les résultats restent indicatifs et doivent être suivis sur plusieurs semaines.
 
