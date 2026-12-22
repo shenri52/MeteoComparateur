@@ -158,3 +158,31 @@ Cette section remplace les états antérieurs de la migration 0.14.7 : l'APK de 
 - [ ] Installer la prochaine compilation sur le HONOR et confirmer visuellement la largeur du graphique et l'identité du logo.
 - [ ] Publier la Release 0.14.7 avec APK direct et SHA-256 lorsque la validation finale de l'interface sera terminée.
 - [ ] Poursuivre la fiabilité : attendre les 96 h de recul et au moins 24 observations valides par indicateur avant d'afficher les premiers scores.
+
+## Mise à jour du 22 décembre 2026 — réseau national de fiabilité et branches
+
+### Nouvelle méthode de fiabilité
+
+La méthode nationale automatique remplace l'ancien projet de sélection manuelle de cinq villes et de stations dans les paramètres. Ces deux demandes ne sont plus des tâches à réaliser.
+
+- [x] Construire automatiquement un réseau d'environ 96 communes de référence, une par département métropolitain, en conservant les points prioritaires configurés.
+- [x] Rechercher automatiquement les deux stations Météo-France les plus proches de chaque commune, dans un rayon maximal de 80 km, en incluant les départements voisins.
+- [x] Garder les observations et les scores séparés par station ; la première candidate sert de référence par défaut.
+- [x] Retirer de la feuille de route la sélection manuelle de deux stations et la sélection de cinq villes dans les paramètres : ces fonctions appartenaient à l'ancienne architecture et sont remplacées par le réseau national automatique.
+- [ ] Continuer à surveiller la couverture géographique, les données manquantes et la qualité des stations candidates.
+- [ ] Attendre les 96 heures de recul et au moins 24 échantillons valides par métrique avant de présenter des scores.
+
+### Audit des branches GitHub
+
+Contrôle de la liste des branches après la fusion de la PR #23 :
+
+- [x] Vérifier les 14 branches obsolètes identifiées précédemment : 13 ne sont plus présentes.
+- [ ] Supprimer la dernière branche de cette liste encore présente : `security/release-signing-secrets` (travail déjà fusionné dans la PR #21).
+- [x] Examiner `feature/android-foundation` : ancienne base Android divergente, sans fonctionnalité à reprendre dans `main` ; branche obsolète, suppression recommandée.
+- [x] Examiner `work/stabilisation-fiabilite-interface-update` : contient l'ancien système de cinq villes et de choix manuel de station, remplacé par le réseau national ; branche obsolète, suppression recommandée.
+- [ ] Supprimer ces deux branches anciennes après examen.
+- [ ] Supprimer `ui/graph-width-launcher-logo` après fusion de la PR #23 (branche de travail désormais inutile).
+- [x] Préserver `main`, `reliability-data` et `ui-retours-2026-12-22`.
+- [x] Ne modifier aucun workflow de nettoyage des anciennes exécutions GitHub Actions.
+
+Note opérationnelle : l'intégration GitHub utilisée pour cette session permet d'inspecter les branches et les comparaisons, mais n'expose pas d'action de suppression de référence Git. Les suppressions restantes ne peuvent donc pas être exécutées par cette intégration.
