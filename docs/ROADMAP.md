@@ -21,10 +21,12 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 - [x] Sélecteur de ville et localisation ponctuelle.
 - [x] Accès rapide au résumé, au détail horaire et à la fiabilité.
 - [x] Paramètres avec sélection de villes suivies et de station de référence.
-- [x] Version affichée mise à jour en 0.14.0.
+- [x] Version affichée mise à jour en 0.14.1.
+- [x] Logo de l'accueil redimensionné et aligné sur l'icône ; dessin de l'icône replacé dans la zone de sécurité de l'icône adaptative.
+- [x] Nom Android : « Météo Comparateur », sans majuscules forcées.
 
 ### Compilation et signature
-- [x] Version 0.14.0 / versionCode 17.
+- [x] Version 0.14.1 / versionCode 18 (préparation de la prochaine APK).
 - [x] Compilation Debug et Release personnelle réussie.
 - [x] Identifiant de paquet identique pour les deux variantes : `fr.meteocomparateur.debug`.
 - [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 actuelle : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`.
@@ -54,11 +56,16 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 
 ## À faire — interface et ergonomie
 
-- [ ] Recueillir le retour détaillé de l'utilisateur sur les écrans et appliquer les corrections demandées.
-- [ ] Vérifier l'ensemble des écrans sur le téléphone HONOR sous Android 13 : tailles, alignements, défilements, clavier et lisibilité.
-- [ ] Finaliser les espacements, libellés, couleurs et états vides après ce retour.
-- [ ] Ajuster si nécessaire le logo et l'icône d'application à partir du retour utilisateur.
-- [ ] Vérifier les parcours complets : choix de ville, actualisation, résumé, détail horaire, paramètres et fiabilité.
+- [x] Recueillir le retour détaillé de l'utilisateur et intégrer les corrections de première passe.
+- [x] Refaire l'en-tête de l'accueil : logo cohérent avec l'icône, nom sur une ligne, libellé secondaire supprimé, accès à la localisation par emoji.
+- [x] Simplifier le menu : conserver Paramètres et À propos, supprimer les entrées redondantes avec les boutons de navigation.
+- [x] Améliorer le graphique : repères horaires toutes les six heures et valeurs min/max colorées à l'extrémité des courbes.
+- [x] Rééquilibrer le tableau des pluies et déplacer sa phrase explicative sous le tableau.
+- [x] Transformer les sources de la page À propos en boutons sur deux colonnes et retirer « DWD » du libellé Météo Allemagne.
+- [x] Ajouter dans Paramètres un parcours de demande d'ajout de ville au référentiel central (ticket GitHub prérempli ; validation centrale toujours nécessaire).
+- [ ] Tester tous les écrans sur le téléphone HONOR sous Android 13 : tailles, alignements, défilements, clavier et lisibilité.
+- [ ] Vérifier les parcours complets sur l'appareil : ville, actualisation, résumé, détail, paramètres et fiabilité.
+- [ ] Ajuster les derniers espacements et libellés après l'essai réel sur le HONOR.
 
 ## À faire — données et fournisseurs
 

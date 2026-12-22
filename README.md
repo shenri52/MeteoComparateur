@@ -1,10 +1,10 @@
-# MeteoComparateur
+# Météo Comparateur
 
 Application Android native et gratuite qui compare les prévisions météo de plusieurs sources pour une ville choisie dans l'application. Le projet est conçu pour une installation directe sur téléphone, sans publication sur Google Play.
 
 ## Fonctionnalités
 
-- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, DWD ICON EU via Open-Meteo, Infoclimat GFS et MET Norway / ECMWF.
+- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, Météo Allemagne ICON EU via Open-Meteo, Infoclimat GFS et MET Norway / ECMWF.
 - Résumé comparatif, graphique des températures et détail horaire par fournisseur.
 - Recherche d'une commune, sélection manuelle ou localisation ponctuelle.
 - Actualisation à l'ouverture et à la demande ; pas de suivi GPS permanent.
