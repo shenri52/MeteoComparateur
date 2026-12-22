@@ -29,7 +29,7 @@ Les scores ne sont pas un classement fiable tant qu'ils ne disposent pas d'un é
 
 ## Compilation et installation
 
-Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles et vérifie leur identifiant de paquet et leur certificat de signature. Le nom de l'APK Release est construit à partir de la version déclarée dans `app/build.gradle.kts`.
+Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles et vérifie leur identifiant de paquet et leur certificat de signature. Le nom du fichier APK reste identique entre les versions : `MeteoComparateur.apk`. Le numéro de version est porté par l'application et le tag de Release.
 
 La Release personnelle utilise l'identifiant Android `fr.meteocomparateur.debug` et la clé persistante de CI (empreinte SHA-256 : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`). Ne jamais supprimer ou remplacer cette clé : Android refuserait les mises à jour des APK déjà installées.
 
