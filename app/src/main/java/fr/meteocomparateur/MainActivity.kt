@@ -621,7 +621,7 @@ class MainActivity : Activity() {
         val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
         val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
         if (latitude == null || longitude == null) {
-            weatherStatus.text = "Choisissez d’abord une ville dans Paramètres."
+            weatherStatus.text = "Choisissez d’abord une ville avec la loupe."
             return
         }
         refreshInProgress = true
