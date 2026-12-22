@@ -58,6 +58,22 @@ class MainActivity : Activity() {
     private var refreshInProgress = false
     private var firstResume = true
     private var searchVisible = false
+    private var updateReceiverRegistered = false
+    private val updateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: android.content.Intent) {
+            val id = intent.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+            val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+            if (id < 0 || id != prefs.getLong("update_download_id", -2L)) return
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+            val uri = manager.getUriForDownloadedFile(id)
+            if (uri == null) {
+                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.edit().putString("pending_update_uri", uri.toString()).putBoolean("update_permission_prompted", false).apply()
+            installPendingUpdateIfAllowed()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +90,10 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+        val updateFilter = android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(updateReceiver, updateFilter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(updateReceiver, updateFilter)
+        updateReceiverRegistered = true
 
         val header = card().apply {
             orientation = LinearLayout.HORIZONTAL
@@ -198,6 +218,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
+        installPendingUpdateIfAllowed()
     }
 
     private fun archiveForecasts(
@@ -344,6 +365,119 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun checkForUpdates() {
+        android.widget.Toast.makeText(this, "Recherche d'une nouvelle version…", android.widget.Toast.LENGTH_SHORT).show()
+        worker.execute {
+            try {
+                val connection = (java.net.URL("https://api.github.com/repos/shenri52/MeteoComparateur/releases/latest")
+                    .openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 20000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "MeteoComparateur-Android")
+                }
+                val release = try {
+                    val code = connection.responseCode
+                    if (code !in 200..299) throw IllegalStateException("GitHub : HTTP $code")
+                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                } finally { connection.disconnect() }
+                val tag = release.optString("tag_name")
+                val assetList = release.optJSONArray("assets") ?: org.json.JSONArray()
+                var apkUrl: String? = null
+                for (i in 0 until assetList.length()) {
+                    val asset = assetList.optJSONObject(i) ?: continue
+                    if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
+                        apkUrl = asset.optString("browser_download_url").takeIf { it.startsWith("https://") }
+                        if (apkUrl != null) break
+                    }
+                }
+                if (apkUrl == null) throw IllegalStateException("Aucun APK n'est attaché à la dernière Release GitHub.")
+                val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
+                fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
+                val currentParts = parts(current)
+                val latestParts = parts(tag)
+                val newer = (0 until maxOf(currentParts.size, latestParts.size)).firstNotNullOfOrNull { index ->
+                    val a = currentParts.getOrElse(index) { 0 }
+                    val b = latestParts.getOrElse(index) { 0 }
+                    if (a == b) null else b > a
+                } ?: false
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    if (!newer) {
+                        android.widget.Toast.makeText(this, "L'application est déjà à jour ($current).", android.widget.Toast.LENGTH_LONG).show()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle("Mise à jour disponible")
+                            .setMessage("Version installée : $current\nNouvelle version : $tag\n\nTélécharger l'APK et lancer son installation ?")
+                            .setNegativeButton("Plus tard", null)
+                            .setPositiveButton("Télécharger") { _, _ -> downloadUpdate(apkUrl!!) }
+                            .show()
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    AlertDialog.Builder(this).setTitle("Mise à jour indisponible")
+                        .setMessage(error.message ?: "Impossible de vérifier les mises à jour.")
+                        .setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
+    }
+
+    private fun downloadUpdate(url: String) {
+        try {
+            val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                .setTitle("Météo Comparateur")
+                .setDescription("Téléchargement de la mise à jour")
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, "MeteoComparateur-update.apk")
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+            val id = manager.enqueue(request)
+            getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+                .putLong("update_download_id", id).apply()
+            android.widget.Toast.makeText(this, "Téléchargement lancé. Une notification indiquera la fin.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            AlertDialog.Builder(this).setTitle("Téléchargement impossible")
+                .setMessage(error.message ?: "Erreur lors du téléchargement.")
+                .setPositiveButton("Fermer", null).show()
+        }
+    }
+
+    private fun installPendingUpdateIfAllowed() {
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val pending = prefs.getString("pending_update_uri", null) ?: return
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            if (!prefs.getBoolean("update_permission_prompted", false)) {
+                prefs.edit().putBoolean("update_permission_prompted", true).apply()
+                AlertDialog.Builder(this)
+                    .setTitle("Autoriser l'installation")
+                    .setMessage("Android demande d'autoriser cette application à installer les mises à jour téléchargées depuis GitHub. Activez cette autorisation sur l'écran suivant, puis revenez dans l'application.")
+                    .setPositiveButton("Ouvrir les paramètres") { _, _ ->
+                        startActivity(android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            android.net.Uri.parse("package:$packageName")
+                        ))
+                    }
+                    .setNegativeButton("Plus tard", null).show()
+            }
+            return
+        }
+        try {
+            val uri = android.net.Uri.parse(pending)
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            prefs.edit().remove("pending_update_uri").apply()
+            startActivity(intent)
+        } catch (error: Exception) {
+            AlertDialog.Builder(this).setTitle("Installation impossible")
+                .setMessage(error.message ?: "Android n'a pas pu ouvrir le programme d'installation.")
+                .setPositiveButton("Fermer", null).show()
+        }
+    }
+
     private fun showHelp() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -370,6 +504,11 @@ class MainActivity : Activity() {
             }
         }
         panel.addView(repoLink)
+        panel.addView(Button(this).apply {
+            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 13f
+            setTextColor(blue); background = rounded(Color.WHITE, 12)
+            setOnClickListener { checkForUpdates() }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
         panel.addView(View(this).apply { setBackgroundColor(Color.rgb(215, 223, 234)) },
             LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
@@ -958,7 +1097,14 @@ class MainActivity : Activity() {
     private fun formatDateTime(instant: Instant, timezone: String): String =
         DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.FRANCE).withZone(ZoneId.of(timezone)).format(instant)
 
-    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() {
+        if (updateReceiverRegistered) {
+            try { unregisterReceiver(updateReceiver) } catch (_: IllegalArgumentException) {}
+            updateReceiverRegistered = false
+        }
+        worker.shutdownNow()
+        super.onDestroy()
+    }
 
     private fun sectionTitle(value: String) = TextView(this).apply {
         text = value; textSize = 18f; setTextColor(ink); setTypeface(null, Typeface.BOLD)
