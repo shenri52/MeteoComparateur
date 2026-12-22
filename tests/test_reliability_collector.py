@@ -2,12 +2,14 @@ import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
+import reliability_collector as collector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from reliability_collector import (
-    choose_reference_station, score_records, department_codes_for_city, nearest_stations,
+    choose_reference_station, score_records, department_codes_for_city, nearest_stations, build_reference_cities,
 )
 
 
@@ -78,6 +80,74 @@ class ReferenceStationSelectionTests(unittest.TestCase):
         self.assertEqual(next(iter(first_aggregates))[2], "52469001")
         self.assertEqual(next(iter(second_aggregates))[2], "52061002")
         self.assertNotEqual(first_keys, second_keys)
+
+
+
+class AutomaticReferenceCommuneTests(unittest.TestCase):
+    def test_three_spread_communes_are_created_per_department_and_manual_city_is_kept(self):
+        communes = []
+        for department, base_lat, base_lon in (("01", 46.0, 5.0), ("02", 49.0, 3.0)):
+            for index in range(5):
+                communes.append({
+                    "code": department + str(index).zfill(3),
+                    "nom": "Commune {} {}".format(department, index),
+                    "codeDepartement": department,
+                    "centre": {"coordinates": [base_lon + index * 0.2, base_lat + index * 0.2]},
+                    "population": 10000 - index * 100,
+                })
+        manual = {
+            "id": "chaumont-01", "name": "Commune repère",
+            "department_code": "01", "latitude": 46.1, "longitude": 5.1,
+        }
+        with patch.object(collector, "request", return_value=__import__("json").dumps(communes).encode()):
+            result = build_reference_cities({"cities": [manual], "reference_communes_per_department": 3})
+        self.assertEqual(len(result), 6)
+        self.assertEqual(sum(city["department_code"] == "01" for city in result), 3)
+        self.assertEqual(sum(city["department_code"] == "02" for city in result), 3)
+        self.assertIn("chaumont-01", [city["id"] for city in result])
+
+
+class PrecipitationScoringTests(unittest.TestCase):
+    def test_precipitation_is_scored_only_for_a_complete_one_hour_window(self):
+        issued = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(days=7)
+        valid = issued + timedelta(hours=1)
+        record = {
+            "issued_at": issued.isoformat(),
+            "models": {"Test model": [{
+                "valid_at": valid.isoformat(),
+                "temperature_c": 12.0,
+                "wind_kmh": 15.0,
+                "precipitation_mm": 2.0,
+                "precipitation_start_at": (valid - timedelta(hours=1)).isoformat(),
+                "precipitation_end_at": valid.isoformat(),
+            }]},
+        }
+        observations = {
+            valid: {"temperature_c": 10.0, "wind_kmh": 12.0, "precipitation_mm": 1.0}
+        }
+        station = {"id": "station-1", "name": "Station test"}
+        aggregates, _ = score_records([record], observations, "city-1", "Ville test", station, set())
+        values = next(iter(aggregates.values()))
+        self.assertEqual(values["precipitation"]["n"], 1)
+        self.assertEqual(values["precipitation"]["abs_sum"], 1.0)
+
+    def test_precipitation_window_longer_than_one_hour_is_ignored(self):
+        issued = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(days=7)
+        valid = issued + timedelta(hours=1)
+        record = {
+            "issued_at": issued.isoformat(),
+            "models": {"Test model": [{
+                "valid_at": valid.isoformat(),
+                "precipitation_mm": 2.0,
+                "precipitation_start_at": (valid - timedelta(hours=3)).isoformat(),
+                "precipitation_end_at": valid.isoformat(),
+            }]},
+        }
+        aggregates, _ = score_records(
+            [record], {valid: {"precipitation_mm": 1.0}},
+            "city-1", "Ville test", {"id": "station-1", "name": "Station test"}, set()
+        )
+        self.assertEqual(next(iter(aggregates.values()))["precipitation"]["n"], 0)
 
 
 if __name__ == "__main__":
