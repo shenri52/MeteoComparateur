@@ -41,3 +41,12 @@ L'application vérifie automatiquement la dernière Release au lancement, au plu
 Android peut demander l'autorisation « Installer des applications inconnues » pour Météo Comparateur. L'utilisateur doit l'accorder ; l'application ne contourne pas cette protection. La mise à jour ne peut fonctionner que si le nouvel APK conserve le même identifiant de paquet et le même certificat.
 
 La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour 0.14.3 vers 0.14.4 a été testé avec succès sur le téléphone, avec conservation du même identifiant de paquet et du même certificat. La prochaine vérification sera celle de la version 0.14.5.
+
+
+## État de la migration de signature — décembre 2026
+
+La version 0.14.6 est encore signée avec le keystore persistant de CI de type Android debug, restauré depuis le cache GitHub Actions. Le certificat actuel est épinglé dans l'application pour vérifier les APK téléchargés. Ce mécanisme n'est pas équivalent à une clé de publication privée stockée dans les Secrets.
+
+La migration vers une clé de publication dédiée est planifiée mais volontairement non activée dans Gradle ni dans le workflow de release : les secrets GitHub doivent être configurés avant de changer de certificat. Ne jamais publier un APK signé avec une nouvelle clé tant que la procédure de transition et la sauvegarde hors ligne ne sont pas prêtes. La première installation de cette nouvelle identité nécessitera une désinstallation unique.
+
+La collecte planifiée exécute le code depuis main, puis publie uniquement les trois fichiers JSON de fiabilité sur la branche reliability-data. L'application lit le résumé sur cette branche. Cela sépare les commits de données des commits de développement.
