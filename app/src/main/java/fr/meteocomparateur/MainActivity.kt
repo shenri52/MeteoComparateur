@@ -122,7 +122,11 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(13), dp(12), dp(13))
             background = rounded(Color.WHITE, 18)
         }
-        header.addView(ComparisonLogoView(this), LinearLayout.LayoutParams(dp(56), dp(48)))
+        header.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Icône Météo Comparateur"
+        }, LinearLayout.LayoutParams(dp(56), dp(48)))
         val brandText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), 0, 0, 0) }
         brandText.addView(title("Météo Comparateur", 15f).apply {
             setTextColor(blue); includeFontPadding = false; maxLines = 1; isSingleLine = true
@@ -1087,9 +1091,10 @@ class MainActivity : Activity() {
             val chartValues = all.filter { it.first <= maxX }
             val minY = chartValues.minOf { it.second } - 1f
             val maxY = chartValues.maxOf { it.second } + 1f
-            // Aligner la zone tracée sur la largeur utile des barres de précipitations.
-            val left = dp(56).toFloat()
-            val right = width - dp(56).toFloat()
+            // Utiliser presque toute la largeur de la carte, avec des marges symétriques.
+            // Les libellés de température restent dans la marge gauche, avant l'axe.
+            val left = dp(28).toFloat()
+            val right = width - dp(28).toFloat()
             val top = dp(10).toFloat()
             val bottom = height - dp(35).toFloat()
             val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
