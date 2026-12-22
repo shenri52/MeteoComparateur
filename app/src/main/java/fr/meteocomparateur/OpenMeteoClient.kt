@@ -107,7 +107,7 @@ object OpenMeteoClient {
             val codes = hourlyData?.optJSONArray("weather_code")
             val zone = ZoneId.of(timezone)
             val startInstant = java.time.ZonedDateTime.now(zone).withMinute(0).withSecond(0).withNano(0).toInstant()
-            val endInstant = startInstant.plusSeconds(24 * 3600L)
+            val endInstant = startInstant.plusSeconds(27 * 3600L)
             val selected = if (times == null) emptyList() else (0 until times.length()).filter { index ->
                 try {
                     val instant = Instant.ofEpochSecond(times.getLong(index))

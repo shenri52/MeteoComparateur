@@ -681,7 +681,7 @@ class MainActivity : Activity() {
 
             try {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
-                    .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd) }
+                    .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd.plusSeconds(3 * 3600L)) }
                     .map {
                         ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString(), it.validAt.minusSeconds(10800).toString())
                     }
@@ -712,7 +712,7 @@ class MainActivity : Activity() {
 
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
-                metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
+                metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd.plusSeconds(3 * 3600L)) }.map {
                     ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString(), it.validAt.toString())
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
@@ -863,8 +863,12 @@ class MainActivity : Activity() {
         }
         tableRow(listOf("Modèle", "Temp. min/max", "Pluie", "Vent max"), header = true)
         sources.forEachIndexed { index, (name, values) ->
-            val t = values.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
             val horizonEnd = start.plusSeconds(24 * 3600L)
+            val withinHorizon = values.filter { forecast ->
+                val validAt = try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null }
+                validAt != null && !validAt.isBefore(start) && !validAt.isAfter(horizonEnd)
+            }
+            val t = withinHorizon.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
             val p = values.filter { forecast ->
                 val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
                 val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
@@ -872,7 +876,7 @@ class MainActivity : Activity() {
                     !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
                     intervalStart.isBefore(intervalEnd)
             }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
-            val w = values.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
+            val w = withinHorizon.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
@@ -995,8 +999,9 @@ class MainActivity : Activity() {
             }
             val minX = all.minOf { it.first }
             val maxX = minX + 24.0 * 3600.0
-            val minY = all.minOf { it.second } - 1f
-            val maxY = all.maxOf { it.second } + 1f
+            val chartValues = all.filter { it.first <= maxX }
+            val minY = chartValues.minOf { it.second } - 1f
+            val maxY = chartValues.maxOf { it.second } + 1f
             val left = dp(34).toFloat()
             val right = width - dp(10).toFloat()
             val top = dp(10).toFloat()
@@ -1028,7 +1033,8 @@ class MainActivity : Activity() {
                 paint.textAlign = when (tick) { 0 -> Paint.Align.LEFT; 4 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
                 canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(14), paint)
             }
-            series.forEachIndexed { index, points ->
+            series.forEachIndexed { index, allPoints ->
+                val points = allPoints.filter { it.first <= maxX }
                 if (points.isEmpty()) return@forEachIndexed
                 paint.color = colors[index % colors.size]; paint.strokeWidth = dp(2).toFloat(); paint.style = Paint.Style.STROKE
                 val path = Path()
