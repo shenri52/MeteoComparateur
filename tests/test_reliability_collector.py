@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reliability_collector as collector
 
 from reliability_collector import (
-    choose_reference_station, score_records, department_codes_for_city, nearest_stations, build_reference_cities,
+    choose_reference_station, score_records, department_codes_for_city, nearest_stations, build_reference_cities, parse_meteofrance_hourly,
 )
 
 
@@ -148,6 +148,24 @@ class PrecipitationScoringTests(unittest.TestCase):
             "city-1", "Ville test", {"id": "station-1", "name": "Station test"}, set()
         )
         self.assertEqual(next(iter(aggregates.values()))["precipitation"]["n"], 0)
+
+
+
+class MeteoFranceRainFieldTests(unittest.TestCase):
+    def test_hourly_rain_uses_rr1_and_qrr1_quality(self):
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H")
+        csv_body = (
+            "NUM_POSTE;NOM_USUEL;LAT;LON;AAAAMMJJHH;T;QT;FF;QFF;RR1;QRR1\\n"
+            "01001001;STATION TEST;46.0;5.0;{};12.0;0;2.0;0;1.4;0\\n"
+            "01001002;STATION QUALITE;46.1;5.1;{};12.0;0;2.0;0;9.0;2\\n"
+        ).format(stamp, stamp).encode()
+        stations, observations = parse_meteofrance_hourly(csv_body)
+        self.assertIn("01001001", stations)
+        self.assertIn("01001002", stations)
+        parsed = list(observations["01001001"].values())[0]
+        self.assertEqual(parsed["precipitation_mm"], 1.4)
+        rejected = list(observations.get("01001002", {}).values())
+        self.assertTrue(not rejected or rejected[0]["precipitation_mm"] is None)
 
 
 if __name__ == "__main__":
