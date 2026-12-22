@@ -4,6 +4,7 @@
 
 - `.github/workflows/build-apk.yml` compile les APK Debug et Release personnelles sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours.
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
+- `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
 
 Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub.
 
@@ -29,7 +30,7 @@ L'ancienne version 0.13.3 avait un certificat différent. La première installat
 
 La publication est pilotée directement depuis GitHub Actions : le workflow de Release compile l'APK depuis le commit/version ciblé, vérifie le numéro de version, l'identifiant de paquet et le certificat, calcule le SHA-256, puis crée la Release avec `MeteoComparateur.apk`. Aucune manipulation locale du dépôt n'est nécessaire.
 
-La Release historique `v0.14.2` est publiée depuis le commit exact de cette version. La Release `v0.14.3` a été publiée depuis le commit applicatif testé `9c8307c` : https://github.com/shenri52/MeteoComparateur/releases/tag/v0.14.3. La version `v0.14.4` sera publiée après validation de la collecte nationale, de la compilation et du test de mise à jour sur téléphone.
+Les Releases `v0.14.2` et `v0.14.3` sont publiées. La Release `v0.14.4` a été publiée automatiquement après fusion dans `main` : https://github.com/shenri52/MeteoComparateur/releases/tag/v0.14.4. Le workflow de publication a vérifié versionName 0.14.4, versionCode 21, identifiant `fr.meteocomparateur.debug` et certificat SHA-256 persistant `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`, puis a publié `MeteoComparateur.apk` et `SHA256SUMS.txt` (run 51031781803). Le test de mise à jour depuis la 0.14.3 sur téléphone reste à faire.
 
 ## Mise à jour intégrée
 

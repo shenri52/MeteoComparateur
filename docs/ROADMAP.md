@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La branche prépare la publication 0.14.4. La compilation et les tests applicatifs sont réussis. La collecte nationale #42 a réussi (318 communes, 109 CSV, 34 min 14 s) ; son bilan conduit à réduire le réseau à un point métropolitain par département.
+Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release a été compilé, signé avec le certificat persistant et publié automatiquement sur GitHub. La collecte nationale #42 (318 communes, 109 CSV, 34 min 14 s) a motivé le passage à un point métropolitain par département ; la nouvelle collecte #43 sur main est en cours.
 
 ## Confirmé sur la version 0.14.2
 
@@ -27,7 +27,8 @@ Mise à jour : 22 décembre 2026. La branche prépare la publication 0.14.4. La 
 - [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
 - [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
 - [x] Collecte nationale #42 terminée avec succès : 318 communes, 109 CSV départementaux et 322 exécutions conservées. Les observations Météo-France ont été récupérées pour la très grande majorité des points. Des appels AROME/ICON ont échoué par timeout réseau et les appels outre-mer ont répondu HTTP 400 ; ces territoires sont donc exclus du prochain réseau métropolitain. Durée totale : 34 min 14 s.
-- [ ] Après réduction à une commune centrale par département métropolitain, vérifier la couverture des 96 départements, les deux stations candidates, les erreurs de fournisseurs et la nouvelle durée d'exécution.
+- [ ] Collecte réduite sur main (run Actions 51031781813) : syntaxe et tests de sélection réussis ; récupération des prévisions et observations en cours. À contrôler à la fin : nombre de communes, couverture des 96 départements, stations candidates, erreurs fournisseurs, taille des archives et durée.
+- [ ] Optimiser ultérieurement le traitement des CSV d'observation : le run #42 montrait environ 25 minutes consacrées au téléchargement/traitement des fichiers, contre 8 min 47 s pour les appels de prévision.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
@@ -37,18 +38,18 @@ Mise à jour : 22 décembre 2026. La branche prépare la publication 0.14.4. La 
 ## Publication
 
 - [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
-- [ ] Fusionner la branche après réussite des tests du collecteur réduit et contrôle du rapport national.
+- [x] Fusionner la branche 0.14.4 dans main (commit 143182a).
 - [x] Release GitHub `v0.14.3` publiée depuis le commit applicatif testé `9c8307c`, avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
-- [ ] Publier la Release GitHub `v0.14.4` après validation du collecteur réduit. Le workflow automatique est déjà préparé dans `.github/workflows/publish-v0.14.4.yml` et se déclenchera après fusion dans `main`.
+- [x] Release GitHub `v0.14.4` publiée automatiquement (run Actions 51031781803) : [APK direct](https://github.com/shenri52/MeteoComparateur/releases/download/v0.14.4/MeteoComparateur.apk) et [page de Release](https://github.com/shenri52/MeteoComparateur/releases/tag/v0.14.4).
 
-## Prochaine version 0.14.4 — ajustements d'interface demandés
+## Version 0.14.4 publiée — ajustements d'interface
 
 - [x] Graphique : retirer les valeurs numériques min/max de l'axe vertical tout en conservant les lignes de repère et les graduations horaires de 6 h.
 - [x] Graphique : réduire l'espace vertical entre le graphique et sa légende.
 - [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
 - [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
-- [x] Valider la compilation Debug et Release et les tests Python de la version 0.14.4 (run Actions 51021356343).
-- [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4.
+- [x] Valider les tests Python, les compilations Debug/Release et la publication de la version 0.14.4 (runs Actions 51030690050, 51030680957 et 51031781803).
+- [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 ; même identifiant de paquet et certificat contrôlés.
 
 ## Contrôles de qualité sur plusieurs jours
 
@@ -66,7 +67,7 @@ Mise à jour : 22 décembre 2026. La branche prépare la publication 0.14.4. La 
 - [ ] Vérifier les dépendances Gradle, leurs versions et vulnérabilités connues.
 - [ ] Vérifier les workflows GitHub Actions, leurs permissions minimales, les actions tierces, le cache et la protection de la clé de signature.
 - [x] Examiner puis supprimer le client Android NOAA, le collecteur NOAA Python et le stockage chiffré de secrets inutilisés. Aucun appel de l'application ne les référençait. Supprimer également le modèle `secrets.properties.example` obsolète ; conserver les règles `.gitignore` de protection et le secret CI de signature Android.
-- [ ] Mettre à jour le README et les documents techniques après validation finale de la version 0.14.4.
+- [x] Mettre à jour le README et les documents techniques pour la version 0.14.4.
 - [ ] Effectuer une validation générale avant de considérer la version comme définitive.
 
 ## Points de vigilance
