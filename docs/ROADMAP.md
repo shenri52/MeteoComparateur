@@ -112,8 +112,9 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 
 - [x] Générer localement une clé Android RSA 4096 dédiée et vérifier son certificat SHA-256 ; empreinte : `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
 - [x] Configurer les quatre secrets GitHub du keystore (aucune valeur secrète dans le dépôt).
-- [ ] Confirmer deux sauvegardes hors ligne distinctes du JKS.
-- [ ] Migrer Gradle et les workflows vers les secrets, avec clé jetable pour les PR, contrôle d'empreinte et validation de provenance des tags ; cette migration imposera une réinstallation unique.
+- [x] Deux sauvegardes hors ligne distinctes du JKS confirmées par le propriétaire.
+- [x] Préparer Gradle et les workflows pour les secrets, avec clé jetable pour les PR, contrôle d'empreinte et validation de provenance des tags ; compilation PR #279 réussie.
+- [ ] Fusionner la migration, puis vérifier sur `main` que les secrets fonctionnent et que les APK sont signés avec le nouveau certificat.
 - [x] Vérifier le certificat de signature de l’APK téléchargé avant d’ouvrir l’installateur Android (empreinte actuelle épinglée, à remplacer lors de la migration de clé).
 - [x] Retirer ACCESS_FINE_LOCATION et ne demander que ACCESS_COARSE_LOCATION ; utiliser le fournisseur réseau pour « Ma position ».
 - [x] Déplacer la destination des collectes automatiques vers la branche dédiée reliability-data ; l’application lit désormais le résumé depuis cette branche.
