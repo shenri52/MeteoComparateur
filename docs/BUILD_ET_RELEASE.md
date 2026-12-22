@@ -5,6 +5,7 @@
 - `.github/workflows/build-apk.yml` compile les APK Debug et Release sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours. Les Pull Requests utilisent une clé temporaire ; seuls les builds de confiance restaurent la clé persistante.
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
 - `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
+- `.github/workflows/publish-v0.14.5.yml` publiera automatiquement la version 0.14.5 après fusion dans `main`.
 
 Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub.
 
@@ -34,8 +35,8 @@ Les Releases `v0.14.2` et `v0.14.3` sont publiées. La Release `v0.14.4` a été
 
 ## Mise à jour intégrée
 
-L'application vérifie automatiquement la dernière Release au lancement, au plus une fois par jour ; un contrôle manuel reste disponible depuis À propos. Elle utilise l'API GitHub. Si une version plus récente est disponible, l'utilisateur peut lancer le téléchargement de l'APK. DownloadManager conserve le fichier dans l'espace externe privé de l'application et affiche la progression dans les notifications. À la fin, l'application ouvre l'installateur Android.
+L'application vérifie automatiquement la dernière Release au lancement, au plus une fois par semaine ; un contrôle manuel reste disponible depuis À propos. Elle utilise l'API GitHub. Si une version plus récente est disponible, l'utilisateur peut lancer le téléchargement de l'APK. DownloadManager conserve le fichier dans l'espace externe privé de l'application et affiche la progression dans les notifications. À la fin, l'application ouvre l'installateur Android.
 
 Android peut demander l'autorisation « Installer des applications inconnues » pour Météo Comparateur. L'utilisateur doit l'accorder ; l'application ne contourne pas cette protection. La mise à jour ne peut fonctionner que si le nouvel APK conserve le même identifiant de paquet et le même certificat.
 
-La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour à tester est maintenant 0.14.3 vers 0.14.4, en vérifiant la conservation du même identifiant de paquet et du même certificat.
+La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour 0.14.3 vers 0.14.4 a été testé avec succès sur le téléphone, avec conservation du même identifiant de paquet et du même certificat. La prochaine vérification sera celle de la version 0.14.5.

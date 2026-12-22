@@ -83,3 +83,13 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 - Les cumuls de pluie de trois heures d'Infoclimat ne doivent jamais être mélangés avec des observations horaires sans harmonisation préalable.
 - La clé persistante de signature ne doit jamais être supprimée ou remplacée après distribution.
 - L'installation et la mise à jour intégrées restent soumises à l'autorisation Android explicite d'installer des applications provenant de cette source.
+
+
+## Version 0.14.5 — correctifs demandés
+
+- [x] Rétablir l’axe Y vertical du graphique, ses petites graduations et les valeurs de pas ; ne plus afficher les min/max au milieu des courbes.
+- [x] Passer la vérification automatique des mises à jour à une fois par semaine ; ne mémoriser le contrôle que si la réponse GitHub est exploitable.
+- [x] Compilation Android Debug et tests Python réussis sur la branche de préparation (run 51034389521). Une compilation complète de la branche combinée est à effectuer après résolution des conflits.
+- [ ] Publier la Release v0.14.5 avec APK direct et SHA-256 après fusion.
+- [x] Vérifier le résultat final de la collecte réduite 51031781813 : job terminé avec succès ; 96 communes, 188 stations candidates, 94 avec observations, 2 sans station. Aucun score n’est encore calculé.
+- [ ] Observer plusieurs exécutions planifiées de la collecte réduite avant de valider sa stabilité.
