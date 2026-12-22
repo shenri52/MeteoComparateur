@@ -13,7 +13,7 @@ Mise à jour : 22 décembre 2026. Les éléments marqués « branche 0.14.3 » s
 
 ## Branche 0.14.3 — développements réalisés, contrôles en attente
 
-- [x] Graphique : remplacer les quatre lignes de valeurs min/max par deux valeurs par modèle et par tranche de six heures, placées au plus haut et au plus bas de la courbe.
+- [x] Graphique : remplacer les quatre lignes de valeurs min/max par deux repères globaux par tranche de six heures (maximum et minimum parmi les quatre modèles), placés au-dessus et au-dessous de leur courbe respective.
 - [x] Pluie annoncée : séparer le titre et le sous-titre « Tranches communes de 3 h », élargir les barres et équilibrer les espacements avec les heures et les compteurs.
 - [x] Retirer Paramètres et la sélection locale de villes/stations devenue inutile avec la collecte automatique.
 - [x] Afficher Fiabilité comme un écran de navigation, et non une fenêtre modale ; supprimer la liste des stations et le texte obsolète sur deux stations à choisir.
