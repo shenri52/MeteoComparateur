@@ -2,58 +2,46 @@
 
 ## Workflows GitHub Actions
 
-Deux workflows sont utilisés :
+- `.github/workflows/build-apk.yml` compile les APK Debug et Release personnelles sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours.
+- `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
 
-- `.github/workflows/build-apk.yml` : compile les APK Debug et Release personnelles sur les changements Android, les Pull Requests et les lancements manuels. Les deux fichiers sont conservés comme artefacts GitHub pendant 14 jours.
-- `.github/workflows/release-apk.yml` : se déclenche lorsqu'un tag commençant par `v` est poussé. Il compile l'APK Release, vérifie le paquet et la signature, calcule le SHA-256 du fichier et crée une Release GitHub.
+Le nom de l'APK de compilation est construit depuis `versionName` dans `app/build.gradle.kts`, pour éviter les noms de version obsolètes dans le workflow.
 
-## Identité de l'application
+## Identité et signature
 
-L'identifiant de paquet utilisé pour l'installation directe est :
+Identifiant de paquet Release personnel : `fr.meteocomparateur.debug`.
 
-```
-fr.meteocomparateur.debug
-```
-
-Les variantes Debug et Release personnelles conservent volontairement le même identifiant de paquet. Elles sont signées avec la même clé persistante conservée dans le cache GitHub Actions. Le workflow `signing-key-keepalive.yml` restaure cette clé tous les cinq jours pour éviter son expiration par inactivité. Les workflows de build et de Release échouent volontairement si la clé est absente : ils ne génèrent jamais une nouvelle clé automatiquement, afin d'éviter une rotation silencieuse du certificat.
-
-L'empreinte SHA-256 du certificat actuellement utilisé est :
+Les variantes Debug et Release utilisent le même certificat de signature persistant de CI. Son empreinte SHA-256 actuelle est :
 
 ```
 6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38
 ```
 
-Le workflow vérifie automatiquement que les deux APK ont le même identifiant de paquet et la même empreinte de certificat. Ne jamais supprimer, régénérer ou remplacer la clé persistante : cela empêcherait Android de reconnaître les mises à jour ultérieures.
+La clé est conservée dans le cache GitHub Actions et maintenue par `signing-key-keepalive.yml`. Les builds échouent volontairement si elle est absente : aucune nouvelle clé n'est générée automatiquement. Ne jamais supprimer, régénérer ou remplacer cette clé après distribution.
 
-Cette méthode est adaptée à une distribution personnelle par APK. Elle n'est pas destinée à une publication Google Play.
+Cette signature est destinée à l'installation directe et aux mises à jour personnelles, pas au Google Play Store.
 
-## Migration de l'ancienne version
+## Migration historique
 
-La version 0.13.3 distribuée précédemment avait le certificat SHA-256 :
+L'ancienne version 0.13.3 avait un certificat différent. La première installation de la chaîne de signature persistante a donc nécessité une désinstallation unique. L'utilisateur confirme que la mise à jour de 0.13.1 vers 0.14.2 a ensuite fonctionné sans désinstallation. Les versions 0.14.2 et suivantes doivent conserver le même identifiant et le même certificat.
 
-```
-75b5cbcb1f873afc87e32bf92419b38895c4c797052229a082fc814692e52d2b
-```
+## Publier une version
 
-La version 0.14.0 utilise un certificat différent. Android interdit une mise à jour par-dessus une application signée par un autre certificat. Il faut donc désinstaller une seule fois l'ancienne 0.13.3 avant d'installer 0.14.0. Les versions suivantes pourront se mettre à jour par-dessus, à condition de conserver l'identifiant et le certificat actuels.
-
-## Construire une version
-
-Le workflow de compilation produit :
-- `debug/MeteoComparateur.apk` : APK de développement ;
-- `release/MeteoComparateur-0.14.0.apk` : APK personnelle Release, sans suffixe de version dans le nom de paquet.
-
-Pour publier une version GitHub officielle, fusionner d'abord les changements validés dans `main`, puis créer et pousser un tag :
+Après validation et fusion dans `main`, créer et pousser le tag correspondant à la version :
 
 ```powershell
 git checkout main
 git pull
-git tag v0.14.0
-git push origin v0.14.0
+git tag v0.14.3
+git push origin v0.14.3
 ```
 
-Le workflow de Release se charge alors de compiler l'APK et de l'attacher à la Release GitHub.
+Le workflow Release compile alors l'APK et l'attache à la Release. Pour publier ou reconstituer la Release 0.14.2, utiliser le commit exact de la version 0.14.2 et le tag `v0.14.2`, sans pointer ce tag vers le code 0.14.3.
 
-## Mise à jour automatique depuis l'application
+## Mise à jour intégrée
 
-La détection d'une nouvelle version et le téléchargement/installation guidés depuis l'application ne sont pas encore développés. Pour le moment, les APK sont récupérées depuis les artefacts GitHub Actions ou depuis une Release GitHub une fois celle-ci publiée.
+L'écran À propos vérifie la dernière Release via l'API GitHub. Si une version plus récente est disponible, l'utilisateur peut lancer le téléchargement de l'APK. DownloadManager conserve le fichier dans l'espace externe privé de l'application et affiche la progression dans les notifications. À la fin, l'application ouvre l'installateur Android.
+
+Android peut demander l'autorisation « Installer des applications inconnues » pour Météo Comparateur. L'utilisateur doit l'accorder ; l'application ne contourne pas cette protection. La mise à jour ne peut fonctionner que si le nouvel APK conserve le même identifiant de paquet et le même certificat.
+
+La fonction est intégrée dans la branche 0.14.3 mais reste à tester sur téléphone, notamment le scénario 0.14.2 vers 0.14.3.
