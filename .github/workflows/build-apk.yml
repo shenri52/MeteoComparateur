@@ -29,6 +29,7 @@ on:
       - "**/*.gradle.kts"
       - "gradle/**"
       - "gradle.properties"
+      - "scripts/check_gradle_dependency_report.py"
       - "settings.gradle"
       - "settings.gradle.kts"
       - ".github/workflows/build-apk.yml"
