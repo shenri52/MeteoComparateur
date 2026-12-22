@@ -8,7 +8,7 @@ Le collecteur :
 1. lit `config/reliability-cities.json` (maximum cinq villes) ;
 2. télécharge les prévisions AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway / ECMWF via l'API Locationforecast ;
 3. récupère via l'API de métadonnées data.gouv.fr le CSV horaire Météo-France du département de chaque ville ;
-4. repère les deux stations les plus proches présentes dans ce fichier (80 km maximum) ;
+4. interroge le département de la ville et les départements limitrophes configurés, puis repère les deux stations Météo-France les plus proches sur l'ensemble du périmètre (80 km maximum) ;
 5. évalue séparément les deux stations candidates, sans mélanger leurs observations ni leurs scores ;
 6. compare les prévisions échues depuis au moins 96 heures avec les observations horaires Météo-France (horodatage UTC) ;
 6. met à jour les agrégats mensuels et publie le résumé JSON.
@@ -33,7 +33,7 @@ Ajouter une entrée dans `config/reliability-cities.json` :
 
 Ne pas dépasser cinq entrées actives. Les coordonnées doivent être celles du point de référence retenu pour la commune (centre ou lieu explicitement choisi).
 
-Après une première collecte, le résumé expose `station_candidates` avec les deux stations NOAA candidates, leurs distances, et `selected_station`. Pour imposer la seconde station, ajouter son identifiant GHCNh dans `reference_station_id` pour la ville. L'identifiant doit faire partie des deux candidates retournées.
+Après une première collecte, le résumé expose `station_candidates` avec les deux stations Météo-France candidates, leurs distances, et `selected_station`. Pour définir la station par défaut, ajouter son identifiant Météo-France dans `reference_station_id` pour la ville. L'identifiant doit faire partie des deux candidates retournées.
 
 ## Interprétation des scores
 
@@ -50,7 +50,7 @@ Les précipitations sont volontairement exclues : il faut encore harmoniser les 
 
 - Le collecteur actuel couvre AROME France HD, ICON EU et MET Norway / ECMWF. Infoclimat n'est pas encore collecté.
 - L'API Infoclimat lie son jeton à une adresse IP ; les runners GitHub hébergés ne garantissent pas une IP sortante fixe. Ne pas intégrer cette source tant qu'un accès compatible n'est pas validé.
-- Les stations candidates sont extraites du CSV horaire du département configuré. Les départements limitrophes ne sont pas encore interrogés ; pour une commune proche d'une frontière départementale, la station la plus proche peut donc se trouver hors du périmètre analysé.
+- Les stations candidates sont extraites des CSV horaires du département principal et des départements limitrophes explicitement configurés dans `neighbor_departments`. Un fichier voisin indisponible est signalé sans interrompre la collecte du département principal. La couverture dépend donc de la liste de voisinage renseignée pour chaque ville.
 - Le référentiel accepte jusqu'à cinq villes et le collecteur traite chaque ville active. Seule Chaumont est actuellement renseignée ; les autres communes doivent être nommées et géolocalisées avant leur ajout.
 - Les scores des deux stations sont calculés séparément. Le choix de station fait dans l'application est local à l'appareil ; il ne modifie pas le référentiel GitHub ni le choix des autres utilisateurs.
 - Le premier run réel doit valider les noms exacts des colonnes, les unités et les codes qualité du CSV Météo-France pour les fichiers les plus récents.
@@ -66,3 +66,12 @@ Aucun jeton GitHub personnel n'est utilisé par l'APK. Le workflow utilise le `G
 ## Station de Chaumont connue
 
 Les fiches publiques Météo-France identifient la station **CHAUMONT-SEMOUTIERS**, numéro de poste **52469001**, aux coordonnées **48.092167, 5.046000**, altitude 294 m. Elle est distincte des identifiants NOAA qui avaient été trouvés auparavant. Le collecteur recherche désormais les stations à partir des données Météo-France du département 52 et ne présume plus que l'identifiant NOAA soit un identifiant Météo-France.
+
+
+## Extension géographique des stations
+
+Pour Chaumont (52), le collecteur examine aussi les départements limitrophes configurés : Aube (10), Côte-d'Or (21), Marne (51), Meuse (55), Haute-Saône (70) et Vosges (88). Les deux stations les plus proches sont ensuite classées sur l'ensemble des fichiers disponibles. Cette liste doit être adaptée pour chaque nouvelle ville ; elle ne prétend pas remplacer une analyse géographique exhaustive des frontières administratives.
+
+## Tests automatisés
+
+Le workflow exécute les tests unitaires avant chaque collecte : normalisation des codes départementaux, déduplication des départements, sélection géographique des deux stations, respect strict de la station de référence et séparation des scores par station.
