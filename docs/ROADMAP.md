@@ -30,6 +30,7 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 - [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 actuelle : `87845e7a0c6a59818b74ea504db9150fee04b524e8926bbd6119a62e59f38f93`.
 - [x] APK Debug et APK Release produites comme artefacts distincts.
 - [x] PR #3 fusionnée dans `main`.
+- [x] Workflow de maintien de la clé de signature actif tous les cinq jours ; les builds refusent désormais de générer une nouvelle clé en cas de cache manquant.
 
 ## À faire — priorités immédiates
 
