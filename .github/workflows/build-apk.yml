@@ -38,6 +38,8 @@ on:
 permissions:
   contents: read
 
+# Audit branch: PR builds use a disposable signing key and archive resolved Gradle graphs.
+
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
