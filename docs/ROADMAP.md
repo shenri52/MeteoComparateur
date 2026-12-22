@@ -85,7 +85,7 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 
 - [x] Rétablir l'axe Y vertical du graphique, ses petites graduations et les valeurs de pas sur l'axe ; ne plus afficher les min/max au milieu des courbes.
 - [x] Passer la vérification automatique des mises à jour à une fois par semaine ; ne mémoriser le contrôle que si la réponse GitHub est exploitable, afin de retenter après une panne réseau.
-- [ ] Compiler et valider Debug/Release et les tests Python sur la branche 0.14.5.
+- [x] Compiler l'APK Debug sur la branche 0.14.5 (run Actions 51034389521) ; tests Python du collecteur réussis. L'artefact APK a été généré. La compilation Release de publication sera vérifiée par le workflow dédié après fusion.
 - [ ] Publier la Release v0.14.5 avec APK direct et SHA-256 après fusion.
 - [x] Vérifier le résultat final de la collecte réduite 51031781813 : job terminé avec succès (étapes de collecte et publication réussies). Le statut « in_progress » précédemment affiché était périmé. Ne pas confondre avec l'ancien run 51016085520, qui avait échoué sur l'absence du CSV 2A avant le correctif de repli.
 - [ ] Observer plusieurs exécutions planifiées de la collecte réduite avant de valider sa stabilité.
