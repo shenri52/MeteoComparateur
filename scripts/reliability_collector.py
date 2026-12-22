@@ -249,7 +249,7 @@ def parse_meteofrance_datetime(value):
 
 
 def quality_ok(row, key):
-    quality = (row.get("Q" + key) or "").strip()
+    quality = (row.get("Q" + key) or row.get(("Q" + key).lower()) or "").strip()
     return not quality or quality in {"0", "1", "9"}
 
 
