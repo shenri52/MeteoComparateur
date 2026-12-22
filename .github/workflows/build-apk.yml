@@ -38,15 +38,13 @@ on:
 permissions:
   contents: read
 
-# Audit branch: PR builds use a disposable signing key and archive resolved Gradle graphs.
-
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: android-build-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Compile debug APK
+    name: Compile Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -68,37 +66,55 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Never expose the persistent signing key to untrusted pull-request code.
-      # PR builds use a disposable key and their APKs are not suitable for updating installed builds.
-      - name: Restore stable debug signing key
-        if: github.event_name != 'pull_request'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: ~/.android/debug.keystore
-          key: meteocomparateur-debug-signing-key-v1
+      - name: Decode and validate release keystore for trusted main builds
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "\${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64 repository secret}"
+          : "\${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD repository secret}"
+          : "\${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS repository secret}"
+          : "\${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD repository secret}"
+          KEYSTORE_PATH="$RUNNER_TEMP/meteocomparateur-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          KEY_CERT=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
+          EXPECTED_CERT="9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757"
+          test "$KEY_CERT" = "$EXPECTED_CERT" || { echo "::error::Le certificat du secret ne correspond pas à l'empreinte attendue."; exit 1; }
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "Keystore de publication chargé et certificat attendu vérifié."
 
-      - name: Generate temporary signing key for pull requests
-        if: github.event_name == 'pull_request'
+      - name: Generate disposable keystore for PR and non-main builds
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         shell: bash
         run: |
-          mkdir -p "$HOME/.android"
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/meteocomparateur-ci.jks"
           keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
+            -keystore "$KEYSTORE_PATH" \
             -storepass android \
             -alias androiddebugkey \
             -keypass android \
-            -dname "CN=Meteo Comparateur PR Build" \
+            -dname "CN=Meteo Comparateur Temporary CI" \
             -keyalg RSA -keysize 2048 -validity 10000
-
-      - name: Verify stable debug signing key was restored
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          test -s "$HOME/.android/debug.keystore" || {
-            echo "::error::La clé Android persistante est absente. Ne pas en générer une nouvelle : cela casserait les mises à jour des APK déjà installées."
-            exit 1
-          }
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          chmod 600 "$KEYSTORE_PATH"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PASSWORD=android"
+            echo "ANDROID_KEY_ALIAS=androiddebugkey"
+            echo "ANDROID_KEY_PASSWORD=android"
+          } >> "$GITHUB_ENV"
 
       - name: Check Android SDK
         run: |
@@ -116,8 +132,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           gradle-version: "8.13"
-          # PRs may read trusted dependency caches but must not write to them.
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          cache-read-only: \${{ github.event_name == 'pull_request' }}
 
       - name: Resolve and record Gradle dependencies
         shell: bash
@@ -138,28 +153,34 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Build APK
+      - name: Build and verify APKs
+        shell: bash
         run: |
+          set -euo pipefail
           gradle --no-daemon assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MeteoComparateur.apk
-          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/MeteoComparateur.apk"
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MeteoComparateur.apk
           DEBUG_APK="app/build/outputs/apk/debug/MeteoComparateur.apk"
           RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur.apk"
-          KEY_CERT=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
-          DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
-          RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
+          KEY_CERT=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
+          DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {gsub(":", "", $2); print tolower($2); exit}')
+          RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {gsub(":", "", $2); print tolower($2); exit}')
           DEBUG_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           RELEASE_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           echo "Package Debug=$DEBUG_ID Release=$RELEASE_ID"
-          echo "Certificat keystore=$KEY_CERT Debug=$DEBUG_CERT Release=$RELEASE_CERT"
+          echo "Certificat attendu=$KEY_CERT Debug=$DEBUG_CERT Release=$RELEASE_CERT"
           test -n "$KEY_CERT" && test "$KEY_CERT" = "$DEBUG_CERT" && test "$KEY_CERT" = "$RELEASE_CERT"
           test -n "$DEBUG_ID" && test "$DEBUG_ID" = "$RELEASE_ID"
-          echo "OK : les deux APK utilisent le keystore persistant, le même certificat et le même identifiant Android."
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            EXPECTED_CERT="9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757"
+            test "$KEY_CERT" = "$EXPECTED_CERT"
+          fi
+          echo "OK : les deux APK sont signés avec le keystore chargé et ont le même identifiant Android."
 
       - name: Upload APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'MeteoComparateur-APK-PR' || 'MeteoComparateur-APK' }}
+          name: \${{ github.event_name == 'pull_request' && 'MeteoComparateur-APK-PR' || 'MeteoComparateur-APK' }}
           path: |
             app/build/outputs/apk/debug/MeteoComparateur.apk
             app/build/outputs/apk/release/MeteoComparateur.apk
