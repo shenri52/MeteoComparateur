@@ -32,8 +32,7 @@ Données locales repérées :
 - Historique de prévisions dans `forecast_history`, limité à 42 collectes par ville (environ 10,5 jours à intervalle de 6 h).
 - Caches séparés Open-Meteo (20 min), Infoclimat (1 h) et MET Norway (3 h).
 - `android:allowBackup="false"` est défini dans le manifeste.
-
-**Point à corriger :** les caches sont expirés lors de la lecture, mais les anciennes entrées correspondant aux villes précédemment consultées ne sont pas purgées explicitement. À terme, l'espace des préférences peut donc grossir si l'utilisateur change souvent de ville. Prévoir une purge bornée des entrées expirées.
+- Une purge automatique est maintenant ajoutée dans `WeatherCachePruner.kt` : à chaque lecture de cache, les entrées expirées/orphelines sont supprimées et le nombre de lieux conservés est plafonné (24 clés Open-Meteo pour les modèles, 12 Infoclimat et 12 MET Norway). Les caches récents sont conservés ; l'historique de fiabilité reste séparé.
 
 **À confirmer :** vérifier sur l'appareil le choix Android « localisation approximative » et le comportement de la demande simultanée coarse/fine. La localisation précise peut être conservée si elle apporte un bénéfice réel, mais l'application ne doit pas la demander en permanence.
 
@@ -42,7 +41,7 @@ Données locales repérées :
 - Aucun fichier local de secrets n'est requis pour les fournisseurs actuels ; `.gitignore` protège notamment `secrets.properties`, les fichiers `.env` et les clés de signature.
 - Les préférences Android sont privées à l'application et la sauvegarde Android est désactivée.
 - L'application accepte uniquement les URLs HTTPS pour le téléchargement de l'APK depuis la Release GitHub. Le manifeste désactive maintenant explicitement le trafic HTTP en clair avec `android:usesCleartextTraffic="false"`.
-- Le code Infoclimat contient actuellement des paramètres `_auth` et `_c` intégrés à l'URL de requête. Ils sont volontairement omis de ce rapport. Leur statut doit être confirmé auprès d'Infoclimat : s'il s'agit d'identifiants personnels ou révocables, ils doivent être renouvelés et ne doivent pas être considérés comme secrets sûrs dans une APK distribuée (un jeton embarqué dans une application peut être extrait).
+- Le client Infoclimat utilise les paramètres `_auth` et `_c` fournis dans le lien public de l'API GFS. L'utilisateur a confirmé qu'il s'agit du lien public Infoclimat, et non d'identifiants personnels. Ils sont donc conservés pour ne pas casser le fournisseur. Comme tout paramètre intégré à une APK, ils restent visibles dans le code distribué ; cela ne leur donne pas pour autant accès au téléphone.
 - Le certificat de signature Android est conservé dans le cache GitHub Actions. Il ne faut ni le supprimer ni le remplacer, car les mises à jour installées en dépendent.
 
 ### Correction de workflow préparée
@@ -56,8 +55,7 @@ Les APK produits dans une PR ne seront donc pas adaptés à la mise à jour d'un
 
 ## 4. Dépendances
 
-Versions observées :
-
+Versions observées avant correction :
 - Android Gradle Plugin : 8.7.3
 - Kotlin Android : 2.0.21
 - Gradle utilisé par Actions : 8.9
@@ -66,13 +64,18 @@ Versions observées :
 
 Aucune dépendance externe d'exécution n'est déclarée dans le module Android : l'application utilise les API Android et `org.json`. Le collecteur Python et ses tests utilisent la bibliothèque standard ; aucun `requirements.txt` n'est présent.
 
-**Alerte à vérifier :** un inventaire tiers de l'AGP 8.7.3 remonte des vulnérabilités dans certaines dépendances transitives de l'outil de build, notamment Bouncy Castle 1.77 (CVE-2026-8763, corrigé en 1.85) et Netty 4.1.93 (CVE-2026-75595, corrigé en 4.1.137). Ces composants sont associés à la chaîne de compilation, pas déclarés comme dépendances d'exécution de l'application ; cela ne prouve donc pas que l'APK est vulnérable. Il faut confirmer les versions réellement résolues par Gradle et leur usage avant de décider du correctif. Sources : [inventaire AGP 8.7.3](https://mvnrepository.com/artifact/com.android.tools.build/gradle/8.7.3), [avis Bouncy Castle](https://github.com/advisories/GHSA-9pwp-9qqc-pr26), [avis Netty](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5).
+**Dépendances transitives de l'outil de build :** l'inventaire public de l'AGP 8.7.3 signale notamment Bouncy Castle 1.77 et Netty 4.1.93.Final, ainsi que Guava 31.1-jre et protobuf-java 3.22.3 dans certains chemins de dépendances. Les avis associés concernent des bibliothèques de la chaîne de compilation, pas les bibliothèques embarquées dans l'APK. Cela ne constitue donc pas une preuve d'exécution de code sur le téléphone. Sources : [inventaire AGP 8.7.3](https://mvnrepository.com/artifact/com.android.tools.build/gradle/8.7.3), [avis Bouncy Castle](https://github.com/advisories/GHSA-wg6q-6289-32hp), [avis Netty](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5).
 
-La branche AGP 9.5 est disponible, mais sa documentation demande Gradle 9.6.0 : ce serait une migration de la chaîne de build, à faire dans une PR distincte avec compilation complète, pas en même temps que la publication 0.14.5. Voir les [notes officielles AGP 9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes).
+### Mise à niveau et contrôle ajoutés sur la branche d'audit
 
-Un fichier `.github/dependabot.yml` est ajouté dans cette branche pour demander des propositions hebdomadaires de mise à jour Gradle et GitHub Actions. Cela automatise les mises à jour de versions, mais ne remplace pas un rapport de vulnérabilités/SBOM.
+- Android Gradle Plugin porté de 8.7.3 à 8.13.2.
+- Gradle des workflows porté de 8.9 à 8.13, version minimale requise par AGP 8.13.
+- Kotlin 2.0.21, Java 17 et SDK Android 35 conservés pour limiter le périmètre du changement.
+- Le workflow génère maintenant les rapports `debugRuntimeClasspath` et `buildEnvironment`, les publie en artefact et exécute `scripts/check_gradle_dependency_report.py`. Ce contrôle bloque les versions vulnérables précises relevées pendant l'audit. Il s'agit d'un garde-fou ciblé, pas d'un scanner exhaustif ni d'un SBOM.
+- Dependabot est activé pour proposer chaque semaine des mises à jour Gradle et GitHub Actions.
 
-**Limite de l'audit :** les versions ont été relevées, mais aucun rapport automatisé de dépendances réellement résolues/SBOM n'est encore produit. Il faut donc confirmer les versions transitives avec un scan dédié avant stabilisation.
+Compatibilité officielle : AGP 8.13 requiert Gradle 8.13 ; Java 17 est compatible. Voir [la matrice officielle AGP/Gradle](https://developer.android.com/build/releases/about-agp).
+
 
 ## 5. Workflows GitHub Actions
 
@@ -87,9 +90,8 @@ Un fichier `.github/dependabot.yml` est ajouté dans cette branche pour demander
 
 1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel ; le manifeste interdit explicitement le trafic HTTP en clair.
 2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
-3. Purger les anciennes entrées des caches météo locaux.
-4. Confirmer le statut des paramètres Infoclimat `_auth` / `_c` avec le fournisseur.
-5. Générer l'arbre réel des dépendances Gradle, confirmer les alertes transitoires AGP et planifier une mise à niveau testée ; envisager l'épinglage des actions par SHA.
+3. Tester la purge des caches sur l'appareil après plusieurs changements de ville.
+4. Vérifier les rapports Gradle générés par la CI après la mise à niveau AGP 8.13.2 / Gradle 8.13 ; compléter le scan des dépendances et envisager l'épinglage des actions par SHA.
 6. Contrôler plusieurs collectes successives, puis la qualité climatologique des stations candidates.
 7. Vérifier sur le téléphone les permissions de localisation et le parcours d'installation APK.
 
