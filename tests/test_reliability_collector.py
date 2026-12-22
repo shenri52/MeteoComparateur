@@ -97,7 +97,7 @@ class AutomaticReferenceCommuneTests(unittest.TestCase):
                 })
         manual = {
             "id": "chaumont-01", "name": "Commune repère",
-            "department_code": "01", "latitude": 46.1, "longitude": 5.1,
+            "department_code": "01", "latitude": 46.1, "longitude": 5.1, "neighbor_departments": ["02"],
         }
         with patch.object(collector, "request", return_value=__import__("json").dumps(communes).encode()):
             result = build_reference_cities({"cities": [manual], "reference_communes_per_department": 3})
@@ -105,6 +105,7 @@ class AutomaticReferenceCommuneTests(unittest.TestCase):
         self.assertEqual(sum(city["department_code"] == "01" for city in result), 3)
         self.assertEqual(sum(city["department_code"] == "02" for city in result), 3)
         self.assertIn("chaumont-01", [city["id"] for city in result])
+        self.assertEqual(next(city for city in result if city["id"] == "chaumont-01")["neighbor_departments"], ["02"])
 
 
 class PrecipitationScoringTests(unittest.TestCase):
