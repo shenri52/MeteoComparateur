@@ -1,60 +1,59 @@
 # Météo Comparateur
 
-Application Android native et gratuite qui compare les prévisions météo de plusieurs sources pour une ville choisie dans l'application. Le projet est conçu pour une installation directe sur téléphone, sans publication sur Google Play.
+Application Android native et gratuite qui compare les prévisions météo de plusieurs modèles pour une ville choisie. Distribution directe par APK ; le projet n'est pas destiné au Google Play Store.
 
-## Fonctionnalités
+## Application Android
 
-- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, Météo Allemagne ICON EU via Open-Meteo, Infoclimat GFS et MET Norway / ECMWF.
+- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, ICON EU via Open-Meteo, Infoclimat GFS et MET Norway.
 - Résumé comparatif, graphique des températures et détail horaire par fournisseur.
-- Recherche d'une commune, sélection manuelle ou localisation ponctuelle.
-- Actualisation à l'ouverture et à la demande ; pas de suivi GPS permanent.
-- Paramètres de fiabilité : choix de jusqu'à cinq villes parmi celles enregistrées dans le référentiel central et choix local de la station de référence parmi les deux candidates proposées.
-- Écran de fiabilité alimenté par des observations horaires Météo-France et des prévisions archivées automatiquement par GitHub Actions.
+- Recherche de commune, sélection par toucher et localisation ponctuelle.
+- Actualisation à l'ouverture, à la reprise et par action manuelle ; aucun suivi GPS permanent.
+- Écran Fiabilité intégré à la navigation, alimenté par les archives centralisées.
+- Vérification des nouvelles versions depuis À propos ; téléchargement de l'APK et installation guidée par Android.
 
-## Fiabilité des prévisions
+## Collecte et fiabilité
 
-Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les six heures (minute 17 UTC) et peut aussi être lancé manuellement.
+Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les six heures (minute 17 UTC), indépendamment de l'ouverture de l'application.
 
-Pour chaque ville active de `config/reliability-cities.json`, le collecteur :
-1. récupère AROME HD, ICON EU et MET Norway / ECMWF ;
-2. télécharge les CSV horaires Météo-France du département principal et des départements limitrophes déclarés dans `neighbor_departments` ;
-3. recherche les deux stations les plus proches dans un rayon maximal de 80 km ;
-4. calcule séparément les scores de chaque station, sans mélanger leurs observations ;
-5. confronte les prévisions aux observations après 96 heures de recul ;
-6. publie les agrégats mensuels (MAE, biais, RMSE et nombre d'échantillons).
+À chaque exécution, le collecteur :
+1. obtient les communes françaises et sélectionne automatiquement trois communes représentatives par département ;
+2. conserve Chaumont, Laon et Notre-Dame-de-Monts comme points de référence prioritaires dans leurs départements ;
+3. recherche les deux stations Météo-France les plus proches dans un rayon de 80 km, en examinant aussi les départements proches ;
+4. récupère AROME HD, ICON EU et MET Norway pour chaque commune ;
+5. compare les prévisions aux observations horaires Météo-France après un délai de 96 heures ;
+6. calcule MAE, biais et RMSE pour la température, le vent et les précipitations lorsque les observations et fenêtres horaires sont complètes.
 
-Les CSV d'observation sont temporaires sur le runner GitHub. Les prévisions brutes sont conservées 14 jours ; les statistiques mensuelles compactes sont conservées dans `data/reliability-aggregates.json`. Le résumé utilisé par l'application est `data/reliability-summary.json`.
+Les fichiers CSV départementaux sont téléchargés au plus une fois par département et par exécution, puis réutilisés pour les communes qui en ont besoin. Les fichiers téléchargés restent temporaires sur le runner GitHub. Les prévisions brutes sont conservées 14 jours ; les agrégats mensuels compacts sont conservés dans `data/reliability-aggregates.json`. Le résumé public lu par l'application est `data/reliability-summary.json`.
 
-**Chaumont (52)** est la ville de validation actuelle. Le périmètre comprend le 52 et ses départements limitrophes déclarés : 10, 21, 51, 55, 70 et 88. La liste des villes disponibles dans l'application dépend de la configuration centrale : sélectionner une ville dans l'application ne l'ajoute pas au collecteur.
-
-Les scores restent indicatifs tant qu'un historique suffisamment long et représentatif n'a pas été accumulé. Le seuil de classement actuel est de 24 échantillons par variable et par station. Les précipitations ne sont pas encore incluses dans le score de fiabilité, car leurs fenêtres de cumul doivent être harmonisées avec les observations.
+Les scores ne sont pas un classement fiable tant qu'ils ne disposent pas d'un échantillon suffisant et de plusieurs semaines de recul. Le seuil minimal actuel est de 24 observations valides par indicateur et par station.
 
 ## Compilation et installation
 
-Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles, vérifie leurs certificats et leurs identifiants de paquet, puis publie les deux APK comme artefacts GitHub Actions.
+Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles et vérifie leur identifiant de paquet et leur certificat de signature. Le nom de l'APK Release est construit à partir de la version déclarée dans `app/build.gradle.kts`.
 
-La variante Release personnelle est signée avec la même clé persistante de CI que la variante Debug et conserve l'identifiant de paquet `fr.meteocomparateur.debug`. Cette signature est destinée à l'installation directe sur le téléphone, pas à une publication Google Play. Une ancienne installation signée avec une clé différente peut nécessiter une désinstallation unique avant la première installation de cette chaîne stabilisée ; les versions suivantes doivent conserver le même certificat.
+La Release personnelle utilise l'identifiant Android `fr.meteocomparateur.debug` et la clé persistante de CI (empreinte SHA-256 : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`). Ne jamais supprimer ou remplacer cette clé : Android refuserait les mises à jour des APK déjà installées.
 
-Les versions publiées sont générées par `.github/workflows/release-apk.yml` à partir d'un tag `v*`.
+Le workflow `.github/workflows/release-apk.yml` publie l'APK et son SHA-256 lorsqu'un tag `v*` est poussé. Les mises à jour intégrées utilisent la dernière Release GitHub et nécessitent l'autorisation Android d'installer des applications provenant de cette source.
 
-## Structure utile
+## Structure du dépôt
 
 - `app/` : application Android Kotlin.
-- `scripts/reliability_collector.py` : collecte et calcul des scores.
-- `config/reliability-cities.json` : villes suivies et départements à examiner.
-- `data/reliability-summary.json` : résumé public lu par l'application.
+- `scripts/reliability_collector.py` : sélection des communes, collecte et calcul des scores.
+- `config/reliability-cities.json` : communes prioritaires et paramètres de couverture automatique.
+- `data/reliability-summary.json` : résumé public consommé par l'application.
 - `data/reliability-forecasts.json` : archive temporaire des prévisions.
 - `data/reliability-aggregates.json` : agrégats mensuels compacts.
 - `tests/` : tests unitaires du collecteur.
 
-## Sécurité et limites
+## Données et sécurité
 
 - Aucun jeton GitHub personnel n'est intégré à l'APK.
-- Les données de localisation sont utilisées ponctuellement pour calculer la météo demandée.
-- Les choix de ville et de station de fiabilité sont stockés localement sur le téléphone.
-- L'ajout d'une ville au service central nécessite une modification de `config/reliability-cities.json`. Le bouton « Ajouter une ville de collecte » dans Paramètres prépare une demande GitHub avec les coordonnées de la commune ; la validation et l'ajout au collecteur restent une opération du dépôt.
-- Infoclimat est utilisé pour les prévisions, mais pas encore pour les observations de fiabilité : l'accès Open Data impose des contraintes de jeton et d'adresse IP à valider pour GitHub Actions.
-- Les sites Plein Champ et Météociel ne sont pas intégrés ; aucun scraping fragile n'est utilisé pour les scores.
+- La localisation Android est utilisée ponctuellement, uniquement à la demande ; aucune géolocalisation continue.
+- La ville choisie et les préférences d'affichage sont conservées localement.
+- Les CSV Météo-France sont traités temporairement par GitHub Actions ; ils ne sont pas commités.
+- Les permissions Android, les données locales, les dépendances et les workflows doivent faire l'objet d'un audit de sécurité avant stabilisation.
+- Infoclimat est utilisé pour les prévisions. Ses observations ne sont pas utilisées dans le calcul de fiabilité.
+- Plein Champ et Météociel ne sont pas intégrés.
 
 ## Documentation
 
@@ -65,4 +64,4 @@ Les versions publiées sont générées par `.github/workflows/release-apk.yml` 
 - [Collecte de fiabilité](docs/COLLECTE_FIABILITE.md)
 - [Audit des sources](docs/AUDIT_SOURCES_FIABILITE.md)
 - [Compilation et Releases](docs/BUILD_ET_RELEASE.md)
-- [Feuille de route complète](docs/ROADMAP.md)
+- [Feuille de route](docs/ROADMAP.md)
