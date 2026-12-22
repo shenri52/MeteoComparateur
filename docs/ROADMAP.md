@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validation sur la branche 0.14.3. Les ajustements d'interface demandés après essai de la 0.14.3 sont réservés à la version suivante (0.14.4).
+Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les retours d'interface de la 0.14.3 sont intégrés ; la compilation, les tests et la collecte nationale complète restent à valider.
 
 ## Confirmé sur la version 0.14.2
 
@@ -12,7 +12,7 @@ Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validati
 - [x] Corrections UTC, unités explicites, fenêtres de pluie, graphique, écran À propos et ergonomie intégrées dans 0.14.2.
 - [x] Clé de signature persistante maintenue par GitHub Actions.
 
-## Branche 0.14.3 — développements réalisés, contrôles en attente
+## Version 0.14.3 — développements et test téléphone
 
 - [x] Graphique : remplacer les quatre lignes de valeurs min/max par deux repères globaux par tranche de six heures (maximum et minimum parmi les quatre modèles), placés au-dessus et au-dessous de leur courbe respective.
 - [x] Pluie annoncée : séparer le titre et le sous-titre « Tranches communes de 3 h », élargir les barres et équilibrer les espacements avec les heures et les compteurs.
@@ -26,25 +26,28 @@ Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validati
 - [x] Actualiser le README, le cahier des charges et les documents d'architecture, collecte et publication pour supprimer les consignes obsolètes.
 - [x] Syntaxe et tests Python validés sur le dernier commit de la branche (tests de sélection, qualité RR1/QRR1, fenêtres de pluie et réutilisation des CSV départementaux).
 - [x] Compilation Android 0.14.3 réussie sur le commit applicatif d7103def ; les derniers changements concernent uniquement le collecteur et ses tests.
-- [ ] Vérifier la durée réelle et les limites de la collecte nationale : 318 communes générées dans 109 départements au dernier lancement, trois communes par département attendu, deux stations candidates, erreurs et volume de données. Le premier essai avait été interrompu après 25 minutes ; le nouveau collecteur optimisé est en cours de test avec une limite de 60 minutes.
+- [ ] Collecte nationale : le premier essai optimisé a traité 318 communes et les 109 fichiers départementaux en environ 8 minutes, puis a échoué car aucune ressource CSV horaire n'a été trouvée pour le département 2A (Ajaccio). Le collecteur a été corrigé pour conserver la commune, signaler explicitement l'erreur et poursuivre sans score d'observation si aucune station n'est disponible dans le rayon de 80 km. Un nouvel essai complet est en cours ; vérifier la couverture réelle, les stations et les fichiers produits.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
 - [ ] Tester la mise à jour intégrée depuis la 0.14.3 vers la prochaine version (0.14.4), avec la même signature.
-- [ ] Réserver les prochains contrôles d'interface à la validation des trois ajustements 0.14.4 ci-dessous.
+- [x] Les trois ajustements d'interface demandés sont intégrés dans la branche 0.14.4 ; contrôle visuel final à faire après installation de l'APK.
 
 ## Publication
 
 - [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
-- [ ] Fusionner la branche 0.14.3 après réussite des tests et validation.
-- [ ] Confirmer la présence de la Release GitHub `v0.14.3` : l'APK a été récupéré depuis Actions, mais aucune Release v0.14.3 n'apparaît actuellement dans l'API GitHub.
+- [ ] Fusionner la branche après réussite des tests et validation de la collecte nationale.
+- [ ] Vérifier la publication de la Release GitHub `v0.14.3`, reconstruite depuis le commit applicatif testé `9c8307c` ; le workflow de publication est en cours.
+- [ ] Publier la Release GitHub `v0.14.4` après réussite CI et validation de l'APK.
 
 ## Prochaine version 0.14.4 — ajustements d'interface demandés
 
-- [ ] Graphique : retirer les valeurs minimales et maximales affichées au milieu du graphique, en conservant les graduations/repères du graphique.
-- [ ] Graphique : réduire l'espace vertical entre le graphique et sa légende.
-- [ ] Précipitations : centrer le tableau dans l'espace qui lui est réservé.
-- [ ] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
+- [x] Graphique : retirer les valeurs numériques min/max de l'axe vertical tout en conservant les lignes de repère et les graduations horaires de 6 h.
+- [x] Graphique : réduire l'espace vertical entre le graphique et sa légende.
+- [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
+- [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
+- [ ] Valider la compilation et les tests de la version 0.14.4.
+- [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4.
 
 ## Contrôles de qualité sur plusieurs jours
 
@@ -62,7 +65,7 @@ Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validati
 - [ ] Vérifier les dépendances Gradle, leurs versions et vulnérabilités connues.
 - [ ] Vérifier les workflows GitHub Actions, leurs permissions minimales, les actions tierces, le cache et la protection de la clé de signature.
 - [ ] Examiner le code historique non utilisé, notamment les éléments NOAA et stockage de secrets, et supprimer uniquement ce qui est confirmé inutile.
-- [ ] Mettre à jour le README et les documents techniques après les derniers changements de la version 0.14.3.
+- [ ] Mettre à jour le README et les documents techniques après validation finale de la version 0.14.4.
 - [ ] Effectuer une validation générale avant de considérer la version comme définitive.
 
 ## Points de vigilance
