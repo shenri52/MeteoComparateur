@@ -201,8 +201,14 @@ class MainActivity : Activity() {
         val validAt = try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } ?: return@mapNotNull null
         ArchivedForecast(
             provider, Instant.now(), validAt, forecast.temperature, forecast.windKmh, forecast.precipitationMm,
-            forecast.precipitationMm?.let { validAt.plusSeconds(precipitationStartOffsetSeconds) },
-            forecast.precipitationMm?.let { validAt.plusSeconds(precipitationEndOffsetSeconds) }
+            forecast.precipitationMm?.let {
+                forecast.precipitationStartAt?.let { stamp -> runCatching { Instant.parse(stamp) }.getOrNull() }
+                    ?: validAt.plusSeconds(precipitationStartOffsetSeconds)
+            },
+            forecast.precipitationMm?.let {
+                forecast.precipitationEndAt?.let { stamp -> runCatching { Instant.parse(stamp) }.getOrNull() }
+                    ?: validAt.plusSeconds(precipitationEndOffsetSeconds)
+            }
         )
     }
     private fun showMainMenu(anchor: View) {
@@ -242,21 +248,11 @@ class MainActivity : Activity() {
                     loading.dismiss()
                     val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                     val selected = prefs.getStringSet("reliability_cities", emptySet())?.toMutableSet() ?: mutableSetOf()
-                    var settingsDialog: AlertDialog? = null
                     val checks = linkedMapOf<String, CheckBox>()
                     val panel = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         setPadding(dp(20), dp(12), dp(20), dp(8))
                     }
-                    panel.addView(title("Ville météo principale", 16f))
-                    panel.addView(label(prefs.getString("city", "Aucune ville sélectionnée") ?: "Aucune ville sélectionnée", 13f, muted))
-                    panel.addView(Button(this).apply {
-                        text = "Choisir une autre ville"; isAllCaps = false
-                        setOnClickListener {
-                            settingsDialog?.dismiss()
-                            if (!searchVisible) toggleCitySearch()
-                        }
-                    }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5); bottomMargin = dp(16) })
                     panel.addView(title("Villes suivies pour la fiabilité", 16f))
                     panel.addView(label("Sélectionnez jusqu'à cinq villes parmi celles configurées pour la collecte centralisée.", 12f, muted))
                     if (cities.length() == 0) panel.addView(label("Aucune ville disponible dans l'archive.", 13f, muted))
@@ -282,7 +278,11 @@ class MainActivity : Activity() {
                             .firstOrNull { it.optString("id") == stationPrefs }
                         val stationButton = Button(this).apply {
                             isAllCaps = false
-                            textSize = 11f
+                            textSize = 12f
+                            minHeight = dp(48)
+                            gravity = Gravity.CENTER
+                            maxLines = 3
+                            setPadding(dp(10), dp(8), dp(10), dp(8))
                             text = currentStation?.let {
                                 "Station : ${it.optString("name")} • ${it.optString("distance_km")} km"
                             } ?: "Choisir la station de référence"
@@ -305,23 +305,17 @@ class MainActivity : Activity() {
                                 }
                             }
                         }
-                        panel.addView(stationButton, LinearLayout.LayoutParams(-1, dp(40)).apply {
-                            leftMargin = dp(20); rightMargin = dp(4); bottomMargin = dp(8)
+                        panel.addView(stationButton, LinearLayout.LayoutParams(-1, -2).apply {
+                            leftMargin = dp(4); rightMargin = dp(4); bottomMargin = dp(10)
                         })
                     }
-                    panel.addView(Button(this).apply {
-                        text = "Ajouter une ville de collecte"; isAllCaps = false; textSize = 13f
-                        setTextColor(blue); background = rounded(Color.rgb(239, 245, 255), 12)
-                        setOnClickListener { requestCollectionCity() }
-                    }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(14) })
-                    panel.addView(label("La sélection des villes et stations est enregistrée sur ce téléphone. Pour créer une nouvelle collecte centrale, l'application ouvre une demande GitHub préremplie : le référentiel ne peut pas être modifié directement depuis le téléphone sans identifiant sécurisé.", 11f, muted).apply {
+                    panel.addView(label("Les communes de référence sont publiées automatiquement par le collecteur central. Une nouvelle commune configurée apparaîtra ici après la prochaine collecte : aucune demande GitHub n'est nécessaire depuis l'application.", 11f, muted).apply {
                         setPadding(0, dp(12), 0, 0)
                     })
                     val scroll = ScrollView(this).apply { addView(panel) }
                     val dialog = AlertDialog.Builder(this)
                         .setTitle("Paramètres").setView(scroll)
                         .setNegativeButton("Annuler", null).setPositiveButton("Enregistrer", null).create()
-                    settingsDialog = dialog
                     dialog.show()
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val chosen = checks.filterValues { it.isChecked }.keys.toMutableSet()
@@ -568,6 +562,14 @@ class MainActivity : Activity() {
                 "MET Norway" to "Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.\n\nConditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.\n\nDocumentation : api.met.no"
             )
         )
+        val sourceTitle = TextView(this).apply {
+            text = "Météo-France"; textSize = 14f; setTextColor(blue)
+            setTypeface(null, Typeface.BOLD); setPadding(0, dp(10), 0, dp(4))
+        }
+        val sourceDescription = TextView(this).apply {
+            text = sourceRows.first().first().second
+            textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8))
+        }
         sourceRows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.forEach { (name, description) ->
@@ -575,8 +577,8 @@ class MainActivity : Activity() {
                     text = name; isAllCaps = false; textSize = 12f
                     setTextColor(blue); background = rounded(Color.WHITE, 12)
                     setOnClickListener {
-                        AlertDialog.Builder(this@MainActivity).setTitle(name).setMessage(description)
-                            .setPositiveButton("Fermer", null).show()
+                        sourceTitle.text = name
+                        sourceDescription.text = description
                     }
                 }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                     if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(6)
@@ -585,58 +587,11 @@ class MainActivity : Activity() {
             }
             panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
+        panel.addView(sourceTitle)
+        panel.addView(sourceDescription)
         centered("Open-Meteo distribue les données AROME et ICON utilisées dans l'application.", 11f, muted)
         AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton("Fermer", null).show()
-    }
-
-    private fun requestCollectionCity() {
-        val input = EditText(this).apply {
-            hint = "Nom de la commune ou code postal"
-            textSize = 15f; setSingleLine(true); setPadding(dp(12), 0, dp(12), 0)
-        }
-        val dialog = AlertDialog.Builder(this).setTitle("Ajouter une ville de collecte")
-            .setMessage("Recherchez la commune. Une demande GitHub préremplie sera ouverte pour l'ajouter au référentiel central.")
-            .setView(input).setNegativeButton("Annuler", null).setPositiveButton("Rechercher", null).create()
-        dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val query = input.text.toString().trim()
-            if (query.length < 2) {
-                input.error = "Saisissez au moins deux caractères."
-                return@setOnClickListener
-            }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-            worker.execute {
-                try {
-                    val matches = CitySearchClient.search(query)
-                    mainHandler.post {
-                        if (isFinishing || isDestroyed) return@post
-                        dialog.dismiss()
-                        if (matches.isEmpty()) {
-                            AlertDialog.Builder(this).setMessage("Aucune commune trouvée en France.")
-                                .setPositiveButton("Fermer", null).show()
-                            return@post
-                        }
-                        val labels = matches.map { it.displayName() }.toTypedArray()
-                        AlertDialog.Builder(this).setTitle("Choisir la commune")
-                            .setItems(labels) { _, index ->
-                                val city = matches[index]
-                                val title = java.net.URLEncoder.encode("Ajout collecte : ${city.name}", "UTF-8")
-                                val bodyText = "Commune : ${city.name}\nRégion / département retourné par la recherche : ${city.admin1 ?: "à déterminer"}\nPays : ${city.country}\nLatitude : ${city.latitude}\nLongitude : ${city.longitude}\nFuseau horaire : ${city.timezone}\n\nMerci d'ajouter cette ville au référentiel de collecte et de définir les départements limitrophes ainsi que les deux stations candidates."
-                                val body = java.net.URLEncoder.encode(bodyText, "UTF-8")
-                                val url = "https://github.com/shenri52/MeteoComparateur/issues/new?title=$title&body=$body"
-                                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                            }.setNegativeButton("Annuler", null).show()
-                    }
-                } catch (error: Exception) {
-                    mainHandler.post {
-                        if (isFinishing || isDestroyed) return@post
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                        input.error = error.message ?: "Recherche impossible."
-                    }
-                }
-            }
-        }
     }
 
     private fun toggleCitySearch() {
@@ -728,7 +683,7 @@ class MainActivity : Activity() {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
                     .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd) }
                     .map {
-                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString())
+                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString(), it.validAt.minusSeconds(10800).toString())
                     }
                 if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -738,7 +693,7 @@ class MainActivity : Activity() {
             try {
                 val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arome_france_hd", forceRefresh)
                 aromeForecasts = weather.hourly.map {
-                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString())
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString(), it.validAt.minusSeconds(3600).toString())
                 }
                 if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
@@ -748,7 +703,7 @@ class MainActivity : Activity() {
             try {
                 val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "icon_eu", forceRefresh)
                 iconForecasts = weather.hourly.map {
-                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh)
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString(), it.validAt.minusSeconds(3600).toString())
                 }
                 if (iconForecasts.isEmpty()) iconStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
@@ -758,7 +713,7 @@ class MainActivity : Activity() {
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd) }.map {
-                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString())
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString(), it.validAt.toString())
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -912,7 +867,10 @@ class MainActivity : Activity() {
             val horizonEnd = start.plusSeconds(24 * 3600L)
             val p = values.filter { forecast ->
                 val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
-                intervalEnd != null && intervalEnd.isAfter(start) && !intervalEnd.isAfter(horizonEnd)
+                val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+                intervalStart != null && intervalEnd != null &&
+                    !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
+                    intervalStart.isBefore(intervalEnd)
             }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
             val w = values.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
@@ -945,30 +903,42 @@ class MainActivity : Activity() {
         }
         chart.addView(legend)
         comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
-        comparisonContainer.addView(sectionTitle("Pluie annoncée • par tranche de 3 h"))
-        val rainCard = card().apply { setPadding(dp(6), dp(10), dp(6), dp(10)) }
+        comparisonContainer.addView(sectionTitle("Pluie annoncée • tranches communes de 3 h"))
+        val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
+            ?.mapNotNull { forecast ->
+                try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+            }?.filter { !it.isBefore(start) }?.minOrNull() ?: start
         for (block in 0 until 8) {
-            val from = start.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
+            val from = firstCompleteRainWindow.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
             val blockResults = sources.map { source ->
-                val amounts = source.second.filter { f ->
-                    val intervalEnd = try { Instant.parse(f.precipitationEndAt ?: f.slotKey) } catch (_: Exception) { null }
-                    intervalEnd != null && intervalEnd.isAfter(from) && !intervalEnd.isAfter(until)
-                }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
-                val expectedIntervals = if (source.first == "Infoclimat") 1 else 3
-                if (amounts.size < expectedIntervals) null else amounts.sum() >= 0.1
+                val requiredIntervals = if (source.first == "Infoclimat") listOf(from to until)
+                else (0 until 3).map { hour ->
+                    val intervalStart = from.plusSeconds(hour * 3600L)
+                    intervalStart to intervalStart.plusSeconds(3600L)
+                }
+                val amountsByInterval = source.second.mapNotNull { forecast ->
+                    val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
+                    val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+                    val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                    if (intervalStart != null && intervalEnd != null && amount != null)
+                        (intervalStart to intervalEnd) to amount else null
+                }.toMap()
+                val amounts = requiredIntervals.mapNotNull { amountsByInterval[it] }
+                if (amounts.size != requiredIntervals.size) null else amounts.sum() >= 0.1
             }
             val available = blockResults.count { it != null }
             val count = blockResults.count { it == true }
             val rainLabel = if (available == 4) "$count/4" else "$count/$available dispo."
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(label(formatHour(from, zone), 11f, ink, true), LinearLayout.LayoutParams(dp(56),-2))
+            row.addView(label(formatHour(from, zone), 10f, ink, true), LinearLayout.LayoutParams(dp(48),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (i in 0..3) bar.addView(View(this@MainActivity).apply {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
-            }, LinearLayout.LayoutParams(0,dp(13),1f).apply { rightMargin = dp(2) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(16),1f).apply { leftMargin = dp(4); rightMargin = dp(5) })
-            row.addView(label(rainLabel,11f,ink,true),LinearLayout.LayoutParams(dp(68),-2))
+            }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(6); rightMargin = dp(8) })
+            row.addView(label(rainLabel,10f,ink,true),LinearLayout.LayoutParams(dp(56),-2).apply { marginStart = dp(2) })
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
         rainCard.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
@@ -1008,81 +978,80 @@ class MainActivity : Activity() {
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
         private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(190)) }
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(210)) }
         override fun onDraw(canvas: Canvas) {
-            val all = sources.flatMap { it.second }.mapNotNull { f ->
-                val x = try { Instant.parse(f.slotKey).epochSecond.toDouble() } catch (_: Exception) { null }
-                if (x != null && f.temperature != null && f.temperature.isFinite()) x to f.temperature.toFloat() else null
+            val series = sources.map { source ->
+                source.second.mapNotNull { forecast ->
+                    val instant = try { Instant.parse(forecast.slotKey).epochSecond.toDouble() } catch (_: Exception) { null }
+                    val temperature = forecast.temperature?.takeIf { it.isFinite() }?.toFloat()
+                    if (instant != null && temperature != null) instant to temperature else null
+                }.sortedBy { it.first }
             }
+            val all = series.flatten()
             if (all.size < 2) {
                 paint.color = muted; paint.textSize = dp(12).toFloat()
-                canvas.drawText("Données insuffisantes pour le graphique.", 0f, dp(40).toFloat(), paint)
+                canvas.drawText("Données insuffisantes pour le graphique.", dp(4).toFloat(), dp(40).toFloat(), paint)
                 return
             }
             val minX = all.minOf { it.first }
-            val maxX = all.maxOf { it.first }
+            val maxX = minX + 24.0 * 3600.0
             val minY = all.minOf { it.second } - 1f
             val maxY = all.maxOf { it.second } + 1f
-            val left = dp(30).toFloat()
-            val right = width - dp(96).toFloat()
+            val left = dp(34).toFloat()
+            val right = width - dp(10).toFloat()
             val top = dp(10).toFloat()
-            val bottom = dp(145).toFloat()
+            val bottom = dp(126).toFloat()
             val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
-            val plotHeight = bottom - top
-
-            paint.color = Color.LTGRAY; paint.strokeWidth = dp(1).toFloat()
-            canvas.drawLine(left, top, left, bottom, paint)
-            canvas.drawLine(left, bottom, right, bottom, paint)
+            val plotHeight = (bottom - top).coerceAtLeast(dp(20).toFloat())
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp(1).toFloat()
             for (tick in 0..4) {
                 val y = bottom - plotHeight * tick / 4f
                 paint.color = Color.rgb(229,234,241)
                 canvas.drawLine(left, y, right, y, paint)
-                paint.color = muted; paint.textSize = dp(9).toFloat()
-                canvas.drawText(String.format(Locale.FRANCE, "%.0f°", minY + (maxY-minY)*tick/4f), 0f, y + dp(3), paint)
+                paint.style = Paint.Style.FILL
+                paint.color = muted; paint.textSize = dp(9).toFloat(); paint.textAlign = Paint.Align.RIGHT
+                val value = minY + (maxY - minY) * tick / 4f
+                canvas.drawText(String.format(Locale.FRANCE, "%.0f°", value), left - dp(5), y + dp(3), paint)
+                paint.style = Paint.Style.STROKE
             }
-
             val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                 .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
-            for (tick in 1..3) {
+            for (tick in 0..4) {
                 val instant = minX + tick * 6.0 * 3600.0
-                if (instant >= maxX) continue
-                val x = left + ((instant - minX) / (maxX - minX).coerceAtLeast(1.0)).toFloat() * plotWidth
-                paint.color = Color.rgb(232,237,244); paint.strokeWidth = dp(1).toFloat()
-                canvas.drawLine(x, top, x, bottom, paint)
-                val tickLabel = formatHour(Instant.ofEpochSecond(instant.toLong()), zone)
-                paint.color = muted; paint.textSize = dp(9).toFloat(); paint.textAlign = Paint.Align.CENTER
-                canvas.drawText(tickLabel, x, bottom + dp(15), paint)
+                val x = left + ((instant - minX) / (maxX - minX)).toFloat() * plotWidth
+                if (tick > 0) {
+                    paint.color = Color.rgb(232,237,244); paint.strokeWidth = dp(1).toFloat()
+                    canvas.drawLine(x, top, x, bottom, paint)
+                }
+                paint.style = Paint.Style.FILL; paint.color = muted; paint.textSize = dp(9).toFloat()
+                paint.textAlign = when (tick) { 0 -> Paint.Align.LEFT; 4 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
+                canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(14), paint)
             }
-
-            sources.forEachIndexed { index, src ->
-                val pts = src.second.mapNotNull { f ->
-                    val x = try { Instant.parse(f.slotKey).epochSecond.toDouble() } catch (_: Exception) { null }
-                    if (x != null && f.temperature != null && f.temperature.isFinite()) x to f.temperature.toFloat() else null
-                }.sortedBy { it.first }
-                if (pts.isEmpty()) return@forEachIndexed
+            series.forEachIndexed { index, points ->
+                if (points.isEmpty()) return@forEachIndexed
+                paint.color = colors[index % colors.size]; paint.strokeWidth = dp(2).toFloat(); paint.style = Paint.Style.STROKE
                 val path = Path()
-                paint.color = colors[index]; paint.strokeWidth = dp(2).toFloat(); paint.style = Paint.Style.STROKE
-                var lastX = left
-                var lastY = bottom
-                pts.forEachIndexed { i, point ->
-                    val x = left + ((point.first-minX)/(maxX-minX).coerceAtLeast(1.0)).toFloat()*plotWidth
-                    val y = bottom - ((point.second-minY)/(maxY-minY).coerceAtLeast(1f))*plotHeight
-                    if (i == 0) path.moveTo(x,y) else path.lineTo(x,y)
-                    lastX = x; lastY = y
+                points.forEachIndexed { pointIndex, point ->
+                    val x = left + ((point.first - minX) / (maxX - minX)).toFloat() * plotWidth
+                    val y = bottom - ((point.second - minY) / (maxY - minY).coerceAtLeast(1f)) * plotHeight
+                    if (pointIndex == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 canvas.drawPath(path, paint)
-                paint.style = Paint.Style.FILL
-                val values = pts.map { it.second }
-                val minTemp = values.minOrNull() ?: return@forEachIndexed
-                val maxTemp = values.maxOrNull() ?: return@forEachIndexed
-                val text = "max ${String.format(Locale.FRANCE, "%.0f", maxTemp)}° · min ${String.format(Locale.FRANCE, "%.0f", minTemp)}°"
-                paint.color = colors[index]; paint.textSize = dp(8).toFloat(); paint.textAlign = Paint.Align.LEFT
-                val labelY = (lastY + dp((index - 1) * 11)).coerceIn(top + dp(8).toFloat(), bottom - dp(3).toFloat())
-                canvas.drawText(text, maxOf(lastX + dp(3), right + dp(3)), labelY, paint)
+                paint.style = Paint.Style.FILL; paint.color = colors[index % colors.size]
+                paint.textSize = dp(8).toFloat(); paint.textAlign = Paint.Align.CENTER
+                for (segment in 0 until 4) {
+                    val segmentStart = minX + segment * 6.0 * 3600.0
+                    val segmentEnd = segmentStart + 6.0 * 3600.0
+                    val values = points.filter {
+                        it.first >= segmentStart && (it.first < segmentEnd || segment == 3 && it.first <= segmentEnd)
+                    }.map { it.second }
+                    if (values.isEmpty()) continue
+                    val centerX = left + ((segmentStart + 3.0 * 3600.0 - minX) / (maxX - minX)).toFloat() * plotWidth
+                    val labelY = bottom + dp(31 + index * 10).toFloat()
+                    canvas.drawText(String.format(Locale.FRANCE, "%.0f/%.0f°", values.minOrNull(), values.maxOrNull()), centerX, labelY, paint)
+                }
             }
-            paint.color = muted; paint.textSize = dp(9).toFloat(); paint.textAlign = Paint.Align.RIGHT
-            val endLabel = formatHour(Instant.ofEpochSecond(maxX.toLong()), zone)
-            canvas.drawText(endLabel, right, height - dp(2).toFloat(), paint)
         }
     }
 
@@ -1182,6 +1151,7 @@ class MainActivity : Activity() {
         val description: String?,
         val slotKey: String = time,
         val gustKmh: Double? = null,
-        val precipitationEndAt: String? = null
+        val precipitationEndAt: String? = null,
+        val precipitationStartAt: String? = null
     )
 }
