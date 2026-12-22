@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à jour depuis l'application a été confirmée sur le téléphone. La version 0.14.5 prépare le retour de l'axe Y gradué du graphique, la suppression des valeurs extrêmes écrites au milieu du tracé et une vérification automatique des mises à jour une fois par semaine. La collecte nationale réduite (run 51031781813) est terminée avec succès : 96 communes, 188 stations candidates, 94 communes avec observations exploitables et 2 sans station. Une seule exécution réduite est confirmée ; plusieurs exécutions planifiées restent à surveiller.
+Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release a été compilé, signé avec le certificat persistant et publié automatiquement sur GitHub. La collecte nationale #42 (318 communes, 109 CSV, 34 min 14 s) a motivé le passage à un point métropolitain par département ; la nouvelle collecte #43 sur main est en cours.
 
 ## Confirmé sur la version 0.14.2
 
@@ -27,13 +27,12 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 - [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
 - [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
 - [x] Collecte nationale #42 terminée avec succès : 318 communes, 109 CSV départementaux et 322 exécutions conservées. Les observations Météo-France ont été récupérées pour la très grande majorité des points. Des appels AROME/ICON ont échoué par timeout réseau et les appels outre-mer ont répondu HTTP 400 ; ces territoires sont donc exclus du prochain réseau métropolitain. Durée totale : 34 min 14 s.
-- [x] Première collecte nationale réduite sur main (run Actions 51031781813) : terminée avec succès. 96 communes sélectionnées, 188 stations candidates pour 94 communes (2 communes sans station), observations récupérées pour 94 communes ; 16 erreurs d'appels modèles relevées. Aucun score n'est encore calculé. Une seule exécution réduite est confirmée : observer plusieurs exécutions planifiées avant de valider la stabilité.
+- [x] Vérifier le résultat de la collecte réduite sur main : 96 communes de référence, 188 stations candidates ; 94 communes avec deux stations, 2 communes corses sans station candidate. 94 communes ont des observations chargées. Le résumé du 22/12/2026 à 10:00 UTC signale 7 erreurs AROME et 9 erreurs ICON sur des communes ; à suivre sur plusieurs runs.
 - [ ] Optimiser ultérieurement le traitement des CSV d'observation : le run #42 montrait environ 25 minutes consacrées au téléchargement/traitement des fichiers, contre 8 min 47 s pour les appels de prévision.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
-- [x] Tester la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 : confirmation utilisateur, mise à jour réussie.
-- [x] Prévoir une vérification automatique des mises à jour une fois par semaine ; la date du dernier contrôle automatique n'est enregistrée qu'après une réponse GitHub exploitable.
+- [x] Mise à jour intégrée 0.14.3 vers 0.14.4 testée avec succès sur le téléphone (confirmation utilisateur).
 - [x] Les trois ajustements d'interface demandés sont intégrés dans la branche 0.14.4 ; contrôle visuel final à faire après installation de l'APK.
 
 ## Publication
@@ -45,12 +44,12 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 
 ## Version 0.14.4 publiée — ajustements d'interface
 
-- [x] Graphique 0.14.4 : retrait des valeurs min/max, mais le rendu a perdu l'axe vertical et ses graduations ; correction prévue en 0.14.5 : rétablir l'axe Y, ses repères et ses valeurs de pas, sans étiquettes d'extrêmes superposées au tracé.
+- [x] Graphique : retirer les valeurs numériques min/max de l'axe vertical tout en conservant les lignes de repère et les graduations horaires de 6 h.
 - [x] Graphique : réduire l'espace vertical entre le graphique et sa légende.
 - [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
 - [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
 - [x] Valider les tests Python, les compilations Debug/Release et la publication de la version 0.14.4 (runs Actions 51030690050, 51030680957 et 51031781803).
-- [x] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 : OK confirmé par l'utilisateur.
+- [x] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 ; succès confirmé par l'utilisateur.
 
 ## Contrôles de qualité sur plusieurs jours
 
@@ -62,11 +61,16 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 
 ## Audit de sécurité et finition
 
+- [x] Réaliser un premier audit statique des permissions, du stockage local, des dépendances, des workflows et de la couverture des stations ; rapport dans `docs/AUDIT_TECHNIQUE_2026-12.md`.
+- [x] Isoler la clé de signature persistante : les Pull Requests utilisent une clé temporaire et un cache Gradle en lecture seule. La compilation de validation finale reste à réussir avant fusion.
+- [ ] Résoudre l'absence de stations horaires pour les deux communes corses (2A/2B) ou documenter une exclusion explicite.
+- [x] Ajouter une purge des caches météo expirés/orphelins et plafonner le nombre de lieux conservés (Open-Meteo 24 clés, Infoclimat 12, MET Norway 12). Test de compilation à valider en CI.
+- [x] Confirmer que les paramètres `_auth` et `_c` Infoclimat font partie du lien public utilisé, et non d'identifiants personnels ; ils sont conservés.
 - [ ] Réaliser une analyse de sécurité du projet et rechercher les secrets ou données sensibles accidentellement versionnés.
 - [ ] Vérifier les permissions Android réellement nécessaires et le comportement de l'autorisation d'installation APK.
 - [ ] Vérifier les données conservées localement, leur durée de conservation et l'absence de sauvegarde Android non souhaitée.
-- [ ] Vérifier les dépendances Gradle, leurs versions et vulnérabilités connues.
-- [ ] Vérifier les workflows GitHub Actions, leurs permissions minimales, les actions tierces, le cache et la protection de la clé de signature.
+- [x] Porter AGP à 8.13.2 et Gradle CI à 8.13 ; ajouter les rapports de dépendances Gradle et un garde-fou CI pour les versions vulnérables ciblées. Compilation et rapports à valider en CI.
+- [x] Restreindre l'accès au cache de signature aux builds de confiance ; les PR utilisent une clé jetable. Vérifier la réussite de la CI et poursuivre l'audit des actions tierces/épinglage SHA.
 - [x] Examiner puis supprimer le client Android NOAA, le collecteur NOAA Python et le stockage chiffré de secrets inutilisés. Aucun appel de l'application ne les référençait. Supprimer également le modèle `secrets.properties.example` obsolète ; conserver les règles `.gitignore` de protection et le secret CI de signature Android.
 - [x] Mettre à jour le README et les documents techniques pour la version 0.14.4.
 - [ ] Effectuer une validation générale avant de considérer la version comme définitive.
@@ -83,9 +87,9 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 
 ## Version 0.14.5 — correctifs demandés
 
-- [x] Rétablir l'axe Y vertical du graphique, ses petites graduations et les valeurs de pas sur l'axe ; ne plus afficher les min/max au milieu des courbes.
-- [x] Passer la vérification automatique des mises à jour à une fois par semaine ; ne mémoriser le contrôle que si la réponse GitHub est exploitable, afin de retenter après une panne réseau.
-- [x] Compiler l'APK Debug sur la branche 0.14.5 (run Actions 51034389521) ; tests Python du collecteur réussis. L'artefact APK a été généré. La compilation Release de publication sera vérifiée par le workflow dédié après fusion.
+- [x] Rétablir l’axe Y vertical du graphique, ses petites graduations et les valeurs de pas ; ne plus afficher les min/max au milieu des courbes.
+- [x] Passer la vérification automatique des mises à jour à une fois par semaine ; ne mémoriser le contrôle que si la réponse GitHub est exploitable.
+- [x] Compilation Android Debug et tests Python réussis sur la branche de préparation (run 51034389521). Une compilation complète de la branche combinée est à effectuer après résolution des conflits.
 - [ ] Publier la Release v0.14.5 avec APK direct et SHA-256 après fusion.
-- [x] Vérifier le résultat final de la collecte réduite 51031781813 : job terminé avec succès (étapes de collecte et publication réussies). Le statut « in_progress » précédemment affiché était périmé. Ne pas confondre avec l'ancien run 51016085520, qui avait échoué sur l'absence du CSV 2A avant le correctif de repli.
+- [x] Vérifier le résultat final de la collecte réduite 51031781813 : job terminé avec succès ; 96 communes, 188 stations candidates, 94 avec observations, 2 sans station. Aucun score n’est encore calculé.
 - [ ] Observer plusieurs exécutions planifiées de la collecte réduite avant de valider sa stabilité.
