@@ -137,3 +137,12 @@ Le workflow de collecte a exécuté le collecteur avec succès le 21/12/2026 :
 - trois sources de prévisions (AROME HD, ICON EU et MET Norway) sans erreur de récupération.
 
 Le statut Météo-France est `ok`. Aucun score n'est encore calculé à cette première collecte : les prévisions enregistrées doivent d'abord atteindre le délai d'observation de 96 heures. Le premier calcul comparatif pourra donc apparaître après maturation des premières échéances.
+
+
+## État opérationnel consolidé — 22/12/2026
+
+La source utilisée en production est le jeu CSV horaire Météo-France distribué par data.gouv.fr. Le collecteur télécharge les ressources départementales à chaque cycle, extrait les stations et les observations récentes, puis conserve les scores séparément pour chaque station candidate. Pour Chaumont, le périmètre est étendu aux départements 10, 21, 51, 55, 70 et 88 en complément du 52. La recherche retourne les deux stations les plus proches parmi les fichiers effectivement accessibles.
+
+La station de référence est sélectionnée dans l'application et le choix est local à l'appareil. Les deux stations restent calculées séparément dans l'archive afin que le choix ne détruise pas les séries de comparaison. Le classement général reste masqué tant que le seuil d'échantillons défini n'est pas atteint. Les premières statistiques ne peuvent être déclarées valides qu'après accumulation d'au moins 96 heures de recul et d'un échantillon suffisant.
+
+L'API Infoclimat Open Data reste écartée de la collecte automatique tant que la contrainte d'adresse IP et les conditions d'accès ne sont pas résolues. Le scraping de sites météo n'est pas retenu pour les scores de référence.
