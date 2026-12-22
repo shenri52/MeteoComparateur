@@ -407,7 +407,7 @@ class MainActivity : Activity() {
                         val uri = runCatching { android.net.Uri.parse(candidate) }.getOrNull()
                         apkUrl = candidate.takeIf {
                             uri?.scheme == "https" &&
-                                uri.host.equals("github.com", ignoreCase = true) &&
+                                uri.host?.equals("github.com", ignoreCase = true) == true &&
                                 uri.path?.startsWith("/shenri52/MeteoComparateur/releases/download/") == true
                         }
                         if (apkUrl != null) break
