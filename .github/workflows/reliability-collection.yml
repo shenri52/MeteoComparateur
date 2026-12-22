@@ -3,10 +3,12 @@ name: Collecte fiabilité météo
 on:
   push:
     branches:
+      - main
       - "feature/**"
     paths:
       - "scripts/reliability_collector.py"
       - "config/reliability-cities.json"
+      - "tests/**"
       - ".github/workflows/reliability-collection.yml"
   schedule:
     - cron: "17 */6 * * *"
@@ -35,6 +37,9 @@ jobs:
 
       - name: Vérifier la syntaxe du collecteur
         run: python -m py_compile scripts/reliability_collector.py
+
+      - name: Tester la sélection des stations
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Collecter les prévisions et observations
         run: python scripts/reliability_collector.py
