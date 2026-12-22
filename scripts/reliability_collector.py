@@ -317,9 +317,9 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                 observed = observations.get(valid.replace(minute=0, second=0, microsecond=0))
                 if observed is None:
                     continue
-                base_key = "|".join((city_id, model, issue.isoformat(), valid.isoformat()))
+                base_key = "|".join((city_id, station["id"], model, issue.isoformat(), valid.isoformat()))
                 month = valid.strftime("%Y-%m")
-                bucket = aggregates[(city_id, city_name, model, month)]
+                bucket = aggregates[(city_id, city_name, station["id"], station["name"], model, month)]
                 for field, forecast_key in (("temperature", "temperature_c"), ("wind", "wind_kmh")):
                     key = base_key + "|" + field
                     if key in scored:
@@ -395,37 +395,58 @@ def main():
                 "models": new_models,
             })
 
-        if station:
+        if candidates:
             oldest = now - timedelta(days=RETENTION_DAYS + OBSERVATION_DELAY_HOURS // 24 + 2)
             relevant = [
                 record for record in records
                 if record.get("city_id") == city_id and
                 datetime.fromisoformat(record["issued_at"].replace("Z", "+00:00")) >= oldest
             ]
-            observations = department_observations.get(station["id"], {})
-            if observations:
-                aggregates, newly_scored = score_records(
-                    relevant, observations, city_id, city["name"], station, already_scored
-                )
-                for key, values in aggregates.items():
-                    month_key = "|".join(key)
-                    target = persisted.setdefault("monthly", {}).setdefault(month_key, {
-                        "city_id": key[0], "city": key[1], "provider": key[2], "month": key[3],
-                        "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
-                        "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
-                    })
-                    for field in ("temperature", "wind"):
-                        for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
-                            target[field][metric_key] += values[field][metric_key]
-                already_scored.update(newly_scored)
-                status["newly_scored_pairs"] = len(newly_scored)
+            station_observations = []
+            total_newly_scored = 0
+            for candidate in candidates:
+                observations = department_observations.get(candidate["id"], {})
+                station_status = {
+                    "station_id": candidate["id"],
+                    "station_name": candidate["name"],
+                    "observation_count_loaded": len(observations),
+                    "newly_scored_pairs": 0,
+                    "observation_status": "ok" if observations else "no_recent_observations",
+                }
+                if observations:
+                    aggregates, newly_scored = score_records(
+                        relevant, observations, city_id, city["name"], candidate, already_scored
+                    )
+                    for key, values in aggregates.items():
+                        month_key = "|".join(str(part) for part in key)
+                        target = persisted.setdefault("monthly", {}).setdefault(month_key, {
+                            "city_id": key[0], "city": key[1],
+                            "station_id": key[2], "station_name": key[3],
+                            "provider": key[4], "month": key[5],
+                            "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+                            "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+                        })
+                        for field in ("temperature", "wind"):
+                            for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
+                                target[field][metric_key] += values[field][metric_key]
+                    already_scored.update(newly_scored)
+                    station_status["newly_scored_pairs"] = len(newly_scored)
+                    total_newly_scored += len(newly_scored)
+                station_observations.append(station_status)
+            status["station_observations"] = station_observations
+            status["newly_scored_pairs"] = total_newly_scored
+            selected_observation = next(
+                (item for item in station_observations if item["station_id"] == station["id"]),
+                None,
+            )
+            if selected_observation and selected_observation["observation_status"] == "ok":
                 status["observation_status"] = "ok"
-                status["observation_count_loaded"] = len(observations)
+                status["observation_count_loaded"] = selected_observation["observation_count_loaded"]
             else:
-                status["observation_status"] = "no_recent_observations"
+                status["observation_status"] = "selected_station_no_recent_observations"
                 status["observation_error"] = (
                     f"Aucun relevé récent exploitable pour la station sélectionnée "
-                    f"{station['name']} ({station['id']}). Aucune bascule automatique vers l'autre station."
+                    f"{station['name']} ({station['id']}). Les deux stations sont toutefois archivées séparément."
                 )
         else:
             status["observation_status"] = "no_station_within_80km"
@@ -443,12 +464,17 @@ def main():
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     retained_keys = set()
+    station_ids_by_city = {
+        item["city_id"]: [candidate["id"] for candidate in item.get("station_candidates", [])]
+        for item in city_status
+    }
     for record in records:
         issue = record["issued_at"]
-        for model, hours in record.get("models", {}).items():
-            for hour in hours:
-                retained_keys.add("|".join((record["city_id"], model, issue, hour["valid_at"], "temperature")))
-                retained_keys.add("|".join((record["city_id"], model, issue, hour["valid_at"], "wind")))
+        for station_id in station_ids_by_city.get(record["city_id"], []):
+            for model, hours in record.get("models", {}).items():
+                for hour in hours:
+                    retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "temperature")))
+                    retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "wind")))
     persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
@@ -458,6 +484,7 @@ def main():
     for values in persisted.get("monthly", {}).values():
         monthly_scores.append({
             "city_id": values["city_id"], "city": values["city"],
+            "station_id": values.get("station_id"), "station_name": values.get("station_name"),
             "provider": values["provider"], "month": values["month"],
             "temperature": metric(values["temperature"]), "wind": metric(values["wind"]),
         })
@@ -466,26 +493,25 @@ def main():
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
     })
     for values in persisted.get("monthly", {}).values():
-        target = city_totals[(values["city_id"], values["city"], values["provider"])]
+        target = city_totals[(
+            values["city_id"], values["city"], values.get("station_id"),
+            values.get("station_name"), values["provider"]
+        )]
         for field in ("temperature", "wind"):
             for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                 target[field][metric_key] += values[field][metric_key]
-    general_by_provider = defaultdict(lambda: {"temperature_mae": [], "wind_mae": [], "cities_temperature": 0, "cities_wind": 0})
-    for (_, _, provider), values in city_totals.items():
-        target = general_by_provider[provider]
-        for field, list_key in (("temperature", "temperature_mae"), ("wind", "wind_mae")):
-            result = metric(values[field])
-            if result["samples"] >= MIN_SAMPLES_FOR_RANKING:
-                target[list_key].append(result["mae"])
-                target["cities_" + field] += 1
     general_scores = []
-    for provider, values in general_by_provider.items():
+    for (city_id, city_name, station_id, station_name, provider), values in city_totals.items():
+        temp_result = metric(values["temperature"])
+        wind_result = metric(values["wind"])
         general_scores.append({
+            "city_id": city_id, "city": city_name,
+            "station_id": station_id, "station_name": station_name,
             "provider": provider,
-            "temperature_mae_equal_city": round(sum(values["temperature_mae"]) / len(values["temperature_mae"]), 3) if values["temperature_mae"] else None,
-            "temperature_cities": values["cities_temperature"],
-            "wind_mae_equal_city": round(sum(values["wind_mae"]) / len(values["wind_mae"]), 3) if values["wind_mae"] else None,
-            "wind_cities": values["cities_wind"],
+            "temperature_mae_equal_city": temp_result["mae"] if temp_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
+            "temperature_cities": 1 if temp_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
+            "wind_mae_equal_city": wind_result["mae"] if wind_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
+            "wind_cities": 1 if wind_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
         })
     summary = {
         "schema_version": 1,
@@ -494,8 +520,8 @@ def main():
         "observation_delay_hours": OBSERVATION_DELAY_HOURS,
         "raw_retention_days": RETENTION_DAYS,
         "minimum_samples_for_ranking": MIN_SAMPLES_FOR_RANKING,
-        "station_selection": "Deux stations Météo-France les plus proches dans le département configuré sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id permet d'en choisir une autre.",
-        "method": "Scores calculés sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal.",
+        "station_selection": "Les deux stations Météo-France les plus proches (80 km maximum) sont évaluées séparément. L'application peut choisir localement la station dont elle affiche les scores ; reference_station_id définit la station par défaut.",
+        "method": "Scores calculés séparément pour chacune des deux stations candidates, sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les moyennes générales doivent donner le même poids à chaque ville.",
         "cities": city_status,
         "general_scores": general_scores,
         "monthly_scores": monthly_scores,
