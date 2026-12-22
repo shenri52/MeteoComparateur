@@ -374,6 +374,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         val lastCheck = prefs.getLong("last_update_check", 0L)
         if (System.currentTimeMillis() - lastCheck < 24L * 60L * 60L * 1000L) return
+        prefs.edit().putLong("last_update_check", System.currentTimeMillis()).apply()
         checkForUpdates(automatic = true)
     }
 
@@ -404,8 +405,6 @@ class MainActivity : Activity() {
                     }
                 }
                 if (apkUrl == null) throw IllegalStateException("Aucun APK n'est attaché à la dernière Release GitHub.")
-                getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
-                    .putLong("last_update_check", System.currentTimeMillis()).apply()
                 val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
                 fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
                 val currentParts = parts(current)
