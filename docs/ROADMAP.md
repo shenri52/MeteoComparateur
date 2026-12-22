@@ -26,12 +26,13 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 - [x] Nom Android : « Météo Comparateur », sans majuscules forcées.
 
 ### Compilation et signature
-- [x] Version 0.14.1 / versionCode 18 (préparation de la prochaine APK).
-- [x] Compilation Debug et Release personnelle réussie.
+- [x] Version 0.14.1 / versionCode 18, APK Debug et Release compilées avec succès.
+- [x] Compilation Debug et Release personnelle réussie pour la 0.14.1 (CI PR #4, run 50997260786).
 - [x] Identifiant de paquet identique pour les deux variantes : `fr.meteocomparateur.debug`.
 - [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 actuelle : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`.
 - [x] APK Debug et APK Release produites comme artefacts distincts.
-- [x] PR #3 fusionnée dans `main`.
+- [x] PR #3 fusionnée dans `main` (collecte de fiabilité).
+- [x] PR #4 fusionnée dans `main` (retours d'interface et version 0.14.1).
 - [x] Workflow de maintien de la clé de signature actif tous les cinq jours ; les builds refusent désormais de générer une nouvelle clé en cas de cache manquant.
 
 ## À faire — priorités immédiates
@@ -48,10 +49,10 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 - [ ] Vérifier le fonctionnement de la sélection locale de cinq villes dans l'application.
 
 ### Mise à jour Android
-- [ ] Désinstaller une seule fois la 0.13.3 (signature incompatible), puis installer la Release personnelle 0.14.0 ; vérifier l'installation directe sur le téléphone.
+- [ ] Si la 0.13.3 est encore installée, la désinstaller une seule fois (signature incompatible), puis installer la Release personnelle 0.14.1 ; vérifier l'installation directe sur le téléphone.
 - [x] Comparer les certificats des APK 0.13.3 et 0.14.0 : l'ancienne 0.13.3 avait l'empreinte `75b5cbcb1f873afc87e32bf92419b38895c4c797052229a082fc814692e52d2b`, tandis que la nouvelle 0.14.0 utilise `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`. Les certificats sont différents : la 0.13.3 ne peut donc pas être mise à jour directement.
-- [ ] Vérifier qu'une version 0.14.1 signée avec la même clé s'installe par-dessus 0.14.0 sans désinstallation.
-- [ ] Créer et tester la première Release GitHub taguée `v0.14.0`.
+- [ ] Vérifier sur le téléphone qu'une version 0.14.1 signée avec la même clé s'installe par-dessus 0.14.0 sans désinstallation.
+- [ ] Créer et tester la Release GitHub taguée `v0.14.1`.
 - [ ] Développer la détection des nouvelles versions et l'installation guidée depuis l'application. Cette fonction n'est pas encore implémentée.
 
 ## À faire — interface et ergonomie
