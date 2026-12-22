@@ -203,7 +203,10 @@ class MainActivity : Activity() {
         content.addView(providersContainer)
         reliabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         content.addView(reliabilityContainer)
-        content.addView(label("Version 0.14.3", 11f, muted).apply {
+        val displayedVersion = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull()?.let { "Version $it" } ?: "Version inconnue"
+        content.addView(label(displayedVersion, 11f, muted).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(4))
         })
 
@@ -883,7 +886,7 @@ class MainActivity : Activity() {
             legend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         }
         chart.addView(legend)
-        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
+        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(4) })
         comparisonContainer.addView(sectionTitle("Pluie annoncée"))
         comparisonContainer.addView(label("Tranches communes de 3 h", 12f, muted).apply { setPadding(0, 0, 0, dp(8)) })
         val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
@@ -919,8 +922,8 @@ class MainActivity : Activity() {
             for (i in 0..3) bar.addView(View(this@MainActivity).apply {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
             }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8); rightMargin = dp(8) })
-            row.addView(label(rainLabel,10f,ink,true),LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8) })
+            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
         rainCard.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
@@ -960,7 +963,7 @@ class MainActivity : Activity() {
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
         private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(210)) }
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(184)) }
         override fun onDraw(canvas: Canvas) {
             val series = sources.map { source ->
                 source.second.mapNotNull { forecast ->
@@ -992,11 +995,7 @@ class MainActivity : Activity() {
                 val y = bottom - plotHeight * tick / 4f
                 paint.color = Color.rgb(229,234,241)
                 canvas.drawLine(left, y, right, y, paint)
-                paint.style = Paint.Style.FILL
-                paint.color = muted; paint.textSize = dp(9).toFloat(); paint.textAlign = Paint.Align.RIGHT
-                val value = minY + (maxY - minY) * tick / 4f
-                canvas.drawText(String.format(Locale.FRANCE, "%.0f°", value), left - dp(5), y + dp(3), paint)
-                paint.style = Paint.Style.STROKE
+                // Conserver les lignes de repère horizontales sans afficher les valeurs min/max.
             }
             val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                 .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
