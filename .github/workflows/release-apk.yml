@@ -28,19 +28,25 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Restore private release keystore
+      # Same persistent runner key as the debug APK; suitable for personal sideloading.
+      - name: Restore stable Android signing key
+        uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: meteocomparateur-debug-signing-key-v1
+
+      - name: Create stable Android signing key when missing
         shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::Le secret ANDROID_KEYSTORE_BASE64 n'est pas configuré."
-            exit 1
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storetype JKS -storepass android \
+              -alias androiddebugkey -keypass android \
+              -dname "CN=MeteoComparateur,O=Personal,C=FR" \
+              -keyalg RSA -keysize 2048 -validity 10000
           fi
-          mkdir -p "$RUNNER_TEMP/android-signing"
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-signing/release.jks"
-          test -s "$RUNNER_TEMP/android-signing/release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/android-signing/release.jks" >> "$GITHUB_ENV"
 
       - name: Check Android SDK
         run: |
@@ -57,19 +63,11 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build signed release APK
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Build signed personal release APK
         run: |
-          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Les secrets de signature Android sont incomplets."
-            exit 1
-          fi
           gradle --no-daemon assembleRelease
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/*.apk "release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "release-assets/MeteoComparateur-${GITHUB_REF_NAME}.apk"
           sha256sum release-assets/*.apk > release-assets/SHA256SUMS.txt
 
