@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "max_cities": 300,
   "reference_communes_per_department": 3,
   "cities": [
     {
