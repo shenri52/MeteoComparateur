@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. Les éléments marqués « branche 0.14.3 » sont développés mais restent soumis aux contrôles CI et à la validation sur téléphone avant fusion et publication.
+Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validation sur la branche 0.14.3. Les ajustements d'interface demandés après essai de la 0.14.3 sont réservés à la version suivante (0.14.4).
 
 ## Confirmé sur la version 0.14.2
 
@@ -8,6 +8,7 @@ Mise à jour : 22 décembre 2026. Les éléments marqués « branche 0.14.3 » s
 - [x] Collecte de Chaumont, Laon et Notre-Dame-de-Monts terminée avec succès, run GitHub Actions 51003047443.
 - [x] Les trois villes disposent de deux stations Météo-France candidates dans le résumé central.
 - [x] Version 0.14.2 compilée Debug et Release ; identifiant de paquet et certificat contrôlés.
+- [x] Release GitHub v0.14.2 créée depuis le commit source exact. Attention : l'APK fourni précédemment a été signalé par l'utilisateur comme affichant 0.14.1 ; ne pas réutiliser cet ancien fichier.
 - [x] Corrections UTC, unités explicites, fenêtres de pluie, graphique, écran À propos et ergonomie intégrées dans 0.14.2.
 - [x] Clé de signature persistante maintenue par GitHub Actions.
 
@@ -23,19 +24,26 @@ Mise à jour : 22 décembre 2026. Les éléments marqués « branche 0.14.3 » s
 - [x] Ajouter les précipitations à l'archive et au score de fiabilité, avec comparaison uniquement des fenêtres horaires complètes d'une heure et contrôle qualité Météo-France.
 - [x] Ajouter la vérification des Releases GitHub, le téléchargement par DownloadManager et le lancement guidé de l'installateur Android.
 - [x] Actualiser le README, le cahier des charges et les documents d'architecture, collecte et publication pour supprimer les consignes obsolètes.
-- [ ] Vérifier la syntaxe, les tests Python et la compilation Android dans GitHub Actions.
-- [ ] Vérifier la durée réelle et les limites de la collecte nationale : nombre de départements, trois communes par département, deux stations candidates, erreurs et volume de données.
+- [x] Syntaxe et tests Python validés sur le dernier commit de la branche (tests de sélection, qualité RR1/QRR1, fenêtres de pluie et réutilisation des CSV départementaux).
+- [x] Compilation Android 0.14.3 réussie sur le commit applicatif d7103def ; les derniers changements concernent uniquement le collecteur et ses tests.
+- [ ] Vérifier la durée réelle et les limites de la collecte nationale : 318 communes générées dans 109 départements au dernier lancement, trois communes par département attendu, deux stations candidates, erreurs et volume de données. Le premier essai avait été interrompu après 25 minutes ; le nouveau collecteur optimisé est en cours de test avec une limite de 60 minutes.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
-- [ ] Vérifier la mise à jour intégrée sur téléphone, de 0.14.2 vers 0.14.3, avec la même signature.
-- [ ] Tester sur le HONOR sous Android 13 les écrans Résumé, Détail, Fiabilité, À propos et les parcours complets.
-- [ ] Contrôler les espacements, le défilement, la lisibilité et le comportement de la loupe, de la recherche et de la localisation sur le téléphone.
+- [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
+- [ ] Tester la mise à jour intégrée depuis la 0.14.3 vers la prochaine version (0.14.4), avec la même signature.
+- [ ] Réserver les prochains contrôles d'interface à la validation des trois ajustements 0.14.4 ci-dessous.
 
 ## Publication
 
-- [ ] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256.
+- [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
 - [ ] Fusionner la branche 0.14.3 après réussite des tests et validation.
-- [ ] Publier la Release `v0.14.3` ; elle servira au test réel du mécanisme de mise à jour depuis 0.14.2.
+- [ ] Confirmer la présence de la Release GitHub `v0.14.3` : l'APK a été récupéré depuis Actions, mais aucune Release v0.14.3 n'apparaît actuellement dans l'API GitHub.
+
+## Prochaine version 0.14.4 — ajustements d'interface demandés
+
+- [ ] Graphique : retirer les valeurs minimales et maximales affichées au milieu du graphique, en conservant les graduations/repères du graphique.
+- [ ] Graphique : réduire l'espace vertical entre le graphique et sa légende.
+- [ ] Précipitations : centrer le tableau dans l'espace qui lui est réservé.
 
 ## Contrôles de qualité sur plusieurs jours
 
