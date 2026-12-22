@@ -5,9 +5,10 @@
 - `.github/workflows/build-apk.yml` compile les APK Debug et Release sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours. Les Pull Requests utilisent une clé temporaire ; seuls les builds de confiance restaurent la clé persistante.
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
 - `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
-- `.github/workflows/publish-v0.14.5.yml` publiera automatiquement la version 0.14.5 après fusion dans `main`.
+- `.github/workflows/publish-v0.14.5.yml` a publié automatiquement la version 0.14.5 après fusion dans `main`.
+- `.github/workflows/publish-v0.14.6.yml` publiera automatiquement la version 0.14.6 après fusion dans `main`.
 
-Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub.
+Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub. Les actions utilisées par les workflows actifs sont épinglées sur des SHA complets et immuables.
 
 ## Identité et signature
 
