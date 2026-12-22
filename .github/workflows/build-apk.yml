@@ -14,6 +14,7 @@ on:
       - "**/*.gradle.kts"
       - "gradle/**"
       - "gradle.properties"
+      - "scripts/check_gradle_dependency_report.py"
       - "settings.gradle"
       - "settings.gradle.kts"
       - ".github/workflows/build-apk.yml"
@@ -118,6 +119,7 @@ jobs:
       - name: Resolve and record Gradle dependencies
         shell: bash
         run: |
+          python -m py_compile scripts/check_gradle_dependency_report.py
           gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath --console=plain > dependency-report-runtime.txt
           gradle --no-daemon buildEnvironment --console=plain > dependency-report-build.txt
           cat dependency-report-build.txt
