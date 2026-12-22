@@ -93,9 +93,9 @@ jobs:
         run: |
           gradle --no-daemon assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MeteoComparateur.apk
-          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MeteoComparateur-0.14.1.apk
           DEBUG_APK="app/build/outputs/apk/debug/MeteoComparateur.apk"
-          RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk"
+          RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur-0.14.1.apk"
           KEY_CERT=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
           DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
           RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
@@ -110,9 +110,9 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: MeteoComparateur-0.14.0-APK
+          name: MeteoComparateur-0.14.1-APK
           path: |
             app/build/outputs/apk/debug/MeteoComparateur.apk
-            app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
+            app/build/outputs/apk/release/MeteoComparateur-0.14.1.apk
           if-no-files-found: error
           retention-days: 14

@@ -1,10 +1,10 @@
-# MeteoComparateur
+# Météo Comparateur
 
 Application Android native et gratuite qui compare les prévisions météo de plusieurs sources pour une ville choisie dans l'application. Le projet est conçu pour une installation directe sur téléphone, sans publication sur Google Play.
 
 ## Fonctionnalités
 
-- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, DWD ICON EU via Open-Meteo, Infoclimat GFS et MET Norway / ECMWF.
+- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, Météo Allemagne ICON EU via Open-Meteo, Infoclimat GFS et MET Norway / ECMWF.
 - Résumé comparatif, graphique des températures et détail horaire par fournisseur.
 - Recherche d'une commune, sélection manuelle ou localisation ponctuelle.
 - Actualisation à l'ouverture et à la demande ; pas de suivi GPS permanent.
@@ -52,7 +52,7 @@ Les versions publiées sont générées par `.github/workflows/release-apk.yml` 
 - Aucun jeton GitHub personnel n'est intégré à l'APK.
 - Les données de localisation sont utilisées ponctuellement pour calculer la météo demandée.
 - Les choix de ville et de station de fiabilité sont stockés localement sur le téléphone.
-- L'ajout d'une ville au service central nécessite une modification de `config/reliability-cities.json`.
+- L'ajout d'une ville au service central nécessite une modification de `config/reliability-cities.json`. Le bouton « Ajouter une ville de collecte » dans Paramètres prépare une demande GitHub avec les coordonnées de la commune ; la validation et l'ajout au collecteur restent une opération du dépôt.
 - Infoclimat est utilisé pour les prévisions, mais pas encore pour les observations de fiabilité : l'accès Open Data impose des contraintes de jeton et d'adresse IP à valider pour GitHub Actions.
 - Les sites Plein Champ et Météociel ne sont pas intégrés ; aucun scraping fragile n'est utilisé pour les scores.
 
