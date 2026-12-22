@@ -764,7 +764,7 @@ class MainActivity : Activity() {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
             }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
             row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8); rightMargin = dp(8) })
-            row.addView(label(rainLabel,10f,ink,true),LinearLayout.LayoutParams(dp(56),-2).apply { marginStart = dp(8) })
+            row.addView(label(rainLabel,10f,ink,true),LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
         rainCard.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
@@ -853,7 +853,7 @@ class MainActivity : Activity() {
                 }
                 paint.style = Paint.Style.FILL; paint.color = muted; paint.textSize = dp(9).toFloat()
                 paint.textAlign = when (tick) { 0 -> Paint.Align.LEFT; 4 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
-                canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(14), paint)
+                canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(32), paint)
             }
             series.forEachIndexed { index, allPoints ->
                 val points = allPoints.filter { it.first <= maxX }
@@ -887,7 +887,7 @@ class MainActivity : Activity() {
                     val highY = (pointY(high) - dp(7)).coerceAtLeast(top + dp(8))
                     canvas.drawText(String.format(Locale.FRANCE, "%.0f°", high.second), highX, highY, paint)
                     val lowX = pointX(low)
-                    val lowY = (pointY(low) + dp(13)).coerceAtMost(bottom - dp(1))
+                    val lowY = (pointY(low) + dp(12)).coerceAtMost(bottom + dp(24))
                     canvas.drawText(String.format(Locale.FRANCE, "%.0f°", low.second), lowX, lowY, paint)
                 }
             }
