@@ -66,7 +66,11 @@ Versions observées :
 
 Aucune dépendance externe d'exécution n'est déclarée dans le module Android : l'application utilise les API Android et `org.json`. Le collecteur Python et ses tests utilisent la bibliothèque standard ; aucun `requirements.txt` n'est présent.
 
-**Limite de l'audit :** les versions ont été relevées, mais aucun rapport automatisé de vulnérabilités/SBOM n'est encore produit. Ajouter un contrôle de dépendances périodique avant stabilisation ; surveiller notamment AGP, Kotlin, Gradle et les actions GitHub référencées.
+**Alerte à vérifier :** un inventaire tiers de l'AGP 8.7.3 remonte des vulnérabilités dans certaines dépendances transitives de l'outil de build, notamment Bouncy Castle 1.77 (CVE-2026-8763, corrigé en 1.85) et Netty 4.1.93 (CVE-2026-75595, corrigé en 4.1.137). Ces composants sont associés à la chaîne de compilation, pas déclarés comme dépendances d'exécution de l'application ; cela ne prouve donc pas que l'APK est vulnérable. Il faut confirmer les versions réellement résolues par Gradle et leur usage avant de décider du correctif. Sources : [inventaire AGP 8.7.3](https://mvnrepository.com/artifact/com.android.tools.build/gradle/8.7.3), [avis Bouncy Castle](https://github.com/advisories/GHSA-9pwp-9qqc-pr26), [avis Netty](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5).
+
+La branche AGP 9.5 est disponible, mais sa documentation demande Gradle 9.6.0 : ce serait une migration de la chaîne de build, à faire dans une PR distincte avec compilation complète, pas en même temps que la publication 0.14.5. Voir les [notes officielles AGP 9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes).
+
+**Limite de l'audit :** les versions ont été relevées, mais aucun rapport automatisé de dépendances résolues/SBOM n'est encore produit. Ajouter un contrôle de dépendances périodique avant stabilisation ; surveiller notamment AGP, Kotlin, Gradle et les actions GitHub référencées.
 
 ## 5. Workflows GitHub Actions
 
@@ -83,7 +87,7 @@ Aucune dépendance externe d'exécution n'est déclarée dans le module Android 
 2. Trouver une source horaire exploitable pour les stations corses 2A/2B, ou documenter une exclusion explicite.
 3. Purger les anciennes entrées des caches météo locaux.
 4. Confirmer le statut des paramètres Infoclimat `_auth` / `_c` avec le fournisseur.
-5. Ajouter un scan de dépendances et envisager l'épinglage des actions par SHA.
+5. Générer l'arbre réel des dépendances Gradle, confirmer les alertes transitoires AGP et planifier une mise à niveau testée ; envisager l'épinglage des actions par SHA.
 6. Contrôler plusieurs collectes successives, puis la qualité climatologique des stations candidates.
 7. Vérifier sur le téléphone les permissions de localisation et le parcours d'installation APK.
 
