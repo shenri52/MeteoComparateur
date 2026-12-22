@@ -1,80 +1,67 @@
 # Collecte centralisée de fiabilité
 
-## Déclenchement
+## Déclenchement et cadence
 
-Le workflow `.github/workflows/reliability-collection.yml` se déclenche toutes les six heures, à la minute 17 UTC, et peut aussi être lancé manuellement. Il ne dépend pas de l'ouverture de l'application.
+Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les six heures, à la minute 17 UTC. Il peut aussi être lancé manuellement et ne dépend jamais de l'ouverture de l'application.
+
+## Communes de référence
+
+Le collecteur interroge l'API officielle geo.api.gouv.fr et sélectionne trois communes par département :
+- la commune la plus peuplée comme point de départ ;
+- deux autres communes choisies pour maximiser leur éloignement géographique par rapport aux points déjà retenus, parmi les communes les plus peuplées ;
+- les communes déjà configurées explicitement (Chaumont, Laon et Notre-Dame-de-Monts) sont conservées comme points prioritaires dans leur département.
+
+Les départements sont ainsi suivis sans ajout manuel depuis l'application. Les deux stations Météo-France les plus proches de chaque commune sont recherchées dans le département et dans les deux départements géographiquement les plus proches. Les stations candidates sont limitées à 80 km.
+
+Le fichier `config/reliability-cities.json` contient les points de référence prioritaires et le paramètre `reference_communes_per_department`. Il ne contient plus une liste exhaustive à maintenir manuellement.
+
+## Réutilisation des CSV départementaux
+
+Le catalogue des ressources data.gouv.fr est récupéré une seule fois par exécution. Chaque CSV départemental est téléchargé une seule fois dans un répertoire temporaire du runner, puis relu pour les communes qui utilisent ce département. Les fichiers temporaires ne sont jamais commités.
+
+La ressource du département principal est obligatoire pour une commune. Une ressource voisine indisponible est signalée sans interrompre les autres communes.
 
 ## Cycle de collecte
 
-Pour chaque ville active de `config/reliability-cities.json` :
+Pour chacune des communes :
+1. récupération des prévisions AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway ;
+2. chargement des observations horaires Météo-France des départements concernés ;
+3. déduplication des stations par identifiant et sélection des deux stations les plus proches dans un rayon de 80 km ;
+4. conservation séparée des observations et des scores de chaque station ;
+5. comparaison des prévisions avec les observations après 96 heures de recul ;
+6. consolidation des agrégats mensuels et publication du résumé JSON.
 
-1. Le collecteur télécharge les prévisions horaires AROME France HD et ICON EU via Open-Meteo, ainsi que MET Norway / ECMWF.
-2. Il récupère la liste des ressources du jeu Météo-France « Données climatologiques de base - horaires ».
-3. Il télécharge le CSV du département principal puis ceux listés dans `neighbor_departments`.
-4. Il extrait les coordonnées des stations, les observations récentes, les unités et les codes qualité.
-5. Il fusionne les stations issues de tous les départements, élimine les doublons par identifiant et retient les deux plus proches dans un rayon de 80 km.
-6. Il évalue chaque station séparément ; aucune observation ni aucun score n'est mélangé entre deux stations.
-7. Il compare les prévisions aux observations correspondantes après un délai de 96 heures.
-8. Il met à jour les agrégats mensuels et le résumé JSON consommé par l'application.
+## Fenêtres et indicateurs
 
-La ressource du département principal est obligatoire. Une ressource voisine indisponible est signalée dans le résumé mais ne bloque pas la collecte des autres départements.
+Les indicateurs sont calculés séparément :
+- température : MAE, biais et RMSE en °C ;
+- vent : MAE, biais et RMSE en km/h ;
+- précipitations : MAE, biais et RMSE en mm, uniquement lorsque la prévision et l'observation couvrent exactement une heure complète.
 
-## Référentiel des villes
+Les cumuls Open-Meteo correspondent à l'heure précédente ; les précipitations MET Norway sont associées à l'heure suivante. Le collecteur utilise l'heure de fin de la fenêtre pour retrouver l'observation Météo-France correspondante. Une fenêtre absente, incomplète ou d'une durée différente n'est pas scorée.
 
-Le fichier `config/reliability-cities.json` accepte cinq villes actives au maximum. Chaque entrée doit contenir :
-- un identifiant stable ;
-- un nom ;
-- le code du département principal ;
-- latitude et longitude du point de référence ;
-- éventuellement une liste `neighbor_departments` ;
-- éventuellement `reference_station_id` pour définir la station par défaut.
+Le contrôle qualité Météo-France est appliqué à chaque variable avant comparaison. Une valeur absente n'est jamais remplacée par zéro.
 
-Exemple de configuration pour Chaumont :
+Le seuil minimal de classement est de 24 échantillons valides par variable. Le délai de 96 heures limite le risque d'utiliser des observations encore incomplètes. Les résultats restent indicatifs et doivent être suivis sur plusieurs semaines.
 
-```json
-{
-  "id": "chaumont-52",
-  "name": "Chaumont",
-  "department": "Haute-Marne (52)",
-  "department_code": "52",
-  "neighbor_departments": ["10", "21", "51", "55", "70", "88"],
-  "latitude": 48.111,
-  "longitude": 5.139,
-  "timezone": "Europe/Paris",
-  "enabled": true
-}
-```
+## Fichiers conservés
 
-L'application permet de sélectionner jusqu'à cinq villes déjà présentes dans le résumé central. Cette sélection est locale et ne crée pas une nouvelle collecte. Pour ajouter une commune au suivi central, il faut l'ajouter au fichier de configuration puis laisser le workflow effectuer une collecte.
+- `data/reliability-forecasts.json` : prévisions brutes avec rétention de 14 jours.
+- `data/reliability-aggregates.json` : statistiques mensuelles compactes et clés de déduplication.
+- `data/reliability-summary.json` : résumé public consommé par l'application.
 
-## Données conservées
-
-- Les CSV Météo-France sont téléchargés temporairement sur le runner et ne sont pas commités.
-- Les prévisions brutes sont conservées 14 jours.
-- Les scores mensuels compacts sont conservés dans `data/reliability-aggregates.json`.
-- Le résumé destiné à l'application est `data/reliability-summary.json`.
-
-## Métriques et prudence
-
-Les métriques actuelles portent sur la température et le vent :
-- MAE : erreur absolue moyenne ; plus bas est meilleur.
-- Biais : prévision moins observation ; positif signifie une surestimation.
-- RMSE : pénalise davantage les erreurs importantes.
-- Chaque score conserve le nombre d'échantillons.
-
-Le délai de 96 heures réduit les risques de comparer des prévisions à des observations encore incomplètes. Le seuil minimal de 24 échantillons empêche de présenter un score trop fragile comme un classement fiable. Les résultats doivent néanmoins être observés sur plusieurs semaines.
-
-Les précipitations ne sont pas encore scorées : les fenêtres de cumul des différents modèles et des observations doivent être harmonisées avant comparaison.
+Les CSV départementaux ne sont pas stockés dans Git.
 
 ## Tests automatisés
 
-Avant chaque collecte, le workflow exécute :
-- la compilation syntaxique du collecteur Python ;
-- les tests unitaires de normalisation et déduplication des départements ;
-- les tests de sélection géographique des stations ;
-- les tests de respect strict de la station de référence ;
-- les tests de séparation des scores par station.
+Avant chaque collecte, le workflow vérifie la syntaxe Python et exécute les tests unitaires sur :
+- normalisation et déduplication des départements ;
+- sélection géographique des stations ;
+- conservation des communes prioritaires ;
+- génération de trois communes par département ;
+- séparation des scores par station ;
+- validation des fenêtres horaires de précipitations.
 
 ## Sécurité
 
-Le workflow utilise le `GITHUB_TOKEN` temporaire fourni par GitHub Actions avec les droits nécessaires au dépôt. Aucun jeton personnel n'est intégré à l'APK, au code source ou au résumé public.
+Le workflow utilise uniquement le `GITHUB_TOKEN` temporaire de GitHub Actions avec les droits du dépôt. Aucun jeton personnel n'est embarqué dans l'application ou dans les fichiers de données.
