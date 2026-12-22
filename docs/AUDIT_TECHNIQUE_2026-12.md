@@ -70,7 +70,9 @@ Aucune dépendance externe d'exécution n'est déclarée dans le module Android 
 
 La branche AGP 9.5 est disponible, mais sa documentation demande Gradle 9.6.0 : ce serait une migration de la chaîne de build, à faire dans une PR distincte avec compilation complète, pas en même temps que la publication 0.14.5. Voir les [notes officielles AGP 9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes).
 
-**Limite de l'audit :** les versions ont été relevées, mais aucun rapport automatisé de dépendances résolues/SBOM n'est encore produit. Ajouter un contrôle de dépendances périodique avant stabilisation ; surveiller notamment AGP, Kotlin, Gradle et les actions GitHub référencées.
+Un fichier `.github/dependabot.yml` est ajouté dans cette branche pour demander des propositions hebdomadaires de mise à jour Gradle et GitHub Actions. Cela automatise les mises à jour de versions, mais ne remplace pas un rapport de vulnérabilités/SBOM.
+
+**Limite de l'audit :** les versions ont été relevées, mais aucun rapport automatisé de dépendances réellement résolues/SBOM n'est encore produit. Il faut donc confirmer les versions transitives avec un scan dédié avant stabilisation.
 
 ## 5. Workflows GitHub Actions
 
