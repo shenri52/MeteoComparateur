@@ -76,7 +76,10 @@ def department_hourly_resource(department):
     resources = fetch_dataset_resources(METEOFRANCE_HOURLY_DATASET)
     current_year = datetime.now(timezone.utc).year
     preferred = f"{current_year - 1}-{current_year}"
-    prefix = f"HOR_departement_{int(department):02d}_periode_"
+    department_code = str(department).strip().upper()
+    if department_code.isdigit():
+        department_code = f"{int(department_code):02d}"
+    prefix = f"HOR_departement_{department_code}_periode_"
     candidates = []
     for resource in resources:
         title = (resource.get("title") or "").replace(".csv.gz", "").replace(".gz", "")
@@ -89,6 +92,46 @@ def department_hourly_resource(department):
     candidates.sort()
     return candidates[0][1], candidates[0][2]
 
+
+
+def department_codes_for_city(city):
+    """Primary department followed by explicitly configured neighbouring departments."""
+    primary = str(city.get("department_code") or city.get("department", "").split("(")[-1].split(")")[0]).strip().upper()
+    configured = [primary] + list(city.get("neighbor_departments") or [])
+    result = []
+    for value in configured:
+        code = str(value).strip().upper()
+        if code.isdigit():
+            code = f"{int(code):02d}"
+        if code and code not in result:
+            result.append(code)
+    return result
+
+
+def collect_city_observations(city):
+    """Merge station metadata and observations from the city and adjacent departments."""
+    codes = department_codes_for_city(city)
+    if not codes:
+        raise RuntimeError(f"Aucun code département pour {city.get('name', 'ville inconnue')}.")
+    stations_by_id, observations_by_station, files, errors = {}, {}, [], []
+    for index, code in enumerate(codes):
+        try:
+            resource_name, resource_url = department_hourly_resource(code)
+            body = request(resource_url, "application/gzip, text/csv, */*")
+            stations, observations = parse_meteofrance_hourly(body)
+            files.append({"department_code": code, "resource": resource_name})
+            for station in stations:
+                stations_by_id.setdefault(station["id"], station)
+            for station_id, rows in observations.items():
+                observations_by_station.setdefault(station_id, {}).update(rows)
+        except Exception as error:
+            message = f"Département {code}: {str(error)[:250]}"
+            if index == 0:
+                raise RuntimeError(message) from error
+            errors.append(message)
+    if not stations_by_id:
+        raise RuntimeError(f"Aucune station Météo-France trouvée pour {city.get('name', 'ville inconnue')}.")
+    return list(stations_by_id.values()), observations_by_station, files, errors
 
 def parse_meteofrance_datetime(value):
     digits = re.sub(r"\D", "", value or "")
@@ -366,16 +409,17 @@ def main():
     })
     for city in cities:
         city_id = city["id"]
-        department = city.get("department_code") or city.get("department", "").split("(")[-1].split(")")[0]
-        resource_name, resource_url = department_hourly_resource(department)
-        station_bytes = request(resource_url, "application/gzip, text/csv, */*")
-        station_list, department_observations = parse_meteofrance_hourly(station_bytes)
+        departments = department_codes_for_city(city)
+        station_list, department_observations, observation_files, department_errors = collect_city_observations(city)
         candidates = nearest_stations(city, station_list)
         station = choose_reference_station(city, candidates)
         status = {
             "city_id": city_id, "city": city["name"],
             "observation_source": "Météo-France / data.gouv.fr",
-            "observation_file": resource_name,
+            "observation_file": observation_files[0]["resource"] if observation_files else None,
+            "observation_files": observation_files,
+            "departments_searched": departments,
+            "department_errors": department_errors,
             "station_candidates": candidates, "selected_station": station,
             "model_errors": [],
         }
@@ -530,7 +574,9 @@ def main():
     SUMMARY.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Collecte terminée : {len(cities)} ville(s), {len(records)} exécutions conservées.")
     for item in city_status:
-        print(f"- {item['city']}: Météo-France={item.get('observation_status')}, erreurs modèles={len(item['model_errors'])}")
+        print(f"- {item['city']}: Météo-France={item.get('observation_status')}, départements={','.join(item.get('departments_searched', []))}, stations={len(item.get('station_candidates', []))}, erreurs modèles={len(item['model_errors'])}")
+        for error in item.get("department_errors", []):
+            print(f"  Avertissement source voisine: {error}")
         for error in item.get("model_errors", []):
             print(f"  Modèle {error['model']}: {error['error']}")
         if item.get("observation_error"):
