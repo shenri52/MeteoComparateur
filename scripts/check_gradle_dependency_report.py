@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Fail CI if the resolved Gradle graph contains selected known-vulnerable versions.
+"""Fail CI when selected resolved Gradle dependencies are below patched versions.
 
-This is a narrow regression guard for advisories identified during the December 2026
-review. It is not a substitute for a complete SCA/SBOM scanner.
+This is a focused regression guard for advisories reviewed in December 2026.
+It checks resolved versions (the right side of Gradle's "requested -> resolved"
+notation) and is not a substitute for a complete SCA/SBOM scanner.
 """
 from __future__ import annotations
 
@@ -12,15 +13,54 @@ from pathlib import Path
 
 COORDINATE = re.compile(
     r"(?P<group>[A-Za-z0-9_.-]+):(?P<artifact>[A-Za-z0-9_.-]+):"
-    r"(?P<requested>[A-Za-z0-9_.+-]+)(?:\s+->\s+(?P<resolved>[A-Za-z0-9_.+-]+))?"
+    r"(?P<requested>[A-Za-z0-9_.+.-]+)(?:\s+->\s+(?P<resolved>[A-Za-z0-9_.+.-]+))?"
 )
 
-VULNERABLE = {
-    ("org.bouncycastle", "1.77"): "Bouncy Castle 1.77 (patched releases >= 1.84/1.85 depending on module)",
-    ("io.netty", "4.1.93.Final"): "Netty 4.1.93.Final (patched releases >= 4.1.136.Final for the reviewed advisories)",
-    ("com.google.guava", "31.1-jre"): "Guava 31.1-jre (review advisory; patched Android line >= 33.7.2-android)",
-    ("com.google.protobuf", "3.22.3"): "protobuf-java 3.22.3 (review advisory; patched >= 3.25.5)",
-}
+# (group, artifact predicate, minimum fixed version, human-readable advisory)
+RULES = (
+    ("org.bouncycastle", None, (1, 85), "Bouncy Castle < 1.85 (CVE-2026-8763 / CVE-2026-13506)"),
+    ("io.netty", None, (4, 1, 137), "Netty < 4.1.137.Final (reviewed 2026 advisories)"),
+    ("com.google.guava", "guava", (33, 7, 2), "Guava < 33.7.2 (CVE-2026-102554)"),
+    ("com.google.protobuf", "protobuf-java", (3, 25, 5), "protobuf-java < 3.25.5 (CVE-2024-7254)"),
+)
+
+
+def numeric_version(version: str) -> tuple[int, ...]:
+    """Compare numeric release components, ignoring qualifiers such as -jre/.Final."""
+    numbers = re.match(r"^(\d+(?:\.\d+)*)", version)
+    if not numbers:
+        return ()
+    return tuple(int(part) for part in numbers.group(1).split("."))
+
+
+def is_affected(group: str, artifact: str, version: str) -> str | None:
+    resolved = numeric_version(version)
+    if not resolved:
+        return None
+    for rule_group, rule_artifact, fixed, description in RULES:
+        if group != rule_group:
+            continue
+        if rule_artifact is not None and artifact != rule_artifact:
+            continue
+        if rule_group == "io.netty" and not artifact.startswith("netty-"):
+            continue
+        if resolved < fixed:
+            return f"{description}: {group}:{artifact}:{version}"
+    return None
+
+
+def scan_reports(report_texts: list[str]) -> list[str]:
+    findings: set[str] = set()
+    for report in report_texts:
+        for line in report.splitlines():
+            match = COORDINATE.search(line)
+            if not match:
+                continue
+            version = match.group("resolved") or match.group("requested")
+            finding = is_affected(match.group("group"), match.group("artifact"), version)
+            if finding:
+                findings.add(finding)
+    return sorted(findings)
 
 
 def main() -> int:
@@ -28,19 +68,13 @@ def main() -> int:
         print("Usage: check_gradle_dependency_report.py REPORT [REPORT ...]", file=sys.stderr)
         return 2
 
-    reports = "\n".join(Path(name).read_text(encoding="utf-8", errors="replace") for name in sys.argv[1:])
-    findings = set()
-    for line in reports.splitlines():
-        match = COORDINATE.search(line)
-        if not match:
-            continue
-        version = match.group("resolved") or match.group("requested")
-        key = (match.group("group"), version)
-        if key in VULNERABLE:
-            findings.add(VULNERABLE[key])
-
+    reports = [
+        Path(name).read_text(encoding="utf-8", errors="replace")
+        for name in sys.argv[1:]
+    ]
+    findings = scan_reports(reports)
     if findings:
-        for finding in sorted(findings):
+        for finding in findings:
             print(f"::error::Known vulnerable resolved dependency detected: {finding}")
         return 1
 
