@@ -14,6 +14,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -35,6 +36,8 @@ RETENTION_DAYS = 14
 OBSERVATION_DELAY_HOURS = 96
 MIN_STATION_DISTANCE_KM = 80.0
 MIN_SAMPLES_FOR_RANKING = 24
+RESOURCE_INDEX_CACHE = None
+DEPARTMENT_FILE_CACHE = Path(tempfile.mkdtemp(prefix="meteo-departments-"))
 
 
 def request(url: str, accept: str = "application/json") -> bytes:
@@ -68,8 +71,11 @@ def _float(value):
 
 
 def fetch_dataset_resources(url):
-    payload = json.loads(request(url))
-    return payload.get("resources") or []
+    global RESOURCE_INDEX_CACHE
+    if RESOURCE_INDEX_CACHE is None:
+        payload = json.loads(request(url))
+        RESOURCE_INDEX_CACHE = payload.get("resources") or []
+    return RESOURCE_INDEX_CACHE
 
 
 def department_hourly_resource(department):
@@ -116,8 +122,14 @@ def collect_city_observations(city):
     stations_by_id, observations_by_station, files, errors = {}, {}, [], []
     for index, code in enumerate(codes):
         try:
-            resource_name, resource_url = department_hourly_resource(code)
-            body = request(resource_url, "application/gzip, text/csv, */*")
+            cache_path = DEPARTMENT_FILE_CACHE / (code + ".csv.gz")
+            if cache_path.exists():
+                body = cache_path.read_bytes()
+                resource_name, _ = department_hourly_resource(code)
+            else:
+                resource_name, resource_url = department_hourly_resource(code)
+                body = request(resource_url, "application/gzip, text/csv, */*")
+                cache_path.write_bytes(body)
             stations, observations = parse_meteofrance_hourly(body)
             files.append({"department_code": code, "resource": resource_name})
             for station in stations:
