@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release a été compilé, signé avec le certificat persistant et publié automatiquement sur GitHub. La collecte nationale #42 (318 communes, 109 CSV, 34 min 14 s) a motivé le passage à un point métropolitain par département ; la nouvelle collecte #43 sur main est en cours.
+Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à jour depuis l'application a été confirmée sur le téléphone. La version 0.14.5 prépare le retour de l'axe Y gradué du graphique, la suppression des valeurs extrêmes écrites au milieu du tracé et une vérification automatique des mises à jour une fois par semaine. La collecte nationale réduite (run 51031781813) reste signalée en cours dans GitHub Actions ; sa dernière mise à jour visible est ancienne et son résultat doit être clarifié.
 
 ## Confirmé sur la version 0.14.2
 
@@ -32,7 +32,8 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
-- [ ] Tester la mise à jour intégrée depuis la 0.14.3 vers la prochaine version (0.14.4), avec la même signature.
+- [x] Tester la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 : confirmation utilisateur, mise à jour réussie.
+- [x] Prévoir une vérification automatique des mises à jour une fois par semaine ; la date du dernier contrôle automatique n'est enregistrée qu'après une réponse GitHub exploitable.
 - [x] Les trois ajustements d'interface demandés sont intégrés dans la branche 0.14.4 ; contrôle visuel final à faire après installation de l'APK.
 
 ## Publication
@@ -44,12 +45,12 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 
 ## Version 0.14.4 publiée — ajustements d'interface
 
-- [x] Graphique : retirer les valeurs numériques min/max de l'axe vertical tout en conservant les lignes de repère et les graduations horaires de 6 h.
+- [x] Graphique 0.14.4 : retrait des valeurs min/max, mais le rendu a perdu l'axe vertical et ses graduations ; correction prévue en 0.14.5 : rétablir l'axe Y, ses repères et ses valeurs de pas, sans étiquettes d'extrêmes superposées au tracé.
 - [x] Graphique : réduire l'espace vertical entre le graphique et sa légende.
 - [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
 - [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
 - [x] Valider les tests Python, les compilations Debug/Release et la publication de la version 0.14.4 (runs Actions 51030690050, 51030680957 et 51031781803).
-- [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 ; même identifiant de paquet et certificat contrôlés.
+- [x] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 : OK confirmé par l'utilisateur.
 
 ## Contrôles de qualité sur plusieurs jours
 
@@ -78,3 +79,12 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 - Les cumuls de pluie de trois heures d'Infoclimat ne doivent jamais être mélangés avec des observations horaires sans harmonisation préalable.
 - La clé persistante de signature ne doit jamais être supprimée ou remplacée après distribution.
 - L'installation et la mise à jour intégrées restent soumises à l'autorisation Android explicite d'installer des applications provenant de cette source.
+
+
+## Version 0.14.5 — correctifs demandés
+
+- [x] Rétablir l'axe Y vertical du graphique, ses petites graduations et les valeurs de pas sur l'axe ; ne plus afficher les min/max au milieu des courbes.
+- [x] Passer la vérification automatique des mises à jour à une fois par semaine ; ne mémoriser le contrôle que si la réponse GitHub est exploitable, afin de retenter après une panne réseau.
+- [ ] Compiler et valider Debug/Release et les tests Python sur la branche 0.14.5.
+- [ ] Publier la Release v0.14.5 avec APK direct et SHA-256 après fusion.
+- [ ] Vérifier le résultat final de la collecte réduite 51031781813 ; le statut API est resté « in_progress » sans actualisation depuis 10:16 UTC. Ne pas confondre avec l'ancien run 51016085520, qui a échoué sur l'absence du CSV 2A avant le correctif de repli.
