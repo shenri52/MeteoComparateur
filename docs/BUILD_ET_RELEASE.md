@@ -5,7 +5,7 @@
 - `.github/workflows/build-apk.yml` compile les APK Debug et Release personnelles sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours.
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
 
-Le nom de l'APK de compilation est construit depuis `versionName` dans `app/build.gradle.kts`, pour éviter les noms de version obsolètes dans le workflow.
+Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub.
 
 ## Identité et signature
 
