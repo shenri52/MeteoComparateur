@@ -6,7 +6,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from reliability_collector import choose_reference_station, score_records
+from reliability_collector import (\n    choose_reference_station, score_records, department_codes_for_city, nearest_stations,\n)
+
+
+
+class NeighbourDepartmentTests(unittest.TestCase):
+    def test_department_list_is_normalized_and_deduplicated(self):
+        city = {"department_code": "52", "neighbor_departments": ["10", "021", "52", "88", "88"]}
+        self.assertEqual(department_codes_for_city(city), ["52", "10", "21", "88"])
+
+    def test_nearest_station_can_come_from_neighbouring_department(self):
+        city = {"latitude": 48.111, "longitude": 5.139}
+        stations = [
+            {"id": "far", "name": "Far", "latitude": 48.8, "longitude": 5.1},
+            {"id": "near-neighbour", "name": "Near neighbour", "latitude": 48.112, "longitude": 5.140},
+            {"id": "near-primary", "name": "Near primary", "latitude": 48.12, "longitude": 5.15},
+        ]
+        result = nearest_stations(city, stations)
+        self.assertEqual([item["id"] for item in result], ["near-neighbour", "near-primary"])
 
 
 class ReferenceStationSelectionTests(unittest.TestCase):
