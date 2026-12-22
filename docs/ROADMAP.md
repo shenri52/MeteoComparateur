@@ -70,9 +70,12 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 
 ## À faire — données et fournisseurs
 
-- [ ] Continuer l'audit des sources, unités, horaires UTC/locales, échéances et fenêtres de cumul.
-- [ ] Contrôler les erreurs et valeurs manquantes de chaque fournisseur sur plusieurs jours.
-- [ ] Étudier le score de précipitations uniquement lorsque les cumuls observés et prévus seront strictement comparables.
+- [x] Revue statique des unités, conversions et périodes des quatre fournisseurs ; résultats consignés dans `docs/AUDIT_SOURCES_FIABILITE.md`.
+- [ ] Demander explicitement à Open-Meteo les unités Celsius, km/h et mm au lieu de dépendre de ses valeurs par défaut.
+- [ ] Corriger le traitement des heures Open-Meteo dans l'application Android : timestamps Unix/UTC, conversion en heure locale uniquement à l'affichage, pour sécuriser les changements d'heure.
+- [ ] Aligner le tableau de pluie sur les véritables fenêtres de cumul de 3 h d'Infoclimat ; exclure les périodes qui chevauchent les bornes de l'horizon.
+- [ ] Contrôler les erreurs HTTP, valeurs nulles et trous de série sur plusieurs jours pour chaque fournisseur ; la revue du code seule ne valide pas les données réelles.
+- [ ] Ajouter les observations horaires de précipitations Météo-France avec leurs codes qualité, puis étudier un score seulement après harmonisation des fenêtres de cumul.
 - [ ] Réévaluer l'intégration d'observations Infoclimat seulement si les conditions de jeton, licence et adresse IP sont compatibles avec une collecte automatisée.
 - [ ] Garder Plein Champ et Météociel en attente : aucune intégration ni extraction web fragile n'est prévue à ce stade.
 
