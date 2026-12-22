@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et vérifié). L'APK Release a été compilé, signé avec le certificat persistant et publié automatiquement sur GitHub. La collecte nationale #42 (318 communes, 109 CSV, 34 min 14 s) a motivé le passage à un point métropolitain par département ; la nouvelle collecte #43 sur main est en cours.
+Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et vérifié). La préparation 0.14.7 est fusionnée dans main, mais aucun APK 0.14.7 n'est publié : la migration de signature doit d'abord être décidée et sécurisée. Les règles GitHub de protection de main et des tags v* sont désormais actives. La collecte nationale #46 a réussi : 96 communes, résumé actualisé à 12:00 UTC.
 
 ## Confirmé sur la version 0.14.2
 
@@ -66,8 +66,9 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [ ] Résoudre l'absence de stations horaires pour les deux communes corses (2A/2B) ou documenter une exclusion explicite.
 - [x] Ajouter une purge des caches météo expirés/orphelins et plafonner le nombre de lieux conservés (Open-Meteo 24 clés, Infoclimat 12, MET Norway 12). Test de compilation à valider en CI.
 - [x] Confirmer que les paramètres `_auth` et `_c` Infoclimat font partie du lien public utilisé, et non d'identifiants personnels ; ils sont conservés.
-- [ ] Réaliser une analyse de sécurité du projet et rechercher les secrets ou données sensibles accidentellement versionnés.
-- [ ] Vérifier les permissions Android réellement nécessaires et le comportement de l'autorisation d'installation APK.
+- [ ] Réaliser une analyse de sécurité complète du dépôt et rechercher les secrets ou données sensibles accidentellement versionnés.
+- [x] Retirer les permissions de localisation fine et ne conserver que `ACCESS_COARSE_LOCATION` ; l'application ne demande pas de localisation en arrière-plan.
+- [ ] Tester sur le HONOR le parcours de localisation approximative et l'autorisation Android d'installation des mises à jour.
 - [ ] Vérifier les données conservées localement, leur durée de conservation et l'absence de sauvegarde Android non souhaitée.
 - [x] Porter AGP à 8.13.2 et Gradle CI à 8.13 ; ajouter les rapports de dépendances Gradle et un garde-fou CI pour les versions vulnérables ciblées. Compilation et rapports à valider en CI.
 - [x] Restreindre l'accès au cache de signature aux builds de confiance ; les PR utilisent une clé jetable. Vérifier la réussite de la CI et poursuivre l'audit des actions tierces/épinglage SHA.
@@ -113,7 +114,7 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Vérifier le certificat de signature de l’APK téléchargé avant d’ouvrir l’installateur Android (empreinte actuelle épinglée, à remplacer lors de la migration de clé).
 - [x] Retirer ACCESS_FINE_LOCATION et ne demander que ACCESS_COARSE_LOCATION ; utiliser le fournisseur réseau pour « Ma position ».
 - [x] Déplacer la destination des collectes automatiques vers la branche dédiée reliability-data ; l’application lit désormais le résumé depuis cette branche.
-- [ ] Configurer la protection de main et des tags v* dans les règles GitHub après validation du déplacement des données.
+- [x] Configurer et vérifier les règles GitHub actives : protection de main (Pull Request obligatoire, suppressions et force-push bloqués) et protection des tags v* (modification et suppression bloquées).
 - [x] Vérifier le SHA-256 de l’APK téléchargé à partir du champ `digest` de l’asset GitHub Release, puis contrôler le certificat de signature attendu avant d’ouvrir l’installateur. `SHA256SUMS.txt` reste publié comme contrôle externe.
 - [ ] Généraliser et tester sur téléphone le nettoyage des anciens APK et des entrées DownloadManager.
 - [ ] Vérifier la couverture des stations horaires en Corse (2A et 2B).
@@ -124,3 +125,14 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [ ] Reprendre les améliorations de l’interface : finition visuelle et ergonomique des écrans, graphiques et légendes.
 - [ ] Étudier la recommandation automatique du meilleur modèle à partir des scores de fiabilité historiques, avec seuil d’échantillons et niveau de confiance.
 - [ ] Poursuivre le suivi des collectes nationales, de la qualité des observations et des scores de fiabilité.
+
+## Vérifications du 22 décembre 2026 — état après PR #16
+
+- [x] PR #15 fusionnée : préparation de la 0.14.7, retrait de la localisation fine, séparation de la branche reliability-data et nettoyage des APK téléchargés.
+- [x] PR #16 fusionnée : documentation du contrôle SHA-256 de l'APK et du certificat avant installation.
+- [x] Contrôle de compilation Debug après intégration du SHA-256 : run Actions 51069793000 réussi.
+- [x] Règlesets GitHub vérifiés par l'API : « Protection de main » et « Protection des versions publiées » sont actifs ; aucun approbateur obligatoire afin de permettre le travail en solo.
+- [x] Collecte fiabilité #46 terminée avec succès. Le résumé contient 96 communes et a été actualisé le 22/12/2026 à 12:00 UTC.
+- [x] Chaumont : deux stations candidates confirmées — CHAUMONT-SEMOUTIERS (52469001, 7,2 km) et BOURDONS_SAPC (52061002, 16,6 km). Les deux disposent de 377 observations chargées dans le résumé.
+- [ ] Aucun score général ou mensuel n'est encore disponible. Respecter le délai d'observation de 96 h et le minimum de 24 échantillons avant tout classement ; ne pas présenter une fiabilité avant que les scores existent.
+- [ ] Publier la 0.14.7 uniquement après décision et préparation vérifiée de la migration de signature. Ne pas supprimer l'application actuelle avant cette étape.
