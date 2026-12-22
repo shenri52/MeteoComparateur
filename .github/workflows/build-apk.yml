@@ -110,6 +110,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: MeteoComparateur-0.14.0-APK
-          path: |\n            app/build/outputs/apk/debug/MeteoComparateur.apk\n            app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
+          path: |
+            app/build/outputs/apk/debug/MeteoComparateur.apk
+            app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
           if-no-files-found: error
           retention-days: 14
