@@ -103,7 +103,7 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Centrer horizontalement les deux lignes de légende.
 - [x] Après une mise à jour réellement installée, supprimer automatiquement l'ancien APK téléchargé et son entrée DownloadManager ; conserver le fichier si l'installation a été annulée.
 - [ ] Vérifier la couverture des stations horaires en Corse (2A et 2B), identifier les CSV et stations disponibles et documenter les éventuelles lacunes.
-- [x] Épingler toutes les Actions GitHub sur leurs SHA complets ; archiver et désactiver les anciens workflows de publication 0.14.2, 0.14.4 et 0.14.5.
+- [x] Épingler toutes les Actions GitHub sur leurs SHA complets ; retirer les anciens workflows de publication spécifiques aux versions 0.14.2, 0.14.4, 0.14.5 et 0.14.6 du répertoire exécutable ; conserver le workflow générique.
 - [x] Valider les tests, les compilations Debug/Release, la signature stable et publier la Release v0.14.6 avec MeteoComparateur.apk et son SHA-256 (runs 51065552870, 51065981035 et 51065981043).
 - [ ] Tester sur le HONOR la mise à jour 0.14.5 vers 0.14.6 et vérifier la suppression automatique du fichier APK téléchargé.
 
