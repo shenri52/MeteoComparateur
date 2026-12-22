@@ -27,7 +27,7 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 - [x] Version 0.14.0 / versionCode 17.
 - [x] Compilation Debug et Release personnelle réussie.
 - [x] Identifiant de paquet identique pour les deux variantes : `fr.meteocomparateur.debug`.
-- [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 vérifiée dans GitHub Actions.
+- [x] Certificat de signature identique pour les deux variantes ; empreinte SHA-256 actuelle : `87845e7a0c6a59818b74ea504db9150fee04b524e8926bbd6119a62e59f38f93`.
 - [x] APK Debug et APK Release produites comme artefacts distincts.
 - [x] PR #3 fusionnée dans `main`.
 
@@ -45,8 +45,8 @@ Mise à jour : 22 décembre 2026. Cette feuille distingue les éléments réelle
 - [ ] Vérifier le fonctionnement de la sélection locale de cinq villes dans l'application.
 
 ### Mise à jour Android
-- [ ] Installer la Release personnelle 0.14.0 sur le téléphone et vérifier qu'elle remplace bien l'application existante.
-- [ ] Comparer, si l'installation est encore refusée, le certificat de l'application déjà installée avec l'empreinte SHA-256 publiée par le workflow. Une ancienne APK signée avec un autre certificat ne peut pas être mise à jour par-dessus : une désinstallation unique sera alors nécessaire.
+- [ ] Désinstaller une seule fois la 0.13.3 (signature incompatible), puis installer la Release personnelle 0.14.0 ; vérifier l'installation directe sur le téléphone.
+- [x] Comparer les certificats des APK 0.13.3 et 0.14.0 : l'ancienne 0.13.3 avait l'empreinte `75b5cbcb1f873afc87e32bf92419b38895c4c797052229a082fc814692e52d2b`, tandis que la nouvelle 0.14.0 utilise `87845e7a0c6a59818b74ea504db9150fee04b524e8926bbd6119a62e59f38f93`. Les certificats sont différents : la 0.13.3 ne peut donc pas être mise à jour directement.
 - [ ] Vérifier qu'une version 0.14.1 signée avec la même clé s'installe par-dessus 0.14.0 sans désinstallation.
 - [ ] Créer et tester la première Release GitHub taguée `v0.14.0`.
 - [ ] Développer la détection des nouvelles versions et l'installation guidée depuis l'application. Cette fonction n'est pas encore implémentée.
