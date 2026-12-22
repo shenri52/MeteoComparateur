@@ -15,7 +15,7 @@ L'identifiant de paquet utilisé pour l'installation directe est :
 fr.meteocomparateur.debug
 ```
 
-Les variantes Debug et Release personnelles conservent volontairement le même identifiant de paquet. Elles sont signées avec la même clé persistante conservée dans le cache GitHub Actions.
+Les variantes Debug et Release personnelles conservent volontairement le même identifiant de paquet. Elles sont signées avec la même clé persistante conservée dans le cache GitHub Actions. Le workflow `signing-key-keepalive.yml` restaure cette clé tous les cinq jours pour éviter son expiration par inactivité. Les workflows de build et de Release échouent volontairement si la clé est absente : ils ne génèrent jamais une nouvelle clé automatiquement, afin d'éviter une rotation silencieuse du certificat.
 
 L'empreinte SHA-256 du certificat actuellement utilisé est :
 
