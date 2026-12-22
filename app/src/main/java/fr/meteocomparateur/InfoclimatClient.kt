@@ -33,6 +33,7 @@ object InfoclimatClient {
 
     fun fetchCached(context: Context, latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
+        WeatherCachePruner.prune(prefs, "gfs_", "_at", CACHE_TTL_MS, maxEntries = 12)
         val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)

@@ -2,7 +2,7 @@
 
 ## Workflows GitHub Actions
 
-- `.github/workflows/build-apk.yml` compile les APK Debug et Release personnelles sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours.
+- `.github/workflows/build-apk.yml` compile les APK Debug et Release sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours. Les Pull Requests utilisent une clé temporaire ; seuls les builds de confiance restaurent la clé persistante.
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
 - `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
 
@@ -18,7 +18,7 @@ Les variantes Debug et Release utilisent le même certificat de signature persis
 6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38
 ```
 
-La clé est conservée dans le cache GitHub Actions et maintenue par `signing-key-keepalive.yml`. Les builds échouent volontairement si elle est absente : aucune nouvelle clé n'est générée automatiquement. Ne jamais supprimer, régénérer ou remplacer cette clé après distribution.
+La clé est conservée dans le cache GitHub Actions et maintenue par `signing-key-keepalive.yml`. Le cache de signature n'est plus restauré pour les événements `pull_request` : ces builds utilisent une clé temporaire et leur APK ne peut pas mettre à jour l'installation habituelle. Les builds échouent volontairement si elle est absente : aucune nouvelle clé n'est générée automatiquement. Ne jamais supprimer, régénérer ou remplacer cette clé après distribution.
 
 Cette signature est destinée à l'installation directe et aux mises à jour personnelles, pas au Google Play Store.
 

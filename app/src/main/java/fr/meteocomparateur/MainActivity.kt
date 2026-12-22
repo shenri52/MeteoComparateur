@@ -403,7 +403,13 @@ class MainActivity : Activity() {
                 for (i in 0 until assetList.length()) {
                     val asset = assetList.optJSONObject(i) ?: continue
                     if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = asset.optString("browser_download_url").takeIf { it.startsWith("https://") }
+                        val candidate = asset.optString("browser_download_url")
+                        val uri = runCatching { android.net.Uri.parse(candidate) }.getOrNull()
+                        apkUrl = candidate.takeIf {
+                            uri?.scheme == "https" &&
+                                uri.host?.equals("github.com", ignoreCase = true) == true &&
+                                uri.path?.startsWith("/shenri52/MeteoComparateur/releases/download/") == true
+                        }
                         if (apkUrl != null) break
                     }
                 }
