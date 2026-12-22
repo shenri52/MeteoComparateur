@@ -3,23 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-
 android {
     namespace = "fr.meteocomparateur"
     compileSdk = 35
 
     signingConfigs {
-        create("release") {
-            if (!releaseKeystorePath.isNullOrBlank()) {
-                storeFile = file(releaseKeystorePath)
-            }
-            storePassword = releaseKeystorePassword
-            keyAlias = releaseKeyAlias
-            keyPassword = releaseKeyPassword
+        create("ci") {
+            // Explicit path: both variants must use the exact keystore restored by Actions.
+            storeFile = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
@@ -33,6 +27,7 @@ android {
 
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("ci")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
@@ -40,7 +35,7 @@ android {
             isMinifyEnabled = false
             // Personal distribution: use the same persistent CI debug certificate as test APKs.
             // This project is not intended for Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("ci")
             applicationIdSuffix = ".debug"
         }
     }
