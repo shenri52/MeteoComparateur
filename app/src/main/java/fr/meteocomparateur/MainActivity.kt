@@ -514,10 +514,17 @@ class MainActivity : Activity() {
             ?.forEach { apkFile ->
                 val downloaded = runCatching { packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0) }.getOrNull()
                     ?: return@forEach
-                if (downloaded.packageName == packageName && downloaded.versionCode <= installed.versionCode) {
-                    if (runCatching { apkFile.delete() }.getOrDefault(false)) removedAny = true
+                if (downloaded.packageName != packageName) return@forEach
+                if (downloaded.versionCode > installed.versionCode) {
+                    hasNewerPendingApk = true
+                } else if (runCatching { apkFile.delete() }.getOrDefault(false)) {
+                    removedAny = true
                 }
             }
+
+        // Garder le fichier et les préférences si l'installation d'une version plus récente
+        // a été annulée ou reportée ; l'utilisateur pourra reprendre ce téléchargement.
+        if (hasNewerPendingApk) return
 
         // Purger les anciennes entrées terminées ; ne jamais toucher un téléchargement en cours.
         if (removedAny || !java.io.File(directory, "MeteoComparateur-update.apk").exists()) {
