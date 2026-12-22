@@ -1,57 +1,51 @@
-# Fournisseurs météo — vérifications avant intégration
+# Fournisseurs météo — état actuel
 
-Cette liste est un état de travail, pas une garantie contractuelle. Les conditions, quotas, authentifications et licences doivent être revérifiés au moment de l'intégration.
+Ce document décrit les sources réellement utilisées par l'application et par la collecte de fiabilité. Les conditions, quotas et licences doivent être revérifiés si un fournisseur change son service.
 
 ## Météo-France
 
-- Source française prioritaire. Le champ de jeton est maintenant disponible dans Paramètres ; le connecteur de prévisions horaires reste à finaliser après validation du produit API Météo-France adapté.
-- Accès par les API officielles de la plateforme Météo-France.
-- Compte et souscription gratuite au produit API concerné à prévoir.
-- Les jetons d'accès générés depuis le portail sont temporaires ; le mécanisme de renouvellement doit être étudié pour le produit choisi.
-- Le produit doit réellement fournir des prévisions horaires/localisées. L'API Bulletin Vigilance ne répond pas à ce besoin.
-- Vérifier quotas, durée des jetons, attribution et conditions de redistribution.
-- Ne pas supposer que toutes les données du site public sont disponibles dans l'API choisie.
+- **Prévisions de l'application :** modèle AROME HD fourni par Open-Meteo. Aucun compte Météo-France ni jeton n'est requis.
+- **Observations de fiabilité :** données climatologiques horaires ouvertes publiées sur data.gouv.fr, téléchargées par GitHub Actions.
+- Les CSV horaires sont traités temporairement pendant la collecte ; ils ne sont pas ajoutés au dépôt.
+- Les indicateurs qualité des observations sont utilisés avant le calcul des scores.
 
 ## Infoclimat
 
-- Source française souhaitée.
-- L'API de prévisions automatiques décrite sur la page « API de prévisions météo » fournit des prévisions GFS et un exemple d'URL JSON/XML/CSV contenant un paramètre d'authentification `_auth`.
-- Usage raisonnable et non commercial : la page indique moins de 5 000 requêtes par 24 h et moins d'une requête par seconde pour l'ensemble des API de prévisions.
-- Respecter les réponses d'état (`request_state`) et les codes d'erreur indiqués.
-- Attribution à Infoclimat avec un lien vers le site dans l'application.
-- **Connecteur présent dans la branche de développement** : les paramètres publics de l'URL API JSON proposée sur le site Infoclimat sont intégrés dans le connecteur. L'utilisateur n'a rien à copier ni à saisir. L'application adapte le paramètre `_ll` à la latitude et à la longitude de la ville sélectionnée et transmet également les paramètres `_auth` et `_c` de l'exemple public.
-- Le connecteur reconstruit la requête pour les coordonnées de la ville sélectionnée ; il ne réutilise pas les coordonnées de la page d'exemple.
-- L'adaptateur GFS récupère température à 2 m (conversion Kelvin vers °C), humidité à 2 m, vent moyen à 10 m et précipitations (cumul sur 3 h). Les heures sont converties dans le fuseau de la ville. Les données de pluie sont un cumul sur 3 heures : elles ne doivent pas être comparées directement à une précipitation horaire sans harmonisation.
-- Cache local d'une heure et limitation à moins d'une requête par seconde. L'utilisateur doit néanmoins respecter le plafond journalier d'Infoclimat.
-- À distinguer de l'API Open Data météo, qui concerne les observations brutes de stations et possède son propre processus de génération de clé. Ne pas confondre la clé Open Data avec l'authentification de l'API de prévisions.
-- L'API peut renvoyer HTTP 400 (authentification), 409 (calcul du modèle en cours) ou 509 (quota dépassé) ; l'application affiche un état d'erreur plutôt que de présenter ces réponses comme des prévisions.
+- Prévisions GFS via l'API JSON de prévisions automatiques.
+- Les paramètres d'accès publics de l'exemple fourni par Infoclimat sont intégrés au connecteur ; l'utilisateur n'a rien à copier ni à saisir.
+- L'application adapte les coordonnées à la ville sélectionnée et conserve les unités/fenêtres de données de la source.
+- La pluie Infoclimat est un cumul sur trois heures : elle n'est jamais comparée directement à une pluie horaire sans harmonisation des fenêtres.
+- Respecter les limites publiées par Infoclimat, notamment le plafond journalier et la fréquence de requêtes.
+- L'API Open Data d'observations Infoclimat est un service distinct et n'est pas utilisé pour la fiabilité centralisée.
 
 ## MET Norway
 
 - API Locationforecast publique sans clé API.
-- Les requêtes doivent contenir un User-Agent unique et identifiable ; les User-Agent génériques peuvent recevoir HTTP 403.
-- Respecter les règles de cache et de fréquence. Pour les lieux hors zone nordique, ne pas répéter une requête identique plus souvent que toutes les trois heures.
-- **Intégré dans la version de test 0.5.0** : prévisions horaires, température, humidité, vent et précipitations lorsqu'elles sont disponibles ; conversion du vent de m/s vers km/h ; cache local de trois heures.
-- L'User-Agent contient le nom de l'application et l'URL du dépôt comme identifiant.
-- Vérifier les données et modèles réellement proposés pour les coordonnées de la ville et afficher l'attribution requise.
+- Les requêtes contiennent un User-Agent identifiant l'application et le dépôt.
+- Le vent fourni en m/s est converti en km/h.
+- Les précipitations ne sont utilisées que lorsque la période fournie est compatible avec l'affichage ou le calcul.
+- Respecter les règles de cache et de fréquence publiées par MET Norway.
 
 ## Open-Meteo
 
-- API utilisable gratuitement sans clé pour les usages non commerciaux prévus par ses conditions.
-- Respecter les limites et conditions de l'offre gratuite.
-- Attribuer correctement les données selon CC BY 4.0, avec un lien vers Open-Meteo.
-- Choisir un modèle explicitement identifié (par exemple ECMWF) pour éviter les doublons de modèles.
-- Vérifier les conditions propres aux données et modèles exposés.
+- Fournit AROME France HD et ICON EU pour l'application et la collecte centralisée.
+- Aucun jeton ni compte n'est nécessaire pour l'usage non commercial prévu, sous réserve du respect des conditions de l'offre gratuite.
+- Les unités et les fuseaux horaires doivent être demandés explicitement lorsque le collecteur compare des séries.
+- Attribuer correctement les données selon les conditions Open-Meteo.
+
+## Identifiants et sécurité
+
+Aucun secret fournisseur ou jeton personnel n'est nécessaire dans la version actuelle. Aucun fichier `secrets.properties` n'est utilisé. La collecte GitHub Actions utilise le `GITHUB_TOKEN` temporaire fourni par GitHub pour publier les données dans le dépôt.
+
+La clé Android de signature conservée dans GitHub Actions est un secret technique distinct : elle doit être protégée et conservée pour permettre les mises à jour des APK déjà installés.
 
 ## Règles de sélection
 
-Une source ne sera activée que si :
-
-1. L'accès est gratuit pour l'usage prévu.
-2. Les conditions autorisent l'utilisation dans une application Android distribuée publiquement.
-3. Les quotas sont compatibles avec une actualisation à l'ouverture et manuelle.
-4. Les obligations d'attribution et de conservation sont comprises.
-5. Les identifiants éventuels peuvent être fournis par chaque utilisateur sans secret partagé dans l'APK.
-6. Le mécanisme de renouvellement des jetons, s'il y en a, est adapté à une application Android sans serveur personnel.
+Une source reste activée si :
+1. l'accès est gratuit pour l'usage prévu ;
+2. les conditions autorisent l'utilisation dans l'application ;
+3. les quotas sont compatibles avec la fréquence d'actualisation ;
+4. les obligations d'attribution et de conservation sont respectées ;
+5. les unités, échéances et fenêtres de cumul sont documentées.
 
 Si un fournisseur change ses conditions ou impose un paiement, son adaptateur pourra être désactivé sans affecter les autres sources.
