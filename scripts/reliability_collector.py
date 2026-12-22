@@ -469,21 +469,20 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                 if lead < 0 or lead > 24 or valid > now - timedelta(hours=OBSERVATION_DELAY_HOURS):
                     continue
                 observed = observations.get(valid.replace(minute=0, second=0, microsecond=0))
-                if observed is None:
-                    continue
                 base_key = "|".join((city_id, station["id"], model, issue.isoformat(), valid.isoformat()))
                 month = valid.strftime("%Y-%m")
                 bucket = aggregates[(city_id, city_name, station["id"], station["name"], model, month)]
-                for field, forecast_key in (("temperature", "temperature_c"), ("wind", "wind_kmh")):
-                    key = base_key + "|" + field
-                    if key in scored:
-                        continue
-                    forecast = hour.get(forecast_key)
-                    actual = observed.get(forecast_key)
-                    if forecast is not None and actual is not None:
-                        add_error(bucket, field, forecast - actual)
-                        scored.add(key)
-                        new_scored.add(key)
+                if observed is not None:
+                    for field, forecast_key in (("temperature", "temperature_c"), ("wind", "wind_kmh")):
+                        key = base_key + "|" + field
+                        if key in scored:
+                            continue
+                        forecast = hour.get(forecast_key)
+                        actual = observed.get(forecast_key)
+                        if forecast is not None and actual is not None:
+                            add_error(bucket, field, forecast - actual)
+                            scored.add(key)
+                            new_scored.add(key)
                 rain_key = base_key + "|precipitation"
                 if rain_key not in scored:
                     try:
