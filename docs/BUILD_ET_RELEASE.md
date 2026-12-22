@@ -27,16 +27,9 @@ L'ancienne version 0.13.3 avait un certificat différent. La première installat
 
 ## Publier une version
 
-Après validation et fusion dans `main`, créer et pousser le tag correspondant à la version :
+La publication est pilotée directement depuis GitHub Actions : le workflow de Release compile l'APK depuis le commit/version ciblé, vérifie le numéro de version, l'identifiant de paquet et le certificat, calcule le SHA-256, puis crée la Release avec `MeteoComparateur.apk`. Aucune manipulation locale du dépôt n'est nécessaire.
 
-```powershell
-git checkout main
-git pull
-git tag v0.14.3
-git push origin v0.14.3
-```
-
-Le workflow Release compile alors l'APK et l'attache à la Release. Pour publier ou reconstituer la Release 0.14.2, utiliser le commit exact de la version 0.14.2 et le tag `v0.14.2`, sans pointer ce tag vers le code 0.14.3.
+La Release historique `v0.14.2` est publiée depuis le commit exact de cette version. La Release `v0.14.3` est reconstruite depuis le commit applicatif testé `9c8307c`. La version `v0.14.4` sera publiée après validation de la collecte nationale, de la compilation et du test de mise à jour sur téléphone.
 
 ## Mise à jour intégrée
 
@@ -44,4 +37,4 @@ L'application vérifie automatiquement la dernière Release au lancement, au plu
 
 Android peut demander l'autorisation « Installer des applications inconnues » pour Météo Comparateur. L'utilisateur doit l'accorder ; l'application ne contourne pas cette protection. La mise à jour ne peut fonctionner que si le nouvel APK conserve le même identifiant de paquet et le même certificat.
 
-La fonction est intégrée dans la branche 0.14.3 mais reste à tester sur téléphone, notamment le scénario 0.14.2 vers 0.14.3.
+La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour à tester est maintenant 0.14.3 vers 0.14.4, en vérifiant la conservation du même identifiant de paquet et du même certificat.
