@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à jour depuis l'application a été confirmée sur le téléphone. La version 0.14.5 prépare le retour de l'axe Y gradué du graphique, la suppression des valeurs extrêmes écrites au milieu du tracé et une vérification automatique des mises à jour une fois par semaine. La collecte nationale réduite (run 51031781813) reste signalée en cours dans GitHub Actions ; sa dernière mise à jour visible est ancienne et son résultat doit être clarifié.
+Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à jour depuis l'application a été confirmée sur le téléphone. La version 0.14.5 prépare le retour de l'axe Y gradué du graphique, la suppression des valeurs extrêmes écrites au milieu du tracé et une vérification automatique des mises à jour une fois par semaine. La collecte nationale réduite (run 51031781813) est terminée avec succès : 96 communes, 188 stations candidates, 94 communes avec observations exploitables et 2 sans station. Une seule exécution réduite est confirmée ; plusieurs exécutions planifiées restent à surveiller.
 
 ## Confirmé sur la version 0.14.2
 
@@ -27,7 +27,7 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 - [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
 - [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
 - [x] Collecte nationale #42 terminée avec succès : 318 communes, 109 CSV départementaux et 322 exécutions conservées. Les observations Météo-France ont été récupérées pour la très grande majorité des points. Des appels AROME/ICON ont échoué par timeout réseau et les appels outre-mer ont répondu HTTP 400 ; ces territoires sont donc exclus du prochain réseau métropolitain. Durée totale : 34 min 14 s.
-- [ ] Collecte réduite sur main (run Actions 51031781813) : syntaxe et tests de sélection réussis ; récupération des prévisions et observations en cours. À contrôler à la fin : nombre de communes, couverture des 96 départements, stations candidates, erreurs fournisseurs, taille des archives et durée.
+- [x] Première collecte nationale réduite sur main (run Actions 51031781813) : terminée avec succès. 96 communes sélectionnées, 188 stations candidates pour 94 communes (2 communes sans station), observations récupérées pour 94 communes ; 16 erreurs d'appels modèles relevées. Aucun score n'est encore calculé. Une seule exécution réduite est confirmée : observer plusieurs exécutions planifiées avant de valider la stabilité.
 - [ ] Optimiser ultérieurement le traitement des CSV d'observation : le run #42 montrait environ 25 minutes consacrées au téléchargement/traitement des fichiers, contre 8 min 47 s pour les appels de prévision.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
@@ -87,4 +87,5 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée et la mise à j
 - [x] Passer la vérification automatique des mises à jour à une fois par semaine ; ne mémoriser le contrôle que si la réponse GitHub est exploitable, afin de retenter après une panne réseau.
 - [ ] Compiler et valider Debug/Release et les tests Python sur la branche 0.14.5.
 - [ ] Publier la Release v0.14.5 avec APK direct et SHA-256 après fusion.
-- [ ] Vérifier le résultat final de la collecte réduite 51031781813 ; le statut API est resté « in_progress » sans actualisation depuis 10:16 UTC. Ne pas confondre avec l'ancien run 51016085520, qui a échoué sur l'absence du CSV 2A avant le correctif de repli.
+- [x] Vérifier le résultat final de la collecte réduite 51031781813 : job terminé avec succès (étapes de collecte et publication réussies). Le statut « in_progress » précédemment affiché était périmé. Ne pas confondre avec l'ancien run 51016085520, qui avait échoué sur l'absence du CSV 2A avant le correctif de repli.
+- [ ] Observer plusieurs exécutions planifiées de la collecte réduite avant de valider sa stabilité.
