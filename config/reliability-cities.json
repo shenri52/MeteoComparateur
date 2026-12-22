@@ -19,6 +19,40 @@
         "70",
         "88"
       ]
+    },
+    {
+      "id": "laon-02",
+      "name": "Laon",
+      "department": "Aisne (02)",
+      "latitude": 49.5631,
+      "longitude": 3.62714,
+      "timezone": "Europe/Paris",
+      "enabled": true,
+      "department_code": "02",
+      "neighbor_departments": [
+        "08",
+        "51",
+        "60",
+        "59",
+        "80",
+        "77"
+      ]
+    },
+    {
+      "id": "notre-dame-de-monts-85",
+      "name": "Notre-Dame-de-Monts",
+      "department": "Vendée (85)",
+      "latitude": 46.831,
+      "longitude": -2.131,
+      "timezone": "Europe/Paris",
+      "enabled": true,
+      "department_code": "85",
+      "neighbor_departments": [
+        "44",
+        "49",
+        "79",
+        "17"
+      ]
     }
   ]
 }

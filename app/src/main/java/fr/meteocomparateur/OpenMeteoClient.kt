@@ -5,9 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
 
@@ -30,7 +28,7 @@ object OpenMeteoClient {
 
     fun fetchCached(context: Context, latitude: Double, longitude: Double, timezone: String, model: String, forceRefresh: Boolean = false): WeatherSnapshot {
         val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
-        val key = "forecast_" + model + "_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_') + "_" + timezone.hashCode()
+        val key = "forecast_utc_v2_" + model + "_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_') + "_" + timezone.hashCode()
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
@@ -81,10 +79,11 @@ object OpenMeteoClient {
     }
 
     private fun fetch(latitude: Double, longitude: Double, timezone: String, model: String): WeatherSnapshot {
-        val encodedTimezone = URLEncoder.encode(timezone, "UTF-8")
         val address = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=$latitude&longitude=$longitude" +
-            "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,apparent_temperature,weather_code&models=$model&forecast_days=2&timezone=$encodedTimezone"
+            "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,apparent_temperature,weather_code" +
+            "&models=$model&forecast_days=2&timezone=UTC&timeformat=unixtime" +
+            "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
             setRequestProperty("Accept", "application/json")
@@ -107,19 +106,21 @@ object OpenMeteoClient {
             val feels = hourlyData?.optJSONArray("apparent_temperature")
             val codes = hourlyData?.optJSONArray("weather_code")
             val zone = ZoneId.of(timezone)
-            val startHour = java.time.ZonedDateTime.now(zone).withMinute(0).withSecond(0).withNano(0)
-            val endHour = startHour.plusHours(24)
+            val startInstant = java.time.ZonedDateTime.now(zone).withMinute(0).withSecond(0).withNano(0).toInstant()
+            val endInstant = startInstant.plusSeconds(27 * 3600L)
             val selected = if (times == null) emptyList() else (0 until times.length()).filter { index ->
                 try {
-                    val local = LocalDateTime.parse(times.getString(index))
-                    !local.isBefore(startHour.toLocalDateTime()) && !local.isAfter(endHour.toLocalDateTime())
+                    val instant = Instant.ofEpochSecond(times.getLong(index))
+                    !instant.isBefore(startInstant) && !instant.isAfter(endInstant)
                 } catch (_: Exception) { false }
             }
+            val localTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE)
             val hourly: List<HourlyForecast> = buildList {
                 if (times != null && temperatures != null) {
                     for (i in selected) {
                         if (i >= temperatures.length() || temperatures.isNull(i)) continue
-                        val localTime = times.optString(i).substringAfter('T')
+                        val instant = Instant.ofEpochSecond(times.getLong(i))
+                        val localTime = localTimeFormatter.format(instant.atZone(zone))
                         add(HourlyForecast(
                             localTime, temperatures.optDouble(i),
                             probabilities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
@@ -128,7 +129,7 @@ object OpenMeteoClient {
                             rains?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             feels?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             codes?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
-                            LocalDateTime.parse(times.getString(i)).atZone(zone).toInstant(),
+                            instant,
                             gusts?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } }
                         ))
                     }
