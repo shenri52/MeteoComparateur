@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T05:00:00+00:00",
+  "updated_at": "2026-12-22T06:00:00+00:00",
   "collection_interval_hours": 6,
   "observation_delay_hours": 96,
   "raw_retention_days": 14,
@@ -87,21 +87,21 @@
         {
           "station_id": "52469001",
           "station_name": "CHAUMONT-SEMOUTIERS",
-          "observation_count_loaded": 359,
+          "observation_count_loaded": 383,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         },
         {
           "station_id": "52061002",
           "station_name": "BOURDONS_SAPC",
-          "observation_count_loaded": 359,
+          "observation_count_loaded": 383,
           "newly_scored_pairs": 0,
           "observation_status": "ok"
         }
       ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
-      "observation_count_loaded": 359
+      "observation_count_loaded": 383
     }
   ],
   "general_scores": [],
