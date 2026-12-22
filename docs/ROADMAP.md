@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et vérifié). La préparation 0.14.7 est fusionnée dans main, mais aucun APK 0.14.7 n'est publié : la nouvelle clé RSA 4096 a été créée et les quatre secrets GitHub ont été configurés ; la migration technique est en Pull Request et la transition téléphone reste à préparer. Les règles GitHub de protection de main et des tags v* sont désormais actives. La collecte nationale #46 a réussi : 96 communes, résumé actualisé à 12:00 UTC.
+Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et vérifié). La préparation 0.14.7 est fusionnée dans main, mais aucun APK 0.14.7 n'est publié : la nouvelle clé RSA 4096 a été créée et les quatre secrets GitHub ont été configurés ; la migration technique est fusionnée dans `main` ; le contrôle de compilation avec les secrets GitHub reste à exécuter avant la transition téléphone. Les règles GitHub de protection de main et des tags v* sont désormais actives. La collecte nationale #46 a réussi : 96 communes, résumé actualisé à 12:00 UTC.
 
 ## Confirmé sur la version 0.14.2
 
@@ -114,7 +114,9 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Configurer les quatre secrets GitHub du keystore (aucune valeur secrète dans le dépôt).
 - [x] Deux sauvegardes hors ligne distinctes du JKS confirmées par le propriétaire.
 - [x] Préparer Gradle et les workflows pour les secrets, avec clé jetable pour les PR, contrôle d'empreinte et validation de provenance des tags ; compilation PR #279 réussie.
-- [ ] Fusionner la migration, puis vérifier sur `main` que les secrets fonctionnent et que les APK sont signés avec le nouveau certificat.
+- [x] Fusionner la migration de signature dans `main` (PR #21).
+- [ ] Lancer le workflow `Build Android APK` manuellement sur `main` pour vérifier que les quatre secrets sont accessibles et que Debug/Release sont signés avec le nouveau certificat.
+- [ ] Récupérer l'APK Release validé et préparer la réinstallation unique sur le téléphone.
 - [x] Vérifier le certificat de signature de l’APK téléchargé avant d’ouvrir l’installateur Android (empreinte actuelle épinglée, à remplacer lors de la migration de clé).
 - [x] Retirer ACCESS_FINE_LOCATION et ne demander que ACCESS_COARSE_LOCATION ; utiliser le fournisseur réseau pour « Ma position ».
 - [x] Déplacer la destination des collectes automatiques vers la branche dédiée reliability-data ; l’application lit désormais le résumé depuis cette branche.
