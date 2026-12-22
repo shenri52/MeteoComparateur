@@ -3,7 +3,7 @@
 ## Workflows GitHub Actions
 
 - `.github/workflows/build-apk.yml` compile les APK Debug et Release sur les changements Android, les Pull Requests et les lancements manuels. Les artefacts sont conservés 14 jours. Les Pull Requests utilisent une clé temporaire ; seuls les builds de confiance restaurent la clé persistante.
-- `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
+- `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub. Les tags `v*` sont désormais protégés contre la modification et la suppression.
 - `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
 - `.github/workflows/publish-v0.14.5.yml` a publié automatiquement la version 0.14.5 après fusion dans `main`.
 - `.github/workflows/publish-v0.14.6.yml` a publié automatiquement la version 0.14.6 après fusion dans `main`.
@@ -40,7 +40,7 @@ L'application vérifie automatiquement la dernière Release au lancement, au plu
 
 Android peut demander l'autorisation « Installer des applications inconnues » pour Météo Comparateur. L'utilisateur doit l'accorder ; l'application ne contourne pas cette protection. La mise à jour ne peut fonctionner que si le nouvel APK conserve le même identifiant de paquet et le même certificat.
 
-La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour 0.14.3 vers 0.14.4 a été testé avec succès sur le téléphone, avec conservation du même identifiant de paquet et du même certificat. La prochaine vérification sera celle de la version 0.14.5.
+La fonction est intégrée depuis la 0.14.3. Le scénario de mise à jour 0.14.3 vers 0.14.4 a été testé avec succès sur le téléphone, avec conservation du même identifiant de paquet et du même certificat. Le nettoyage des anciens APK et la vérification SHA-256/certificat doivent encore être validés sur le HONOR avec la prochaine version publiée.
 
 
 ## État de la migration de signature — décembre 2026
@@ -55,3 +55,16 @@ La collecte planifiée exécute le code depuis main, puis publie uniquement les 
 ## Vérification de l'APK téléchargé
 
 Avant d'ouvrir l'installateur Android, l'application compare le SHA-256 du fichier téléchargé au champ `digest` fourni par l'API GitHub pour l'asset APK. Elle vérifie ensuite que le paquet est bien `fr.meteocomparateur.debug` et que son certificat correspond à l'empreinte attendue intégrée dans l'application. Le fichier `SHA256SUMS.txt` reste disponible dans la Release pour un contrôle manuel indépendant. L'empreinte de certificat intégrée devra être remplacée lors de la migration vers la nouvelle clé de publication.
+
+
+## État au 22 décembre 2026
+
+La version publiée la plus récente reste **0.14.6**. La version 0.14.7 (versionCode 24) est préparée dans le code, mais n'a pas été publiée. La publication est suspendue jusqu'à la migration de signature, qui doit être préparée avec un keystore dédié, des Secrets GitHub et une sauvegarde hors ligne vérifiée.
+
+Depuis le code préparé pour la 0.14.7, l'application :
+- récupère le SHA-256 depuis le champ `digest` de l'asset APK dans l'API GitHub ;
+- calcule le SHA-256 du fichier téléchargé et le compare avant toute ouverture de l'installateur ;
+- vérifie ensuite l'identifiant du paquet et le certificat Android attendu ;
+- refuse la mise à jour si l'empreinte SHA-256 est absente ou invalide.
+
+Le contrôle de compilation Debug de cette modification a réussi (run Actions 51069793000). La validation sur téléphone reste nécessaire. Les règlesets GitHub « Protection de main » et « Protection des versions publiées » sont actifs.
