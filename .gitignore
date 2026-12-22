@@ -23,3 +23,7 @@ secrets.properties.local
 # Generated outputs
 *.apk
 *.aab
+
+# Local exports of Android release signing material
+*.base64.txt
+MeteoComparateur-Signing/
