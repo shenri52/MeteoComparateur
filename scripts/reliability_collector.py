@@ -206,11 +206,9 @@ def collect_national_observations(cities):
     for city in cities:
         city_id = city["id"]
         codes = city_departments[city_id]
-        if codes and codes[0] in department_errors:
-            raise RuntimeError(
-                f"Département principal {codes[0]} indisponible pour {city['name']}: "
-                f"{department_errors[codes[0]]}"
-            )
+        # A missing primary-department file must not abort the whole national run.
+        # Nearby departments may still provide valid stations; otherwise the city
+        # remains in the output with an explicit no-observation status.
         stations_by_id = {}
         for code in codes:
             department = loaded.get(code)
@@ -219,10 +217,6 @@ def collect_national_observations(cities):
             for station in department["stations"]:
                 stations_by_id.setdefault(station["id"], station)
                 station_department.setdefault(station["id"], code)
-        if not stations_by_id:
-            raise RuntimeError(
-                f"Aucune station Météo-France trouvée pour {city.get('name', 'ville inconnue')}."
-            )
         candidates = nearest_stations(city, list(stations_by_id.values()))
         city_candidates[city_id] = candidates
         for candidate in candidates:
@@ -264,7 +258,7 @@ def collect_national_observations(cities):
         ]
         errors = [
             f"Département {code}: {department_errors[code]}"
-            for code in codes[1:] if code in department_errors
+            for code in codes if code in department_errors
         ]
         errors.extend(
             f"Observations département {code}: {observation_errors[code]}"
