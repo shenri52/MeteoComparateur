@@ -333,6 +333,7 @@ def fetch_model(city, model_id, issued_at):
         "forecast_days": 2,
         "timezone": "UTC",
         "wind_speed_unit": "kmh",
+        "precipitation_unit": "mm",
     })
     payload = json.loads(request("https://api.open-meteo.com/v1/forecast?" + query))
     hourly = payload.get("hourly") or {}
