@@ -11,7 +11,7 @@ buildscript {
     // patched compatible versions there; they are not app runtime dependencies.
     configurations.classpath {
         resolutionStrategy.eachDependency {
-            val requested = requested
+            // DependencyResolveDetails.requested is the requested module selector.
             when {
                 requested.group == "org.bouncycastle" &&
                     requested.name in setOf("bcprov-jdk18on", "bcpkix-jdk18on", "bcutil-jdk18on") ->
