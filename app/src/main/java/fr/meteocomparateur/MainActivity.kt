@@ -223,6 +223,7 @@ class MainActivity : Activity() {
         super.onResume()
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
         installPendingUpdateIfAllowed()
+        maybeCheckForUpdates()
     }
 
     private fun archiveForecasts(
@@ -369,8 +370,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun checkForUpdates() {
-        android.widget.Toast.makeText(this, "Recherche d'une nouvelle version…", android.widget.Toast.LENGTH_SHORT).show()
+    private fun maybeCheckForUpdates() {
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val lastCheck = prefs.getLong("last_update_check", 0L)
+        if (System.currentTimeMillis() - lastCheck < 24L * 60L * 60L * 1000L) return
+        checkForUpdates(automatic = true)
+    }
+
+    private fun checkForUpdates(automatic: Boolean = false) {
+        if (!automatic) android.widget.Toast.makeText(this, "Recherche d'une nouvelle version…", android.widget.Toast.LENGTH_SHORT).show()
         worker.execute {
             try {
                 val connection = (java.net.URL("https://api.github.com/repos/shenri52/MeteoComparateur/releases/latest")
@@ -396,6 +404,8 @@ class MainActivity : Activity() {
                     }
                 }
                 if (apkUrl == null) throw IllegalStateException("Aucun APK n'est attaché à la dernière Release GitHub.")
+                getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
+                    .putLong("last_update_check", System.currentTimeMillis()).apply()
                 val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
                 fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
                 val currentParts = parts(current)
@@ -408,7 +418,7 @@ class MainActivity : Activity() {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     if (!newer) {
-                        android.widget.Toast.makeText(this, "L'application est déjà à jour ($current).", android.widget.Toast.LENGTH_LONG).show()
+                        if (!automatic) android.widget.Toast.makeText(this, "L'application est déjà à jour ($current).", android.widget.Toast.LENGTH_LONG).show()
                     } else {
                         AlertDialog.Builder(this)
                             .setTitle("Mise à jour disponible")
@@ -421,9 +431,13 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    AlertDialog.Builder(this).setTitle("Mise à jour indisponible")
-                        .setMessage(error.message ?: "Impossible de vérifier les mises à jour.")
-                        .setPositiveButton("Fermer", null).show()
+                    if (automatic) {
+                        android.widget.Toast.makeText(this, "Vérification des mises à jour impossible.", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        AlertDialog.Builder(this).setTitle("Mise à jour indisponible")
+                            .setMessage(error.message ?: "Impossible de vérifier les mises à jour.")
+                            .setPositiveButton("Fermer", null).show()
+                    }
                 }
             }
         }
