@@ -85,7 +85,7 @@ class ReferenceStationSelectionTests(unittest.TestCase):
 
 
 class AutomaticReferenceCommuneTests(unittest.TestCase):
-    def test_three_spread_communes_are_created_per_department_and_manual_city_is_kept(self):
+    def test_one_central_commune_per_metropolitan_department_and_manual_city_is_kept(self):
         communes = []
         for department, base_lat, base_lon in (("01", 46.0, 5.0), ("02", 49.0, 3.0)):
             for index in range(5):
@@ -96,17 +96,33 @@ class AutomaticReferenceCommuneTests(unittest.TestCase):
                     "centre": {"coordinates": [base_lon + index * 0.2, base_lat + index * 0.2]},
                     "population": 10000 - index * 100,
                 })
+        communes.extend([
+            {"code":"97101","nom":"Commune outre-mer","codeDepartement":"971",
+             "centre":{"coordinates":[-61.5,16.2]},"population":10000},
+            {"code":"97601","nom":"Commune Mayotte","codeDepartement":"976",
+             "centre":{"coordinates":[45.2,-12.8]},"population":10000},
+        ])
         manual = {
-            "id": "chaumont-01", "name": "Commune repère",
-            "department_code": "01", "latitude": 46.1, "longitude": 5.1, "neighbor_departments": ["02"],
+            "id":"chaumont-01","name":"Commune repère","department_code":"01",
+            "latitude":46.1,"longitude":5.1,"neighbor_departments":["02"],
         }
-        with patch.object(collector, "request", return_value=__import__("json").dumps(communes).encode()):
-            result = build_reference_cities({"cities": [manual], "reference_communes_per_department": 3})
-        self.assertEqual(len(result), 6)
-        self.assertEqual(sum(city["department_code"] == "01" for city in result), 3)
-        self.assertEqual(sum(city["department_code"] == "02" for city in result), 3)
-        self.assertIn("chaumont-01", [city["id"] for city in result])
-        self.assertEqual(next(city for city in result if city["id"] == "chaumont-01")["neighbor_departments"], ["02"])
+        with patch.object(collector,"request",return_value=__import__("json").dumps(communes).encode()):
+            result=build_reference_cities({"cities":[manual]})
+        self.assertEqual(len(result),2)
+        self.assertEqual({city["department_code"] for city in result},{"01","02"})
+        self.assertIn("chaumont-01",[city["id"] for city in result])
+        automatic=next(city for city in result if city["department_code"]=="02")
+        self.assertEqual(automatic["id"],"auto-02-02002")
+        self.assertEqual(automatic["name"],"Commune 02 2")
+        self.assertEqual(next(city for city in result if city["id"]=="chaumont-01")["neighbor_departments"],["02"])
+
+    def test_metropolitan_department_filter_keeps_corsica_and_excludes_overseas(self):
+        self.assertTrue(collector.is_metropolitan_department("2A"))
+        self.assertTrue(collector.is_metropolitan_department("2B"))
+        self.assertTrue(collector.is_metropolitan_department("52"))
+        self.assertFalse(collector.is_metropolitan_department("20"))
+        self.assertFalse(collector.is_metropolitan_department("971"))
+        self.assertFalse(collector.is_metropolitan_department("976"))
 
 
 class PrecipitationScoringTests(unittest.TestCase):

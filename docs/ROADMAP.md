@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les retours d'interface de la 0.14.3 sont intégrés ; la compilation, les tests et la collecte nationale complète restent à valider.
+Mise à jour : 22 décembre 2026. La branche prépare la publication 0.14.4. La compilation et les tests applicatifs sont réussis. La collecte nationale #42 a réussi (318 communes, 109 CSV, 34 min 14 s) ; son bilan conduit à réduire le réseau à un point métropolitain par département.
 
 ## Confirmé sur la version 0.14.2
 
@@ -19,14 +19,15 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 - [x] Retirer Paramètres et la sélection locale de villes/stations devenue inutile avec la collecte automatique.
 - [x] Afficher Fiabilité comme un écran de navigation, et non une fenêtre modale ; supprimer la liste des stations et le texte obsolète sur deux stations à choisir.
 - [x] Ajouter une loupe visible avant l'emoji de localisation pour rendre la recherche de ville évidente.
-- [x] Étendre le collecteur à trois communes géographiquement réparties par département, en conservant Chaumont, Laon et Notre-Dame-de-Monts comme points prioritaires.
+- [x] Première collecte nationale réalisée sur trois communes par département : 318 communes, 109 fichiers départementaux, 322 exécutions archivées. Le run #42 a réussi en 34 min 14 s. Les erreurs de prévision observées (délais réseau et HTTP 400 outre-mer) motivent le passage à un point métropolitain par département.
 - [x] Réutiliser le catalogue des ressources et chaque CSV départemental téléchargé au cours d'une même exécution.
 - [x] Ajouter les précipitations à l'archive et au score de fiabilité, avec comparaison uniquement des fenêtres horaires complètes d'une heure et contrôle qualité Météo-France.
 - [x] Ajouter la vérification des Releases GitHub, le téléchargement par DownloadManager et le lancement guidé de l'installateur Android.
 - [x] Actualiser le README, le cahier des charges et les documents d'architecture, collecte et publication pour supprimer les consignes obsolètes.
 - [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
 - [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
-- [ ] Collecte nationale : le premier essai optimisé a traité 318 communes et les 109 fichiers départementaux en environ 8 minutes, puis a échoué sur l'absence de CSV horaire pour le 2A. Le correctif Corse est intégré et testé. Le run #42 est encore indiqué « in_progress » par l'API GitHub ; les étapes syntaxe et tests sont réussies, mais la récupération des prévisions/observations n'a pas encore publié de résultat. Vérifier la couverture, les stations et les fichiers dès la fin du run.
+- [x] Collecte nationale #42 terminée avec succès : 318 communes, 109 CSV départementaux et 322 exécutions conservées. Les observations Météo-France ont été récupérées pour la très grande majorité des points. Des appels AROME/ICON ont échoué par timeout réseau et les appels outre-mer ont répondu HTTP 400 ; ces territoires sont donc exclus du prochain réseau métropolitain. Durée totale : 34 min 14 s.
+- [ ] Après réduction à une commune centrale par département métropolitain, vérifier la couverture des 96 départements, les deux stations candidates, les erreurs de fournisseurs et la nouvelle durée d'exécution.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
@@ -36,9 +37,9 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 ## Publication
 
 - [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
-- [ ] Fusionner la branche après réussite des tests et validation de la collecte nationale.
+- [ ] Fusionner la branche après réussite des tests du collecteur réduit et contrôle du rapport national.
 - [x] Release GitHub `v0.14.3` publiée depuis le commit applicatif testé `9c8307c`, avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
-- [ ] Publier la Release GitHub `v0.14.4` après validation nationale. Le workflow automatique est déjà préparé dans `.github/workflows/publish-v0.14.4.yml` et se déclenchera après fusion dans `main`.
+- [ ] Publier la Release GitHub `v0.14.4` après validation du collecteur réduit. Le workflow automatique est déjà préparé dans `.github/workflows/publish-v0.14.4.yml` et se déclenchera après fusion dans `main`.
 
 ## Prochaine version 0.14.4 — ajustements d'interface demandés
 
@@ -64,13 +65,13 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 - [ ] Vérifier les données conservées localement, leur durée de conservation et l'absence de sauvegarde Android non souhaitée.
 - [ ] Vérifier les dépendances Gradle, leurs versions et vulnérabilités connues.
 - [ ] Vérifier les workflows GitHub Actions, leurs permissions minimales, les actions tierces, le cache et la protection de la clé de signature.
-- [ ] Examiner le code historique non utilisé, notamment les éléments NOAA et stockage de secrets, et supprimer uniquement ce qui est confirmé inutile.
+- [x] Examiner puis supprimer le client Android NOAA, le collecteur NOAA Python et le stockage chiffré de secrets inutilisés. Aucun appel de l'application ne les référençait. Supprimer également le modèle `secrets.properties.example` obsolète ; conserver les règles `.gitignore` de protection et le secret CI de signature Android.
 - [ ] Mettre à jour le README et les documents techniques après validation finale de la version 0.14.4.
 - [ ] Effectuer une validation générale avant de considérer la version comme définitive.
 
 ## Points de vigilance
 
-- Les trois communes par département sont choisies automatiquement à partir des communes officielles : la sélection est une couverture statistique de référence, pas une liste de villes personnalisable depuis l'application.
+- Une commune proche du centroïde est choisie automatiquement dans chaque département métropolitain, sauf pour les points prioritaires configurés. Ce réseau d'environ 96 points est un échantillon statistique de référence, pas une mesure exhaustive des microclimats.
 - Les stations les plus proches sont évaluées séparément ; le résumé général utilise la première candidate par défaut. La qualité climatologique (altitude, exposition, environnement) doit encore être vérifiée.
 - Un score n'est affiché que si le seuil d'échantillons est atteint. Une collecte réussie ne signifie pas automatiquement qu'un classement est statistiquement fiable.
 - Les cumuls de pluie de trois heures d'Infoclimat ne doivent jamais être mélangés avec des observations horaires sans harmonisation préalable.

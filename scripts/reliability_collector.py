@@ -11,11 +11,9 @@ import gzip
 import io
 import json
 import math
-import os
 import re
 import sys
 import tempfile
-import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -278,8 +276,19 @@ def collect_national_observations(cities):
     return result
 
 
+def is_metropolitan_department(code):
+    """Return True for metropolitan French departments, including Corsica."""
+    code = str(code or "").strip().upper()
+    if code in {"2A", "2B"}:
+        return True
+    if not code.isdigit():
+        return False
+    number = int(code)
+    return 1 <= number <= 95 and number != 20
+
+
 def build_reference_cities(config):
-    """Select three geographically spread communes in every French department."""
+    """Select one representative central commune per metropolitan department."""
     params = urllib.parse.urlencode({
         "fields": "nom,code,codeDepartement,centre,population",
         "format": "json", "geometry": "centre", "boost": "population",
@@ -288,8 +297,10 @@ def build_reference_cities(config):
     grouped = defaultdict(list)
     for commune in communes:
         department = str(commune.get("codeDepartement") or "").strip().upper()
+        if not is_metropolitan_department(department):
+            continue
         coordinates = (commune.get("centre") or {}).get("coordinates") or []
-        if not department or len(coordinates) < 2:
+        if len(coordinates) < 2:
             continue
         lon, lat = _float(coordinates[0]), _float(coordinates[1])
         if lat is None or lon is None:
@@ -301,73 +312,58 @@ def build_reference_cities(config):
             "population": int(commune.get("population") or 0),
         })
     if not grouped:
-        raise RuntimeError("L'API officielle des communes n'a renvoyé aucune coordonnée exploitable.")
-    manual = defaultdict(list)
+        raise RuntimeError("L'API officielle des communes n'a renvoyé aucune coordonnée métropolitaine exploitable.")
+
+    manual = {}
     for city in config.get("cities", []):
-        if city.get("enabled", True) and city.get("department_code"):
-            manual[str(city["department_code"]).upper()].append(dict(city))
+        department = str(city.get("department_code") or "").strip().upper()
+        if city.get("enabled", True) and department and department not in manual:
+            manual[department] = dict(city)
+
     centroids = {
-        code: (sum(c["latitude"] for c in items) / len(items),
-               sum(c["longitude"] for c in items) / len(items))
+        code: (
+            sum(item["latitude"] for item in items) / len(items),
+            sum(item["longitude"] for item in items) / len(items),
+        )
         for code, items in grouped.items()
     }
+
     result = []
-    target = max(1, min(3, int(config.get("reference_communes_per_department", 3))))
     for department, candidates in sorted(grouped.items()):
-        candidates.sort(key=lambda item: item["population"], reverse=True)
-        chosen = manual.get(department, [])[:target]
-        used = set()
-        for seed in chosen:
-            nearest = min(candidates, key=lambda item: distance_km(
-                seed["latitude"], seed["longitude"], item["latitude"], item["longitude"]
-            ))
-            if distance_km(seed["latitude"], seed["longitude"], nearest["latitude"], nearest["longitude"]) <= 5.0:
-                used.add(nearest["code"])
-        pool = candidates[:max(40, target * 20)]
-        while len(chosen) < target:
-            available = [item for item in pool if item["code"] not in used]
-            if not available:
-                break
-            if not chosen:
-                candidate = available[0]
-            else:
-                candidate = max(available, key=lambda item: min(
-                    distance_km(item["latitude"], item["longitude"], city["latitude"], city["longitude"])
-                    for city in chosen
-                ))
-            chosen.append({
+        city = manual.get(department)
+        if city is None:
+            center_lat, center_lon = centroids[department]
+            candidate = min(
+                candidates,
+                key=lambda item: distance_km(
+                    item["latitude"], item["longitude"], center_lat, center_lon
+                ),
+            )
+            city = {
                 "id": "auto-{}-{}".format(department, candidate["code"]),
                 "name": candidate["name"],
                 "department": "Département {}".format(department),
                 "department_code": department,
-                "latitude": candidate["latitude"], "longitude": candidate["longitude"],
-                "timezone": "Europe/Paris", "enabled": True,
-            })
-            used.add(candidate["code"])
-        for candidate in candidates:
-            if len(chosen) >= target:
-                break
-            if candidate["code"] in used:
-                continue
-            chosen.append({
-                "id": "auto-{}-{}".format(department, candidate["code"]),
-                "name": candidate["name"],
-                "department": "Département {}".format(department),
-                "department_code": department,
-                "latitude": candidate["latitude"], "longitude": candidate["longitude"],
-                "timezone": "Europe/Paris", "enabled": True,
-            })
-            used.add(candidate["code"])
-        for city in chosen[:target]:
-            nearby = sorted((
-                distance_km(city["latitude"], city["longitude"], *centroids[other]), other
-            ) for other in centroids if other != department)
-            if not city.get("neighbor_departments"):
-                city["neighbor_departments"] = [code for _, code in nearby[:2]]
-            city["department_code"] = department
-            city.setdefault("timezone", "Europe/Paris")
-            city["enabled"] = True
-            result.append(city)
+                "latitude": candidate["latitude"],
+                "longitude": candidate["longitude"],
+                "timezone": "Europe/Paris",
+                "enabled": True,
+            }
+
+        nearby = sorted(
+            (
+                distance_km(city["latitude"], city["longitude"], *centroids[other]),
+                other,
+            )
+            for other in centroids if other != department
+        )
+        if not city.get("neighbor_departments"):
+            city["neighbor_departments"] = [code for _, code in nearby[:2]]
+        city["department_code"] = department
+        city.setdefault("timezone", "Europe/Paris")
+        city["enabled"] = True
+        result.append(city)
+
     return result
 
 def parse_meteofrance_datetime(value):
@@ -563,58 +559,6 @@ def fetch_forecasts_for_cities(cities, issued_at, city_data):
                 )
     return forecasts, errors
 
-
-def fetch_noaa_observations(station_id, years):
-    observations = {}
-    for year in sorted(set(years)):
-        body = None
-        for template in (S3_YEAR, NCEI_YEAR):
-            try:
-                body = request(template.format(year=year, station=station_id), "text/plain")
-                break
-            except urllib.error.HTTPError as error:
-                if error.code != 404:
-                    raise
-        if body is None:
-            print(f"NOAA: fichiers annuels absents pour {station_id}, année {year} (404 sur S3 et NCEI).")
-            continue
-        lines = body.decode("utf-8", errors="replace").splitlines()
-        if not lines or "NoSuchKey" in lines[0] or lines[0].lstrip().startswith("<"):
-            continue
-        header = [part.strip() for part in lines[0].split("|")]
-        indexes = {name: header.index(name) for name in header}
-        required = ["Year", "Month", "Day", "Hour", "Minute"]
-        if any(name not in indexes for name in required):
-            raise RuntimeError(f"Format NOAA inattendu pour {station_id} ({year}).")
-        temp_name = next((n for n in ("temperature", "Temperature") if n in indexes), None)
-        wind_name = next((n for n in ("wind_speed", "Wind_Speed") if n in indexes), None)
-        tqc = next((n for n in ("temperature_Quality_Code", "Temperature_Quality_Code") if n in indexes), None)
-        wqc = next((n for n in ("wind_speed_Quality_Code", "Wind_Speed_Quality_Code") if n in indexes), None)
-        for line in lines[1:]:
-            fields = line.split("|")
-            try:
-                dt = datetime(
-                    int(fields[indexes["Year"]]), int(fields[indexes["Month"]]),
-                    int(fields[indexes["Day"]]), int(fields[indexes["Hour"]]),
-                    int(fields[indexes["Minute"]]), tzinfo=timezone.utc
-                )
-            except (ValueError, IndexError):
-                continue
-            def measure(name, qc):
-                if not name or indexes[name] >= len(fields):
-                    return None
-                if qc and indexes[qc] < len(fields) and fields[indexes[qc]].strip():
-                    return None
-                value = _float(fields[indexes[name]])
-                return value if value is not None and value > -9000 else None
-            temp = measure(temp_name, tqc)
-            wind_ms = measure(wind_name, wqc)
-            if temp is not None or wind_ms is not None:
-                observations[dt.replace(minute=0, second=0, microsecond=0)] = {
-                    "temperature_c": temp,
-                    "wind_kmh": wind_ms * 3.6 if wind_ms is not None else None,
-                }
-    return observations
 
 
 def add_error(bucket, field, error):

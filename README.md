@@ -16,7 +16,7 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les six heures (minute 17 UTC), indépendamment de l'ouverture de l'application.
 
 À chaque exécution, le collecteur :
-1. obtient les communes françaises et sélectionne automatiquement trois communes représentatives par département ;
+1. obtient les communes françaises et sélectionne une commune proche du centre géographique de chaque département métropolitain ;
 2. conserve Chaumont, Laon et Notre-Dame-de-Monts comme points de référence prioritaires dans leurs départements ;
 3. recherche les deux stations Météo-France les plus proches dans un rayon de 80 km, en examinant aussi les départements proches ; si le CSV du département principal est absent et qu'aucune station voisine n'est assez proche, la commune reste dans le résumé avec un statut explicite sans score d'observation ;
 4. récupère AROME HD, ICON EU et MET Norway pour chaque commune ;
@@ -53,7 +53,6 @@ Les publications sont préparées directement par GitHub Actions : vérification
 - Les CSV Météo-France sont traités temporairement par GitHub Actions ; ils ne sont pas commités.
 - Les permissions Android, les données locales, les dépendances et les workflows doivent faire l'objet d'un audit de sécurité avant stabilisation.
 - Infoclimat est utilisé pour les prévisions. Ses observations ne sont pas utilisées dans le calcul de fiabilité.
-- Plein Champ et Météociel ne sont pas intégrés.
 
 ## Documentation
 

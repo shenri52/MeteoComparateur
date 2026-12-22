@@ -16,7 +16,7 @@ Application Android native, gratuite et légère, destinée à comparer les pré
 ## 3. Fiabilité centralisée
 
 - Collecte automatique toutes les six heures, indépendante de l'ouverture de l'application.
-- Trois communes de référence représentatives par département.
+- Une commune de référence proche du centre géographique par département métropolitain, avec conservation des points prioritaires configurés.
 - Deux stations Météo-France candidates les plus proches, dans un rayon de 80 km, évaluées séparément.
 - Comparaison des prévisions et observations après 96 heures de recul.
 - Scores MAE, biais et RMSE pour température, vent et précipitations lorsque les fenêtres horaires sont complètes.
@@ -53,5 +53,5 @@ Application Android native, gratuite et légère, destinée à comparer les pré
 - Résumé, graphique, détail horaire, fiabilité et À propos accessibles sans blocage.
 - Données cohérentes sur plusieurs jours : heures, unités, valeurs nulles et trous de séries.
 - Installation et mise à jour APK sans désinstallation lorsque la signature est identique.
-- Collecte automatique couvrant trois communes par département et réutilisant les CSV téléchargés.
+- Collecte automatique couvrant environ 96 points métropolitains, un par département, et réutilisant les CSV téléchargés.
 - Audit de sécurité et validation générale avant de considérer la version comme définitive.

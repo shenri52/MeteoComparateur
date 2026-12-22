@@ -12,7 +12,6 @@ Application Android native Kotlin, sans serveur applicatif personnel. Les prévi
 - `InfoclimatClient.kt` : prévisions GFS Infoclimat et cumuls de précipitations sur trois heures.
 - `MetNorwayClient.kt` : prévisions MET Norway, avec conversion des vitesses de vent.
 - `ForecastHistoryStore.kt` et `ForecastVerification.kt` : archive locale limitée et fonctions de comparaison avec des observations.
-- `SecureSecretStore.kt` : stockage chiffré local historique ; son utilité résiduelle sera vérifiée pendant l'audit de sécurité.
 
 L'interface affiche les échéances en heure locale, mais les comparaisons reposent sur des instants UTC. Les données manquantes restent absentes et ne sont pas inventées.
 
@@ -23,7 +22,7 @@ Au lancement (au plus une fois par jour) et sur demande depuis À propos, l'appl
 ## Collecte de fiabilité
 
 Le workflow `.github/workflows/reliability-collection.yml` s'exécute toutes les six heures. Le collecteur :
-- sélectionne trois communes représentatives par département via geo.api.gouv.fr ;
+- sélectionne une commune proche du centre géographique de chaque département métropolitain via geo.api.gouv.fr ;
 - conserve les communes prioritaires définies dans `config/reliability-cities.json` ;
 - télécharge une seule fois chaque CSV départemental nécessaire pendant une exécution et le réutilise ;
 - récupère AROME HD, ICON EU et MET Norway ;
@@ -31,7 +30,7 @@ Le workflow `.github/workflows/reliability-collection.yml` s'exécute toutes les
 - calcule température, vent et précipitations sur des fenêtres horaires complètes ;
 - conserve les prévisions brutes 14 jours et les agrégats mensuels au-delà.
 
-Les deux stations les plus proches sont évaluées séparément. La première station candidate est utilisée par défaut dans la fiabilité générale ; l'application n'expose plus de liste de stations à choisir.
+Les deux stations les plus proches sont évaluées séparément. La première station candidate est utilisée par défaut dans la fiabilité générale. Les départements ultramarins sont exclus de ce premier réseau de référence métropolitain.
 
 ## Workflows GitHub Actions
 
@@ -43,7 +42,7 @@ Les deux stations les plus proches sont évaluées séparément. La première st
 
 ## Données locales et permissions
 
-L'application demande Internet et l'accès ponctuel à la localisation approximative/précise. Elle ne demande pas de localisation en arrière-plan. Les préférences et la ville sélectionnée sont stockées dans SharedPreferences ; les archives de prévisions locales sont limitées en nombre d'exécutions. `allowBackup=false` est défini dans le manifeste.
+L'application demande Internet et l'accès ponctuel à la localisation approximative/précise. Elle ne demande pas de localisation en arrière-plan. Aucun secret fournisseur n'est requis ni stocké par l'application. Les préférences et la ville sélectionnée sont stockées dans SharedPreferences ; les archives de prévisions locales sont limitées en nombre d'exécutions. `allowBackup=false` est défini dans le manifeste.
 
 L'autorisation `REQUEST_INSTALL_PACKAGES` sert uniquement à l'installation guidée des mises à jour APK depuis les Releases GitHub. Elle doit être confirmée par l'utilisateur dans les paramètres Android si le système l'exige.
 

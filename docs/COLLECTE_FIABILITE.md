@@ -6,14 +6,11 @@ Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les
 
 ## Communes de référence
 
-Le collecteur interroge l'API officielle geo.api.gouv.fr et sélectionne trois communes par département :
-- la commune la plus peuplée comme point de départ ;
-- deux autres communes choisies pour maximiser leur éloignement géographique par rapport aux points déjà retenus, parmi les communes les plus peuplées ;
-- les communes déjà configurées explicitement (Chaumont, Laon et Notre-Dame-de-Monts) sont conservées comme points prioritaires dans leur département.
+Le collecteur interroge l'API officielle geo.api.gouv.fr et sélectionne une seule commune proche du centroïde géographique de chaque département métropolitain. Les points explicitement configurés (Chaumont, Laon et Notre-Dame-de-Monts) restent prioritaires dans leurs départements. Les départements ultramarins sont exclus de ce premier réseau de référence afin de ne pas produire de scores artificiels pour les zones non couvertes par les modèles météo retenus.
 
-Les départements sont ainsi suivis sans ajout manuel depuis l'application. Les deux stations Météo-France les plus proches de chaque commune sont recherchées dans le département et dans les deux départements géographiquement les plus proches. Les stations candidates sont limitées à 80 km.
+Ce réseau d'environ 96 points est un échantillon de référence national, pas une mesure exhaustive de chaque microclimat. Les deux stations Météo-France les plus proches de chaque commune sont recherchées dans le département et dans les deux départements géographiquement les plus proches. Les stations candidates sont limitées à 80 km.
 
-Le fichier `config/reliability-cities.json` contient les points de référence prioritaires et le paramètre `reference_communes_per_department`. Il ne contient plus une liste exhaustive à maintenir manuellement.
+Le fichier `config/reliability-cities.json` contient uniquement les points prioritaires et leurs départements voisins éventuels. Les autres communes sont sélectionnées automatiquement.
 
 ## Réutilisation des CSV départementaux
 
@@ -58,7 +55,7 @@ Avant chaque collecte, le workflow vérifie la syntaxe Python et exécute les te
 - normalisation et déduplication des départements ;
 - sélection géographique des stations ;
 - conservation des communes prioritaires ;
-- génération de trois communes par département ;
+- sélection d'une commune centrale par département métropolitain et exclusion des territoires ultramarins ;
 - séparation des scores par station ;
 - validation des fenêtres horaires de précipitations.
 
