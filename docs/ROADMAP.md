@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et vérifié). La préparation 0.14.7 est fusionnée dans main, mais aucun APK 0.14.7 n'est publié : la migration de signature doit d'abord être décidée et sécurisée. Les règles GitHub de protection de main et des tags v* sont désormais actives. La collecte nationale #46 a réussi : 96 communes, résumé actualisé à 12:00 UTC.
+Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et vérifié). La préparation 0.14.7 est fusionnée dans main, mais aucun APK 0.14.7 n'est publié : la nouvelle clé RSA 4096 a été créée et les quatre secrets GitHub ont été configurés ; la migration technique est en Pull Request et la transition téléphone reste à préparer. Les règles GitHub de protection de main et des tags v* sont désormais actives. La collecte nationale #46 a réussi : 96 communes, résumé actualisé à 12:00 UTC.
 
 ## Confirmé sur la version 0.14.2
 
@@ -110,7 +110,10 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 
 ## Version 0.14.7 — sécurité et fiabilité
 
-- [ ] Migrer vers une clé Android de publication dédiée, protégée par les Secrets GitHub et sauvegardée hors ligne. Ne pas activer la nouvelle clé avant la création et la vérification des secrets ; cette migration imposera une réinstallation unique.
+- [x] Générer localement une clé Android RSA 4096 dédiée et vérifier son certificat SHA-256 ; empreinte : `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
+- [x] Configurer les quatre secrets GitHub du keystore (aucune valeur secrète dans le dépôt).
+- [ ] Confirmer deux sauvegardes hors ligne distinctes du JKS.
+- [ ] Migrer Gradle et les workflows vers les secrets, avec clé jetable pour les PR, contrôle d'empreinte et validation de provenance des tags ; cette migration imposera une réinstallation unique.
 - [x] Vérifier le certificat de signature de l’APK téléchargé avant d’ouvrir l’installateur Android (empreinte actuelle épinglée, à remplacer lors de la migration de clé).
 - [x] Retirer ACCESS_FINE_LOCATION et ne demander que ACCESS_COARSE_LOCATION ; utiliser le fournisseur réseau pour « Ma position ».
 - [x] Déplacer la destination des collectes automatiques vers la branche dédiée reliability-data ; l’application lit désormais le résumé depuis cette branche.
@@ -135,4 +138,4 @@ Mise à jour : 22 décembre 2026. La version 0.14.6 est publiée (APK signé et 
 - [x] Collecte fiabilité #46 terminée avec succès. Le résumé contient 96 communes et a été actualisé le 22/12/2026 à 12:00 UTC.
 - [x] Chaumont : deux stations candidates confirmées — CHAUMONT-SEMOUTIERS (52469001, 7,2 km) et BOURDONS_SAPC (52061002, 16,6 km). Les deux disposent de 377 observations chargées dans le résumé.
 - [ ] Aucun score général ou mensuel n'est encore disponible. Respecter le délai d'observation de 96 h et le minimum de 24 échantillons avant tout classement ; ne pas présenter une fiabilité avant que les scores existent.
-- [ ] Publier la 0.14.7 uniquement après décision et préparation vérifiée de la migration de signature. Ne pas supprimer l'application actuelle avant cette étape.
+- [ ] Publier la 0.14.7 uniquement après réussite des contrôles de signature avec la nouvelle clé et accord explicite de l'utilisateur pour la réinstallation unique. Ne pas supprimer l'application actuelle avant cette étape.
