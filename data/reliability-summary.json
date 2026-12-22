@@ -5,8 +5,8 @@
   "observation_delay_hours": 96,
   "raw_retention_days": 14,
   "minimum_samples_for_ranking": 24,
-  "station_selection": "Deux stations Météo-France les plus proches dans le département configuré sont proposées (80 km maximum). La première est utilisée par défaut ; reference_station_id permet d'en choisir une autre.",
-  "method": "Scores calculés sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les villes sont agrégées à poids égal.",
+  "station_selection": "Les deux stations Météo-France les plus proches (80 km maximum) sont évaluées séparément. L'application peut choisir localement la station dont elle affiche les scores ; reference_station_id définit la station par défaut.",
+  "method": "Scores calculés séparément pour chacune des deux stations candidates, sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les moyennes générales doivent donner le même poids à chaque ville.",
   "cities": [
     {
       "city_id": "chaumont-52",
@@ -43,6 +43,22 @@
         "distance_km": 7.2
       },
       "model_errors": [],
+      "station_observations": [
+        {
+          "station_id": "52469001",
+          "station_name": "CHAUMONT-SEMOUTIERS",
+          "observation_count_loaded": 359,
+          "newly_scored_pairs": 0,
+          "observation_status": "ok"
+        },
+        {
+          "station_id": "52061002",
+          "station_name": "BOURDONS_SAPC",
+          "observation_count_loaded": 359,
+          "newly_scored_pairs": 0,
+          "observation_status": "ok"
+        }
+      ],
       "newly_scored_pairs": 0,
       "observation_status": "ok",
       "observation_count_loaded": 359
