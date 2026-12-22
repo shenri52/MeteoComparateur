@@ -27,12 +27,12 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 - [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
 - [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
 - [x] Collecte nationale #42 terminée avec succès : 318 communes, 109 CSV départementaux et 322 exécutions conservées. Les observations Météo-France ont été récupérées pour la très grande majorité des points. Des appels AROME/ICON ont échoué par timeout réseau et les appels outre-mer ont répondu HTTP 400 ; ces territoires sont donc exclus du prochain réseau métropolitain. Durée totale : 34 min 14 s.
-- [ ] Collecte réduite sur main (run Actions 51031781813) : syntaxe et tests de sélection réussis ; récupération des prévisions et observations en cours. À contrôler à la fin : nombre de communes, couverture des 96 départements, stations candidates, erreurs fournisseurs, taille des archives et durée.
+- [x] Vérifier le résultat de la collecte réduite sur main : 96 communes de référence, 188 stations candidates ; 94 communes avec deux stations, 2 communes corses sans station candidate. 94 communes ont des observations chargées. Le résumé du 22/12/2026 à 10:00 UTC signale 7 erreurs AROME et 9 erreurs ICON sur des communes ; à suivre sur plusieurs runs.
 - [ ] Optimiser ultérieurement le traitement des CSV d'observation : le run #42 montrait environ 25 minutes consacrées au téléchargement/traitement des fichiers, contre 8 min 47 s pour les appels de prévision.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
-- [ ] Tester la mise à jour intégrée depuis la 0.14.3 vers la prochaine version (0.14.4), avec la même signature.
+- [x] Mise à jour intégrée 0.14.3 vers 0.14.4 testée avec succès sur le téléphone (confirmation utilisateur).
 - [x] Les trois ajustements d'interface demandés sont intégrés dans la branche 0.14.4 ; contrôle visuel final à faire après installation de l'APK.
 
 ## Publication
@@ -49,7 +49,7 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 - [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
 - [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
 - [x] Valider les tests Python, les compilations Debug/Release et la publication de la version 0.14.4 (runs Actions 51030690050, 51030680957 et 51031781803).
-- [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 ; même identifiant de paquet et certificat contrôlés.
+- [x] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4 ; succès confirmé par l'utilisateur.
 
 ## Contrôles de qualité sur plusieurs jours
 
@@ -61,6 +61,10 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 
 ## Audit de sécurité et finition
 
+- [x] Réaliser un premier audit statique des permissions, du stockage local, des dépendances, des workflows et de la couverture des stations ; rapport dans `docs/AUDIT_TECHNIQUE_2026-12.md`.
+- [ ] Appliquer et tester la protection du cache de signature sur les Pull Requests (branche `audit/security-permissions-deps-2026-12`).
+- [ ] Résoudre l'absence de stations horaires pour les deux communes corses (2A/2B) ou documenter une exclusion explicite.
+- [ ] Purger les anciennes entrées des caches météo locaux et confirmer le statut des paramètres Infoclimat intégrés au client.
 - [ ] Réaliser une analyse de sécurité du projet et rechercher les secrets ou données sensibles accidentellement versionnés.
 - [ ] Vérifier les permissions Android réellement nécessaires et le comportement de l'autorisation d'installation APK.
 - [ ] Vérifier les données conservées localement, leur durée de conservation et l'absence de sauvegarde Android non souhaitée.
