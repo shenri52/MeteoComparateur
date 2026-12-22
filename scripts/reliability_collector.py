@@ -145,6 +145,91 @@ def collect_city_observations(city):
         raise RuntimeError(f"Aucune station Météo-France trouvée pour {city.get('name', 'ville inconnue')}.")
     return list(stations_by_id.values()), observations_by_station, files, errors
 
+def build_reference_cities(config):
+    """Select three geographically spread communes in every French department."""
+    params = urllib.parse.urlencode({
+        "fields": "nom,code,codeDepartement,centre,population",
+        "format": "json", "geometry": "centre", "boost": "population",
+    })
+    communes = json.loads(request("https://geo.api.gouv.fr/communes?" + params))
+    grouped = defaultdict(list)
+    for commune in communes:
+        department = str(commune.get("codeDepartement") or "").strip().upper()
+        coordinates = (commune.get("centre") or {}).get("coordinates") or []
+        if not department or len(coordinates) < 2:
+            continue
+        lon, lat = _float(coordinates[0]), _float(coordinates[1])
+        if lat is None or lon is None:
+            continue
+        grouped[department].append({
+            "code": str(commune.get("code") or ""),
+            "name": str(commune.get("nom") or "").strip(),
+            "latitude": lat, "longitude": lon,
+            "population": int(commune.get("population") or 0),
+        })
+    if not grouped:
+        raise RuntimeError("L'API officielle des communes n'a renvoyé aucune coordonnée exploitable.")
+    manual = defaultdict(list)
+    for city in config.get("cities", []):
+        if city.get("enabled", True) and city.get("department_code"):
+            manual[str(city["department_code"]).upper()].append(dict(city))
+    centroids = {
+        code: (sum(c["latitude"] for c in items) / len(items),
+               sum(c["longitude"] for c in items) / len(items))
+        for code, items in grouped.items()
+    }
+    result = []
+    target = max(1, min(3, int(config.get("reference_communes_per_department", 3))))
+    for department, candidates in sorted(grouped.items()):
+        candidates.sort(key=lambda item: item["population"], reverse=True)
+        chosen = manual.get(department, [])[:target]
+        used = {str(city.get("commune_code") or "") for city in chosen}
+        pool = candidates[:max(40, target * 20)]
+        while len(chosen) < target:
+            available = [item for item in pool if item["code"] not in used]
+            if not available:
+                break
+            if not chosen:
+                candidate = available[0]
+            else:
+                candidate = max(available, key=lambda item: min(
+                    distance_km(item["latitude"], item["longitude"], city["latitude"], city["longitude"])
+                    for city in chosen
+                ))
+            chosen.append({
+                "id": "auto-{}-{}".format(department, candidate["code"]),
+                "name": candidate["name"],
+                "department": "Département {}".format(department),
+                "department_code": department,
+                "latitude": candidate["latitude"], "longitude": candidate["longitude"],
+                "timezone": "Europe/Paris", "enabled": True,
+            })
+            used.add(candidate["code"])
+        for candidate in candidates:
+            if len(chosen) >= target:
+                break
+            if candidate["code"] in used:
+                continue
+            chosen.append({
+                "id": "auto-{}-{}".format(department, candidate["code"]),
+                "name": candidate["name"],
+                "department": "Département {}".format(department),
+                "department_code": department,
+                "latitude": candidate["latitude"], "longitude": candidate["longitude"],
+                "timezone": "Europe/Paris", "enabled": True,
+            })
+            used.add(candidate["code"])
+        for city in chosen[:target]:
+            nearby = sorted((
+                distance_km(city["latitude"], city["longitude"], *centroids[other]), other
+            ) for other in centroids if other != department)
+            city["neighbor_departments"] = [code for _, code in nearby[:2]]
+            city["department_code"] = department
+            city.setdefault("timezone", "Europe/Paris")
+            city["enabled"] = True
+            result.append(city)
+    return result
+
 def parse_meteofrance_datetime(value):
     digits = re.sub(r"\D", "", value or "")
     for fmt, length in (("%Y%m%d%H%M%S", 14), ("%Y%m%d%H%M", 12), ("%Y%m%d%H", 10)):
@@ -402,11 +487,9 @@ def metric(value):
 
 def main():
     config = load_json(CONFIG, {})
-    cities = [c for c in config.get("cities", []) if c.get("enabled", True)]
-    if len(cities) > 5:
-        raise RuntimeError("La configuration dépasse la limite de cinq villes.")
+    cities = build_reference_cities(config)
     if not cities:
-        raise RuntimeError("Aucune ville active dans config/reliability-cities.json.")
+        raise RuntimeError("Aucune commune de référence disponible pour la collecte.")
 
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     issued_at = now.isoformat()
