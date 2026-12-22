@@ -8,7 +8,7 @@ Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validati
 - [x] Collecte de Chaumont, Laon et Notre-Dame-de-Monts terminée avec succès, run GitHub Actions 51003047443.
 - [x] Les trois villes disposent de deux stations Météo-France candidates dans le résumé central.
 - [x] Version 0.14.2 compilée Debug et Release ; identifiant de paquet et certificat contrôlés.
-- [x] Release GitHub v0.14.2 créée depuis le commit source exact. Attention : l'APK fourni précédemment a été signalé par l'utilisateur comme affichant 0.14.1 ; ne pas réutiliser cet ancien fichier.
+- [x] Release GitHub v0.14.2 créée depuis le commit source exact. Le versionName Gradle était bien 0.14.2 ; le libellé affiché dans l'application était resté codé en dur à 0.14.1. Le libellé doit devenir dynamique dans la prochaine version.
 - [x] Corrections UTC, unités explicites, fenêtres de pluie, graphique, écran À propos et ergonomie intégrées dans 0.14.2.
 - [x] Clé de signature persistante maintenue par GitHub Actions.
 
@@ -44,6 +44,7 @@ Mise à jour : 22 décembre 2026. La collecte nationale est en cours de validati
 - [ ] Graphique : retirer les valeurs minimales et maximales affichées au milieu du graphique, en conservant les graduations/repères du graphique.
 - [ ] Graphique : réduire l'espace vertical entre le graphique et sa légende.
 - [ ] Précipitations : centrer le tableau dans l'espace qui lui est réservé.
+- [ ] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
 
 ## Contrôles de qualité sur plusieurs jours
 
