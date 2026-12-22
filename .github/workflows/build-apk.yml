@@ -64,14 +64,30 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Reuse the same Android debug keystore between CI runs so test updates remain installable.
+      # Never expose the persistent signing key to untrusted pull-request code.
+      # PR builds use a disposable key and their APKs are not suitable for updating installed builds.
       - name: Restore stable debug signing key
+        if: github.event_name != 'pull_request'
         uses: actions/cache@v5
         with:
           path: ~/.android/debug.keystore
           key: meteocomparateur-debug-signing-key-v1
 
+      - name: Generate temporary signing key for pull requests
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Meteo Comparateur PR Build" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
       - name: Verify stable debug signing key was restored
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           test -s "$HOME/.android/debug.keystore" || {
@@ -96,8 +112,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
-          # Allow feature branches to save Gradle dependencies for their next build.
-          cache-read-only: false
+          # PRs may read trusted dependency caches but must not write to them.
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Build APK
         run: |
