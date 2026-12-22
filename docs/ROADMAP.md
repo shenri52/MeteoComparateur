@@ -24,9 +24,9 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 - [x] Ajouter les précipitations à l'archive et au score de fiabilité, avec comparaison uniquement des fenêtres horaires complètes d'une heure et contrôle qualité Météo-France.
 - [x] Ajouter la vérification des Releases GitHub, le téléchargement par DownloadManager et le lancement guidé de l'installateur Android.
 - [x] Actualiser le README, le cahier des charges et les documents d'architecture, collecte et publication pour supprimer les consignes obsolètes.
-- [x] Syntaxe et tests Python validés sur le dernier commit de la branche (tests de sélection, qualité RR1/QRR1, fenêtres de pluie et réutilisation des CSV départementaux).
-- [x] Compilation Android 0.14.3 réussie sur le commit applicatif d7103def ; les derniers changements concernent uniquement le collecteur et ses tests.
-- [ ] Collecte nationale : le premier essai optimisé a traité 318 communes et les 109 fichiers départementaux en environ 8 minutes, puis a échoué car aucune ressource CSV horaire n'a été trouvée pour le département 2A (Ajaccio). Le collecteur a été corrigé pour conserver la commune, signaler explicitement l'erreur et poursuivre sans score d'observation si aucune station n'est disponible dans le rayon de 80 km. Un nouvel essai complet est en cours ; vérifier la couverture réelle, les stations et les fichiers produits.
+- [x] Syntaxe et tests Python validés par le workflow Android sur le commit applicatif courant (y compris les deux scénarios de département corse absent).
+- [x] Compilation Android Debug et Release 0.14.4 réussie sur le commit applicatif 8f09f02 ; tests Python intégrés également réussis.
+- [ ] Collecte nationale : le premier essai optimisé a traité 318 communes et les 109 fichiers départementaux en environ 8 minutes, puis a échoué sur l'absence de CSV horaire pour le 2A. Le correctif Corse est intégré et testé. Le run #42 est encore indiqué « in_progress » par l'API GitHub ; les étapes syntaxe et tests sont réussies, mais la récupération des prévisions/observations n'a pas encore publié de résultat. Vérifier la couverture, les stations et les fichiers dès la fin du run.
 - [ ] Vérifier que les stations prioritaires historiques ne sont pas dupliquées parmi les communes sélectionnées automatiquement.
 - [ ] Valider les scores de pluie sur les observations réelles ; confirmer les unités et la convention temporelle RR du CSV Météo-France.
 - [x] Tester sur le HONOR sous Android 13 les écrans et parcours de la version 0.14.3 (confirmation utilisateur).
@@ -38,7 +38,7 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 - [x] Créer la Release GitHub `v0.14.2` à partir du commit exact de la version 0.14.2, avec son APK Release et son SHA-256. L'APK distribué devra toutefois être revérifié après le signalement de version 0.14.1.
 - [ ] Fusionner la branche après réussite des tests et validation de la collecte nationale.
 - [x] Release GitHub `v0.14.3` publiée depuis le commit applicatif testé `9c8307c`, avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
-- [ ] Publier la Release GitHub `v0.14.4` après réussite CI et validation de l'APK.
+- [ ] Publier la Release GitHub `v0.14.4` après validation nationale. Le workflow automatique est déjà préparé dans `.github/workflows/publish-v0.14.4.yml` et se déclenchera après fusion dans `main`.
 
 ## Prochaine version 0.14.4 — ajustements d'interface demandés
 
@@ -46,7 +46,7 @@ Mise à jour : 22 décembre 2026. La branche de travail prépare la 0.14.4. Les 
 - [x] Graphique : réduire l'espace vertical entre le graphique et sa légende.
 - [x] Précipitations : rééquilibrer les marges du tableau pour le centrer dans sa carte.
 - [x] Afficher le numéro de version réel depuis les métadonnées Android, et non depuis un texte codé en dur.
-- [ ] Valider la compilation et les tests de la version 0.14.4.
+- [x] Valider la compilation Debug et Release et les tests Python de la version 0.14.4 (run Actions 51021356343).
 - [ ] Tester sur le HONOR la mise à jour intégrée depuis la 0.14.3 vers la 0.14.4.
 
 ## Contrôles de qualité sur plusieurs jours
