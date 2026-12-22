@@ -35,18 +35,14 @@ jobs:
           path: ~/.android/debug.keystore
           key: meteocomparateur-debug-signing-key-v1
 
-      - name: Create stable Android signing key when missing
+      - name: Verify stable Android signing key was restored
         shell: bash
         run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storetype JKS -storepass android \
-              -alias androiddebugkey -keypass android \
-              -dname "CN=MeteoComparateur,O=Personal,C=FR" \
-              -keyalg RSA -keysize 2048 -validity 10000
-          fi
+          test -s "$HOME/.android/debug.keystore" || {
+            echo "::error::La clé Android persistante est absente. Publication interrompue pour éviter de changer le certificat."
+            exit 1
+          }
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
 
       - name: Check Android SDK
         run: |
