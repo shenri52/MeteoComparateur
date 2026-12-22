@@ -96,15 +96,16 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk
           DEBUG_APK="app/build/outputs/apk/debug/MeteoComparateur.apk"
           RELEASE_APK="app/build/outputs/apk/release/MeteoComparateur-0.14.0.apk"
-          DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')
-          RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')
+          KEY_CERT=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
+          DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
+          RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {print tolower($2); exit}')
           DEBUG_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           RELEASE_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           echo "Package Debug=$DEBUG_ID Release=$RELEASE_ID"
-          echo "Certificat SHA-256 Debug=$DEBUG_CERT Release=$RELEASE_CERT"
-          test -n "$DEBUG_CERT" && test "$DEBUG_CERT" = "$RELEASE_CERT"
+          echo "Certificat keystore=$KEY_CERT Debug=$DEBUG_CERT Release=$RELEASE_CERT"
+          test -n "$KEY_CERT" && test "$KEY_CERT" = "$DEBUG_CERT" && test "$KEY_CERT" = "$RELEASE_CERT"
           test -n "$DEBUG_ID" && test "$DEBUG_ID" = "$RELEASE_ID"
-          echo "OK : même identifiant Android et même certificat pour Debug et Release."
+          echo "OK : les deux APK utilisent le keystore persistant, le même certificat et le même identifiant Android."
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
