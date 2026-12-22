@@ -40,7 +40,7 @@ Le workflow Release compile alors l'APK et l'attache à la Release. Pour publier
 
 ## Mise à jour intégrée
 
-L'écran À propos vérifie la dernière Release via l'API GitHub. Si une version plus récente est disponible, l'utilisateur peut lancer le téléchargement de l'APK. DownloadManager conserve le fichier dans l'espace externe privé de l'application et affiche la progression dans les notifications. À la fin, l'application ouvre l'installateur Android.
+L'application vérifie automatiquement la dernière Release au lancement, au plus une fois par jour ; un contrôle manuel reste disponible depuis À propos. Elle utilise l'API GitHub. Si une version plus récente est disponible, l'utilisateur peut lancer le téléchargement de l'APK. DownloadManager conserve le fichier dans l'espace externe privé de l'application et affiche la progression dans les notifications. À la fin, l'application ouvre l'installateur Android.
 
 Android peut demander l'autorisation « Installer des applications inconnues » pour Météo Comparateur. L'utilisateur doit l'accorder ; l'application ne contourne pas cette protection. La mise à jour ne peut fonctionner que si le nouvel APK conserve le même identifiant de paquet et le même certificat.
 
