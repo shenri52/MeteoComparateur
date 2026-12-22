@@ -18,7 +18,7 @@ Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les
 À chaque exécution, le collecteur :
 1. obtient les communes françaises et sélectionne automatiquement trois communes représentatives par département ;
 2. conserve Chaumont, Laon et Notre-Dame-de-Monts comme points de référence prioritaires dans leurs départements ;
-3. recherche les deux stations Météo-France les plus proches dans un rayon de 80 km, en examinant aussi les départements proches ;
+3. recherche les deux stations Météo-France les plus proches dans un rayon de 80 km, en examinant aussi les départements proches ; si le CSV du département principal est absent et qu'aucune station voisine n'est assez proche, la commune reste dans le résumé avec un statut explicite sans score d'observation ;
 4. récupère AROME HD, ICON EU et MET Norway pour chaque commune ;
 5. compare les prévisions aux observations horaires Météo-France après un délai de 96 heures ;
 6. calcule MAE, biais et RMSE pour la température, le vent et les précipitations lorsque les observations et fenêtres horaires sont complètes.
@@ -33,7 +33,7 @@ Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Rel
 
 La Release personnelle utilise l'identifiant Android `fr.meteocomparateur.debug` et la clé persistante de CI (empreinte SHA-256 : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`). Ne jamais supprimer ou remplacer cette clé : Android refuserait les mises à jour des APK déjà installées.
 
-Le workflow `.github/workflows/release-apk.yml` publie l'APK et son SHA-256 lorsqu'un tag `v*` est poussé. Les mises à jour intégrées utilisent la dernière Release GitHub et nécessitent l'autorisation Android d'installer des applications provenant de cette source.
+Les publications sont préparées directement par GitHub Actions : vérification de la version, compilation Release, contrôle du certificat, SHA-256 et création de la Release avec le nom fixe `MeteoComparateur.apk`. Les mises à jour intégrées utilisent la dernière Release GitHub et nécessitent l'autorisation Android d'installer des applications provenant de cette source.
 
 ## Structure du dépôt
 
