@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release a été compilé, signé avec le certificat persistant et publié automatiquement sur GitHub. La collecte nationale #42 (318 communes, 109 CSV, 34 min 14 s) a motivé le passage à un point métropolitain par département ; la nouvelle collecte #43 sur main est en cours.
+Mise à jour : 22 décembre 2026. La version 0.14.5 est publiée ; la version 0.14.6 est en préparation. L'APK Release a été compilé, signé avec le certificat persistant et publié automatiquement sur GitHub. La collecte nationale #42 (318 communes, 109 CSV, 34 min 14 s) a motivé le passage à un point métropolitain par département ; la nouvelle collecte #43 sur main est en cours.
 
 ## Confirmé sur la version 0.14.2
 
@@ -93,3 +93,15 @@ Mise à jour : 22 décembre 2026. La version 0.14.4 est publiée. L'APK Release 
 - [ ] Publier la Release v0.14.5 avec APK direct et SHA-256 après fusion.
 - [x] Vérifier le résultat final de la collecte réduite 51031781813 : job terminé avec succès ; 96 communes, 188 stations candidates, 94 avec observations, 2 sans station. Aucun score n’est encore calculé.
 - [ ] Observer plusieurs exécutions planifiées de la collecte réduite avant de valider sa stabilité.
+
+
+## Version 0.14.6 — retours après installation de la 0.14.5
+
+- [ ] Agrandir le graphique pour aligner ses marges horizontales sur la zone des barres de précipitations.
+- [ ] Augmenter la hauteur du graphique et réduire l'espace avant la légende ; harmoniser cet espace avec celui entre les deux lignes de légende.
+- [ ] Centrer horizontalement les deux lignes de légende.
+- [ ] Après une mise à jour réellement installée, supprimer automatiquement l'ancien APK téléchargé et son entrée DownloadManager ; conserver le fichier si l'installation a été annulée.
+- [ ] Vérifier la couverture des stations horaires en Corse (2A et 2B), identifier les CSV et stations disponibles et documenter les éventuelles lacunes.
+- [x] Épingler les Actions GitHub des workflows actifs sur leurs SHA complets : build Android, collecte de fiabilité, nettoyage, publication par tag et maintien de la clé de signature.
+- [ ] Valider les tests, les compilations Debug/Release, la signature stable et publier la Release v0.14.6 avec MeteoComparateur.apk et son SHA-256.
+- [ ] Tester sur le HONOR la mise à jour 0.14.5 vers 0.14.6 et vérifier la suppression automatique du fichier APK téléchargé.
