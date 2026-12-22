@@ -5,14 +5,14 @@ Périmètre : branche `main` après fusion des PR #15 à #18 (code préparé en 
 
 ## 1. Couverture géographique et stations
 
-Dernier résumé central examiné : `data/reliability-summary.json`, mis à jour le 22 décembre 2026 à 10:00 UTC.
+Dernier résumé central examiné : `data/reliability-summary.json`, mis à jour le 22 décembre 2026 à 12:00 UTC.
 
 - 96 communes de référence, une par département métropolitain, dont les deux départements corses.
 - 94 communes disposent de deux stations Météo-France candidates ; 2 communes corses n'ont aucune station candidate.
 - 188 stations candidates au total : 85 à 10 km ou moins, 102 entre 10 et 25 km, 1 entre 25 et 50 km, aucune au-delà de 50 km. Distance médiane : 10,2 km ; 90e percentile : 16,6 km ; maximum : 26,1 km.
 - Les deux absences concernent Santa-Maria-Siché (2A) et Castineta (2B). Les CSV horaires 2A/2B ne sont pas présents dans le jeu de données principal actuellement utilisé ; le repli vers le département 06 ne trouve pas de station dans le rayon de 80 km. J'ai identifié un second jeu officiel Météo-France, « Données climatologiques de base - horaires - stations complémentaires » (311 fichiers), qui n'est pas encore interrogé par le collecteur. Il faut vérifier s'il contient des stations corses avant de conclure à une absence de données : [jeu de données complémentaire](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires-stations-complementaires).
 - Chaumont : CHAUMONT-SEMOUTIERS à 7,2 km et BOURDONS_SAPC à 16,6 km.
-- Dernière collecte : 7 erreurs AROME HD et 9 erreurs ICON EU signalées sur des communes ; cela reste à surveiller sur plusieurs exécutions, car il s'agit d'un instantané et non d'un taux de disponibilité stabilisé.
+- Dernière collecte #46 : 8 erreurs de prévision signalées au total dans le résumé ; cela reste à surveiller sur plusieurs exécutions, car il s'agit d'un instantané et non d'un taux de disponibilité stabilisé.
 
 **Conclusion :** bonne couverture des stations sur le réseau métropolitain échantillonné, mais pas une couverture exhaustive de toutes les communes ni de tous les microclimats. La Corse doit être corrigée ou explicitement exclue avec un statut documenté. Les distances seules ne valident pas la représentativité climatique : altitude, exposition et environnement des stations restent à examiner.
 
@@ -64,7 +64,7 @@ Versions actuelles :
 
 Aucune dépendance externe d'exécution n'est déclarée dans le module Android : l'application utilise les API Android et `org.json`. Le collecteur Python et ses tests utilisent la bibliothèque standard ; aucun `requirements.txt` n'est présent.
 
-**Dépendances transitives de l'outil de build :** l'inventaire public de l'AGP 8.7.3 signale notamment Bouncy Castle 1.77 et Netty 4.1.93.Final, ainsi que Guava 31.1-jre et protobuf-java 3.22.3 dans certains chemins de dépendances. Les avis associés concernent des bibliothèques de la chaîne de compilation, pas les bibliothèques embarquées dans l'APK. Cela ne constitue donc pas une preuve d'exécution de code sur le téléphone. Sources : [inventaire AGP 8.7.3](https://mvnrepository.com/artifact/com.android.tools.build/gradle/8.7.3), [avis Bouncy Castle](https://github.com/advisories/GHSA-wg6q-6289-32hp), [avis Netty](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5).
+**Historique des dépendances de build :** l'inventaire public de l'ancienne version AGP 8.7.3 signalait notamment Bouncy Castle 1.77, Netty 4.1.93.Final, Guava 31.1-jre et protobuf-java 3.22.3 dans certains chemins de dépendances. Ces versions ont été remplacées/forcées dans le classpath actuel décrit ci-dessous. Ces bibliothèques appartiennent à la chaîne de compilation, pas au runtime Android. Sources : [inventaire AGP 8.7.3](https://mvnrepository.com/artifact/com.android.tools.build/gradle/8.7.3), [avis Bouncy Castle](https://github.com/advisories/GHSA-wg6q-6289-32hp), [avis Netty](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5).
 
 ### Mise à niveau et contrôle actuellement intégrés
 
@@ -73,7 +73,7 @@ Aucune dépendance externe d'exécution n'est déclarée dans le module Android 
 - Kotlin 2.0.21, Java 17 et SDK Android 35 conservés pour limiter le périmètre du changement.
 - Le workflow génère les rapports `debugRuntimeClasspath` et `buildEnvironment`, les publie en artefact et exécute `scripts/check_gradle_dependency_report.py`.
 - Résultat vérifié dans l'artefact CI du 22 décembre 2026 : le classpath d'exécution de l'application ne contient que Kotlin stdlib 2.0.21 et les annotations JetBrains 13.0 ; aucune des bibliothèques signalées ci-dessous n'est embarquée dans le runtime Android.
-- Le classpath de compilation contient toutefois encore des versions transitives vulnérables dans l'environnement de build : Bouncy Castle 1.79 (CVE-2026-8763, corrigé en 1.85), Netty 4.1.110.Final (plusieurs avis 2026, dont des corrections à partir de 4.1.136/4.1.137 selon l'avis) et Guava 33.3.1-jre (CVE-2026-102554, corrigé à partir de 33.7.2-android). Protobuf 3.25.5 est au niveau corrigé pour CVE-2024-7254.
+- Le rapport CI précédent avait révélé des versions transitives vulnérables demandées par AGP ; les résolutions forcées ci-dessus les remplacent désormais par les versions corrigées.
 - Le projet force désormais les versions corrigées sur le classpath de build dans `build.gradle.kts` : Bouncy Castle 1.85, Netty 4.1.137.Final, Guava 33.7.2-jre et protobuf-java 3.25.5. Le garde-fou `scripts/check_gradle_dependency_report.py` vérifie les versions résolues, et non seulement les versions demandées. Le rapport CI du run 51065981035 confirme les versions résolues ci-dessus ; l'étape de contrôle des dépendances a réussi. Le runtime Android reste limité à Kotlin stdlib 2.0.21 et JetBrains annotations 13.0. Il s'agit d'un contrôle ciblé, pas d'un audit SCA exhaustif.
 - Dependabot est activé pour proposer chaque semaine des mises à jour Gradle et GitHub Actions.
 
@@ -94,10 +94,9 @@ Compatibilité officielle : AGP 8.13 requiert Gradle 8.13 ; Java 17 est compatib
 1. Tester la correction du cache de signature sur une PR et vérifier que les builds de confiance conservent le certificat habituel ; le manifeste interdit explicitement le trafic HTTP en clair et l'URL de mise à jour est limitée aux Releases officielles.
 2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
 3. Tester la purge des caches sur l'appareil après plusieurs changements de ville.
-4. Corriger le garde-fou de dépendances : il manque actuellement les seuils Bouncy Castle < 1.85, Netty < 4.1.136/4.1.137 et Guava < 33.7.2-android ; mettre à niveau ou isoler les dépendances de build, puis revalider la compilation.
-5. Continuer à surveiller les mises à jour des actions épinglées par SHA via Dependabot.
-6. Contrôler plusieurs collectes successives, puis la qualité climatologique des stations candidates.
-7. Vérifier sur le téléphone les permissions de localisation et le parcours d'installation APK.
+4. Continuer à surveiller les mises à jour des dépendances Gradle et des actions épinglées par SHA via Dependabot.
+5. Contrôler plusieurs collectes successives, puis la qualité climatologique des stations candidates.
+6. Vérifier sur le téléphone les permissions de localisation et le parcours d'installation APK.
 
 
 
