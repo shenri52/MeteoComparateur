@@ -175,9 +175,9 @@ class NationalCollectionEfficiencyTests(unittest.TestCase):
     def test_department_csv_is_downloaded_once_and_observations_are_filtered(self):
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H")
         csv_body = (
-            "NUM_POSTE;NOM_USUEL;LAT;LON;AAAAMMJJHH;T;QT;FF;QFF;RR1;QRR1\\n"
-            "01001001;STATION A;46.0;5.0;{};12.0;0;2.0;0;1.4;0\\n"
-            "01001002;STATION B;46.1;5.1;{};13.0;0;3.0;0;0.4;0\\n"
+            "NUM_POSTE;NOM_USUEL;LAT;LON;AAAAMMJJHH;T;QT;FF;QFF;RR1;QRR1\n"
+            "01001001;STATION A;46.0;5.0;{};12.0;0;2.0;0;1.4;0\n"
+            "01001002;STATION B;46.1;5.1;{};13.0;0;3.0;0;0.4;0\n"
         ).format(stamp, stamp).encode()
         cities = [
             {
@@ -190,14 +190,14 @@ class NationalCollectionEfficiencyTests(unittest.TestCase):
             },
         ]
         with tempfile.TemporaryDirectory() as temp_dir:
-            with patch.object(collector, "DEPARTMENT_FILE_CACHE", Path(temp_dir)), \\
-                 patch.object(collector, "fetch_dataset_resources", return_value=[]), \\
-                 patch.object(
-                     collector, "department_hourly_resource",
-                     side_effect=lambda code: (f"resource-{code}", f"https://example.test/{code}"),
-                 ), \\
-                 patch.object(collector, "request", return_value=csv_body) as mocked_request:
-                result = collector.collect_national_observations(cities)
+            with patch.object(collector, "DEPARTMENT_FILE_CACHE", Path(temp_dir)):
+                with patch.object(collector, "fetch_dataset_resources", return_value=[]):
+                    with patch.object(
+                        collector, "department_hourly_resource",
+                        side_effect=lambda code: (f"resource-{code}", f"https://example.test/{code}"),
+                    ):
+                        with patch.object(collector, "request", return_value=csv_body) as mocked_request:
+                            result = collector.collect_national_observations(cities)
 
         self.assertEqual(mocked_request.call_count, 2)
         self.assertEqual(set(result), {"city-01", "city-02"})
