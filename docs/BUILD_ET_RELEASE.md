@@ -6,7 +6,7 @@
 - `.github/workflows/release-apk.yml` se déclenche sur un tag `v*`, compile l'APK Release, vérifie le paquet et le certificat, calcule le SHA-256 et publie l'APK dans une Release GitHub.
 - `.github/workflows/publish-v0.14.4.yml` a publié automatiquement la version 0.14.4 après fusion dans `main`.
 - `.github/workflows/publish-v0.14.5.yml` a publié automatiquement la version 0.14.5 après fusion dans `main`.
-- `.github/workflows/publish-v0.14.6.yml` publiera automatiquement la version 0.14.6 après fusion dans `main`.
+- `.github/workflows/publish-v0.14.6.yml` a publié automatiquement la version 0.14.6 après fusion dans `main`.
 
 Le nom du fichier APK reste constant (`MeteoComparateur.apk`) pour faciliter les remplacements et installations ; le numéro de version est porté par l'application et le tag GitHub. Les actions utilisées par les workflows actifs sont épinglées sur des SHA complets et immuables.
 
