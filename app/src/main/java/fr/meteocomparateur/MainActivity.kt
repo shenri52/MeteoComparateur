@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -39,10 +40,20 @@ import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-    private val ink = Color.rgb(28, 43, 66)
-    private val muted = Color.rgb(103, 119, 142)
-    private val blue = Color.rgb(38, 112, 220)
-    private val page = Color.rgb(244, 247, 252)
+    private val isDarkMode: Boolean
+        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    private val ink: Int get() = if (isDarkMode) Color.rgb(232, 237, 245) else Color.rgb(28, 43, 66)
+    private val muted: Int get() = if (isDarkMode) Color.rgb(169, 181, 198) else Color.rgb(103, 119, 142)
+    private val blue: Int get() = if (isDarkMode) Color.rgb(112, 169, 255) else Color.rgb(38, 112, 220)
+    private val page: Int get() = if (isDarkMode) Color.rgb(17, 24, 39) else Color.rgb(244, 247, 252)
+    private val surface: Int get() = if (isDarkMode) Color.rgb(30, 41, 59) else Color.WHITE
+    private val surfaceAlt: Int get() = if (isDarkMode) Color.rgb(39, 52, 72) else Color.rgb(245, 248, 253)
+    private val dividerColor: Int get() = if (isDarkMode) Color.rgb(57, 70, 89) else Color.rgb(235, 239, 245)
+    private val tableHeaderColor: Int get() = if (isDarkMode) Color.rgb(40, 54, 74) else Color.rgb(235, 241, 249)
+    private val tableStripeColor: Int get() = if (isDarkMode) Color.rgb(34, 46, 64) else Color.rgb(248, 250, 253)
+    private val chartGridColor: Int get() = if (isDarkMode) Color.rgb(55, 67, 84) else Color.rgb(229, 234, 241)
+    private val chartAxisColor: Int get() = if (isDarkMode) Color.rgb(123, 139, 160) else Color.rgb(155, 166, 180)
+    private val rainEmptyColor: Int get() = if (isDarkMode) Color.rgb(65, 78, 97) else Color.rgb(225, 231, 239)
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var cityInput: EditText
@@ -93,10 +104,12 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Le thème Android natif suit automatiquement le réglage clair/sombre du téléphone.
+        setTheme(if (isDarkMode) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         window.statusBarColor = page
         window.navigationBarColor = page
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = if (isDarkMode) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         cleanupInstalledUpdateDownload()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
@@ -121,7 +134,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(13), dp(12), dp(13))
-            background = rounded(Color.WHITE, 18)
+            background = rounded(surface, 18)
         }
         header.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_brand_logo)
@@ -146,7 +159,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(8), dp(8), dp(8))
-            background = rounded(Color.WHITE, 16)
+            background = rounded(surface, 16)
             elevation = dp(1).toFloat()
         }
         selectedCity = label("Aucune ville sélectionnée", 14f, muted).apply {
@@ -176,7 +189,7 @@ class MainActivity : Activity() {
             textSize = 15f
             setSingleLine(true)
             setPadding(dp(14), 0, dp(14), 0)
-            background = rounded(Color.WHITE, 12)
+            background = rounded(surface, 12)
         }
         searchPanel.addView(cityInput, LinearLayout.LayoutParams(-1, dp(50)))
         searchPanel.addView(Button(this).apply {
@@ -211,7 +224,7 @@ class MainActivity : Activity() {
                 isAllCaps = false
                 textSize = 11f
                 setTextColor(blue)
-                background = rounded(Color.WHITE, 12)
+                background = rounded(surface, 12)
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(5) })
         }
@@ -371,7 +384,7 @@ class MainActivity : Activity() {
                             line.addView(label(fmt(wind, "km/h"), 11f, ink), LinearLayout.LayoutParams(0, -2, 0.8f))
                             line.addView(label(fmt(rain, "mm"), 11f, ink), LinearLayout.LayoutParams(0, -2, 0.8f))
                             panel.addView(line)
-                            panel.addView(View(this).apply { setBackgroundColor(Color.rgb(235, 239, 245)) },
+                            panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
                                 LinearLayout.LayoutParams(-1, dp(1)))
                         }
                     }
@@ -616,10 +629,10 @@ class MainActivity : Activity() {
         panel.addView(repoLink)
         panel.addView(Button(this).apply {
             text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 13f
-            setTextColor(blue); background = rounded(Color.WHITE, 12)
+            setTextColor(blue); background = rounded(surface, 12)
             setOnClickListener { checkForUpdates() }
         }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
-        panel.addView(View(this).apply { setBackgroundColor(Color.rgb(215, 223, 234)) },
+        panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
             LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
         val sourceRows = listOf(
@@ -648,7 +661,7 @@ class MainActivity : Activity() {
             row.forEach { (name, description) ->
                 line.addView(Button(this).apply {
                     text = name; isAllCaps = false; textSize = 12f
-                    setTextColor(blue); background = rounded(Color.WHITE, 12)
+                    setTextColor(blue); background = rounded(surface, 12)
                     setOnClickListener {
                         sourceTitle.text = name
                         sourceDescription.text = description
@@ -691,7 +704,7 @@ class MainActivity : Activity() {
                             val item = TextView(this).apply {
                                 text = city.displayName(); textSize = 14f; setTextColor(ink)
                                 setPadding(dp(13), dp(12), dp(13), dp(12))
-                                background = rounded(Color.WHITE, 10); isClickable = true
+                                background = rounded(surface, 10); isClickable = true
                                 setOnClickListener { selectCity(city) }
                             }
                             searchResults.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
@@ -899,7 +912,7 @@ class MainActivity : Activity() {
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (compact) 7 else 10), dp(if (compact) 8 else 12), dp(if (compact) 7 else 10), dp(if (compact) 8 else 12))
-            background = rounded(Color.rgb(245, 248, 253), 12)
+            background = rounded(surfaceAlt, 12)
         }
         val timeAndTemperature = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -950,8 +963,8 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                if (header) setBackgroundColor(Color.rgb(235, 241, 249))
-                else if (shaded) setBackgroundColor(Color.rgb(248, 250, 253))
+                if (header) setBackgroundColor(tableHeaderColor)
+                else if (shaded) setBackgroundColor(tableStripeColor)
                 setPadding(dp(5), dp(10), dp(5), dp(10))
             }
             val weights = listOf(1.45f, 1.25f, 0.85f, 0.95f)
@@ -1058,7 +1071,7 @@ class MainActivity : Activity() {
             row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (i in sources.indices) bar.addView(View(this@MainActivity).apply {
-                setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
+                setBackgroundColor(if (i < count) Color.rgb(41,151,213) else rainEmptyColor)
             }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
             row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8) })
             row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
@@ -1103,11 +1116,11 @@ class MainActivity : Activity() {
             paint.strokeWidth = dp(1).toFloat()
             for (tick in 0..4) {
                 val y = bottom - plotHeight * tick / 4f
-                paint.color = Color.rgb(229,234,241)
+                paint.color = chartGridColor
                 canvas.drawLine(left, y, right, y, paint)
             }
             // Axe vertical et graduations de température sur la gauche.
-            paint.color = Color.rgb(155,166,180)
+            paint.color = chartAxisColor
             paint.strokeWidth = dp(1).toFloat()
             canvas.drawLine(left, top, left, bottom, paint)
             for (tick in 0..4) {
@@ -1120,7 +1133,7 @@ class MainActivity : Activity() {
                 val value = minY + (maxY - minY) * tick / 4f
                 canvas.drawText(String.format(Locale.FRANCE, "%.0f°", value), left - dp(7), y + dp(3), paint)
                 paint.style = Paint.Style.STROKE
-                paint.color = Color.rgb(155,166,180)
+                paint.color = chartAxisColor
             }
             val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
                 .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
@@ -1128,7 +1141,7 @@ class MainActivity : Activity() {
                 val instant = minX + tick * 6.0 * 3600.0
                 val x = left + ((instant - minX) / (maxX - minX)).toFloat() * plotWidth
                 if (tick > 0) {
-                    paint.color = Color.rgb(232,237,244); paint.strokeWidth = dp(1).toFloat()
+                    paint.color = chartGridColor; paint.strokeWidth = dp(1).toFloat()
                     canvas.drawLine(x, top, x, bottom, paint)
                 }
                 paint.style = Paint.Style.FILL; paint.color = muted; paint.textSize = dp(9).toFloat()
@@ -1239,7 +1252,7 @@ class MainActivity : Activity() {
     }
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(14))
-        background = rounded(Color.WHITE, 16); elevation = dp(1).toFloat()
+        background = rounded(surface, 16); elevation = dp(1).toFloat()
     }
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
