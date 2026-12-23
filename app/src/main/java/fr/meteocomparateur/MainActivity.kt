@@ -452,13 +452,13 @@ class MainActivity : Activity() {
                     fun eventText(items: List<org.json.JSONObject>, field: String): String {
                         val stats = items.mapNotNull { it.optJSONObject(field) }
                         val samples = stats.sumOf { it.optInt("samples", 0) }
-                        val hits = stats.sumOf { it.optInt("hits", 0) }
-                        val misses = stats.sumOf { it.optInt("misses", 0) }
-                        val falseAlarms = stats.sumOf { it.optInt("false_alarms", 0) }
-                        val events = hits + misses + falseAlarms
-                        val minimum = summary.optInt("minimum_rain_events_for_ranking", 12)
-                        return if (events < minimum) "En cours · n=$samples"
-                        else String.format(Locale.FRANCE, "%.0f %% · n=%d", hits.toDouble() * 100.0 / events, samples)
+                        // La synthèse nationale donne le même poids à chaque commune disposant
+                        // d'un CSI exploitable, au lieu de laisser les communes très pluvieuses dominer.
+                        val cityScores = stats.mapNotNull { stat ->
+                            stat.optDouble("csi", Double.NaN).takeIf { it.isFinite() }
+                        }
+                        return if (cityScores.isEmpty()) "En cours · n=$samples"
+                        else String.format(Locale.FRANCE, "%.0f %% · n=%d", cityScores.average() * 100.0, samples)
                     }
                     fun addScorePanel(titleText: String, scores: Map<String, List<org.json.JSONObject>>) {
                         reliabilityContainer.addView(sectionTitle(titleText))
