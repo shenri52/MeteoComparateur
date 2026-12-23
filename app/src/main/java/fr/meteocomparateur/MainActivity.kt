@@ -625,7 +625,7 @@ class MainActivity : Activity() {
         val sourceRows = listOf(
             listOf(
                 "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Licence Ouverte Etalab 2.0.\n\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
-                "Météo Allemagne" to "Modèle ICON EU du service météorologique allemand, distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF.\n\nDocumentation : open-meteo.com/en/docs"
+                "Open-Meteo · ICON EU" to "Modèle ICON EU du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF.\n\nDocumentation : open-meteo.com/en/docs"
             ),
             listOf(
                 "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.\n\nConditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.\n\nAPI : infoclimat.fr/api-previsions-meteo.html",
@@ -830,7 +830,7 @@ class MainActivity : Activity() {
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "", aromeDetail, aromeStatus),
-                    ProviderSection("Météo Allemagne", "", iconDetail, iconStatus),
+                    ProviderSection("Open-Meteo · ICON EU", "Modèle ICON EU", iconDetail, iconStatus),
                     ProviderSection("Infoclimat", "", infoDetail, infoclimatStatus),
                     ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
                 ))
@@ -912,7 +912,20 @@ class MainActivity : Activity() {
 
     private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         comparisonContainer.removeAllViews()
-        if (sources.all { it.second.none { f -> f.temperature != null || f.precipitationMm != null } }) return
+        val availableSources = sources.count { (_, forecasts) ->
+            forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMm != null || it.humidityPercent != null }
+        }
+        comparisonContainer.addView(sectionTitle("Résumé sur 24 h"))
+        comparisonContainer.addView(label(
+            "Sources disponibles : ${availableSources}/${sources.size}",
+            12f, if (availableSources == sources.size) Color.rgb(35, 130, 85) else muted, true
+        ).apply { setPadding(0, 0, 0, dp(8)) })
+        if (availableSources == 0) {
+            comparisonContainer.addView(card().apply {
+                addView(label("Aucune prévision exploitable pour le moment. Utilisez « Actualiser » pour réessayer.", 13f, muted))
+            })
+            return
+        }
         val table = card()
         fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
             val row = LinearLayout(this).apply {
@@ -952,7 +965,7 @@ class MainActivity : Activity() {
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
             val shortName = when (name) {
                 "Météo-France" -> "Météo-France"
-                "DWD / ICON EU" -> "Météo Allemagne"
+                "DWD / ICON EU" -> "Open-Meteo · ICON EU"
                 else -> name
             }
             tableRow(listOf(shortName, temp, rain, wind), shaded = index % 2 == 1)
@@ -974,7 +987,7 @@ class MainActivity : Activity() {
             for (column in 0..1) {
                 val index = rowIndex * 2 + column
                 val item = sources.getOrNull(index) ?: continue
-                val name = when (item.first) { "DWD / ICON EU" -> "Météo Allemagne"; else -> item.first }
+                val name = when (item.first) { "DWD / ICON EU" -> "Open-Meteo · ICON EU"; else -> item.first }
                 val entry = label("●  $name", 10f, colors[index]).apply {
                     maxLines = 1
                     setPadding(0, 0, 0, 0)
