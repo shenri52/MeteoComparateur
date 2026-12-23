@@ -20,7 +20,7 @@ La clé de signature dédiée est conservée dans les Secrets GitHub et sauvegar
 
 ## Protection des secrets de signature
 
-Le workflow de Release décode le keystore dans le répertoire temporaire du runner. Le mot de passe du keystore et le mot de passe de la clé ne sont plus écrits dans `GITHUB_ENV`. Ils sont fournis uniquement à l'étape qui compile et vérifie l'APK ; ils ne sont donc pas transmis à `setup-gradle` ni à l'action de création de Release.
+Le workflow de Release décode le keystore dans le répertoire temporaire du runner. Aucun mot de passe n'est écrit dans `GITHUB_ENV`. Le mot de passe du keystore est limité aux deux étapes shell qui décodent/valident la clé puis compilent/vérifient l'APK ; le mot de passe de la clé privée est fourni uniquement à l'étape de compilation. Aucun de ces secrets n'est transmis à `setup-gradle` ni à l'action de création de Release.
 
 Aucune valeur secrète ne doit être écrite dans les journaux, les fichiers suivis par Git ou les artefacts. Ne jamais communiquer les valeurs des Secrets GitHub.
 
