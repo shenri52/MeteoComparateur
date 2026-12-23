@@ -18,7 +18,7 @@ Pour réduire le risque de manquer une station située juste de l'autre côté d
 
 ## Méthode de comparaison
 
-- Prévisions collectées : AROME France HD et ICON EU via Open-Meteo, MET Norway / ECMWF.
+- Prévisions collectées pour la fiabilité : AROME France HD et ICON via Open-Meteo, MET Norway / ECMWF. UKMO Global est affiché dans l'application mais n'entre pas dans le score centralisé.
 - Échéances comparées en UTC.
 - Délai de prudence : 96 heures après l'échéance.
 - Variables scorées : température à 2 m, vitesse moyenne du vent et précipitations horaires lorsque les fenêtres sont compatibles.
@@ -48,10 +48,10 @@ Cette vérification porte sur les conversions présentes dans le code. Elle ne r
 |---|---|---|---|---|
 | Météo-France AROME HD via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | L'application demande UTC et des timestamps Unix, puis convertit les instants en heure locale uniquement pour l'affichage. |
 | ICON (DWD) via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Même traitement UTC/timestamps Unix que pour AROME. |
-| Infoclimat GFS | Kelvin convertis en °C par soustraction de 273,15 | km/h, pas de conversion nécessaire | mm sur 3 heures | Les clés JSON sont d'abord interprétées comme instants ISO, sinon comme dates locales du fuseau de la ville. Le fuseau exact des clés reste à confirmer par contrôle de séries réelles sur plusieurs jours. |
-| MET Norway / ECMWF | °C | m/s convertis en km/h par multiplication par 3,6 | mm pour la période suivante | Les dates sont lues avec leur décalage UTC. L'application n'utilise que `next_1_hours` pour la pluie ; si seule une période de 6 h existe, la pluie reste absente plutôt que d'être artificiellement transformée en cumul horaire. |
-| UKMO Global via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Données UKMO sous CC BY-SA 4.0 ; retard d'environ 4 h et mise à jour toutes les 6 h. Pas inclus dans le score centralisé. 
-| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. Licence Ouverte 2.0. |
+| Infoclimat GFS | Kelvin convertis en °C par soustraction de 273,15 | km/h, pas de conversion nécessaire | mm sur 3 heures | Les clés JSON sont interprétées comme instants ISO ou comme dates locales du fuseau de la ville ; validation multi-jours encore nécessaire. |
+| MET Norway / ECMWF | °C | m/s convertis en km/h par multiplication par 3,6 | mm pour la période suivante | Les dates sont lues avec leur décalage UTC. Seule la période `next_1_hours` est utilisée pour la pluie. |
+| UKMO Global via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Données UKMO sous CC BY-SA 4.0 ; retard d'environ 4 h et mise à jour toutes les 6 h. Pas inclus dans le score centralisé. |
+| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Dates UTC ; codes qualité appliqués. Licence Ouverte 2.0. |
 
 ### Points déjà vérifiés
 
@@ -89,7 +89,7 @@ Météo-France / data.gouv.fr constitue la source principale pour les observatio
 
 - **Open-Meteo :** l'API gratuite est réservée à l'usage non commercial. Limites publiées : 10 000 appels/jour, 5 000/heure et 600/minute. Les données AROME et ICON sont sous CC BY 4.0 avec attribution et lien vers la licence. UKMO Global est une exception : CC BY-SA 4.0 et partage à l'identique des produits dérivés.
 - **Infoclimat :** usage non commercial ; moins de 5 000 requêtes/24 h et moins d'une requête/seconde ; l'application doit mentionner et lier Infoclimat.
-- **MET Norway :** données sous CC BY 4.0 et NLOD 2.0 ; attribution, User-Agent identifiable avec moyen de contact, respect des en-têtes de cache et des intervalles de requête.
+- **MET Norway :** données sous CC BY 4.0 et NLOD 2.0 ; attribution, User-Agent identifiable avec moyen de contact, respect des en-têtes de cache et des intervalles de requête. Point d'architecture : ses conditions indiquent que les applications mobiles ne devraient pas appeler directement l'API et recommandent un proxy. La version actuelle fait un appel natif direct ; c'est une réserve à traiter avant une diffusion publique plus large.
 - **Météo-France / data.gouv.fr :** observations horaires sous Licence Ouverte 2.0, avec attribution Météo-France.
 
-L'application est personnelle, gratuite et sans publicité : l'usage actuel est compatible avec les restrictions non commerciales d'Open-Meteo et d'Infoclimat. Une évolution vers la publicité, un abonnement ou un usage professionnel nécessiterait une nouvelle vérification et probablement une offre adaptée.
+L'application est personnelle, gratuite et sans publicité : l'usage actuel respecte les restrictions non commerciales d'Open-Meteo et d'Infoclimat. La réserve restante concerne la recommandation MET Norway d'interposer un proxy entre l'application mobile et son API. Une évolution vers la publicité, un abonnement ou un usage professionnel nécessiterait une nouvelle vérification et probablement une offre adaptée.
