@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scheduled, append-only weather forecast verification collector.
 
-The runner downloads observations transiently. Only forecast snapshots (14 days)
+The runner downloads observations transiently. Only forecast snapshots (7 days)
 and compact cumulative statistics are committed to the repository.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ MODELS = [
     ("Météo-France AROME HD", "meteofrance_arome_france_hd"),
     ("DWD ICON EU", "icon_eu"),
 ]
-RETENTION_DAYS = 14
+RETENTION_DAYS = 7
 OBSERVATION_DELAY_HOURS = 96
 MIN_STATION_DISTANCE_KM = 80.0
 MIN_SAMPLES_FOR_RANKING = 24
@@ -50,6 +50,22 @@ def load_json(path: Path, default):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return default
+
+
+def prune_forecast_records(records, now, retention_days=RETENTION_DAYS):
+    """Keep only raw forecast snapshots inside the configured retention window."""
+    cutoff = now - timedelta(days=retention_days)
+    kept = []
+    for record in records:
+        try:
+            issued = datetime.fromisoformat(record["issued_at"].replace("Z", "+00:00"))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if issued.tzinfo is None:
+            issued = issued.replace(tzinfo=timezone.utc)
+        if issued >= cutoff:
+            kept.append(record)
+    return kept
 
 
 def distance_km(a_lat, a_lon, b_lat, b_lon):
@@ -740,11 +756,7 @@ def main():
             status["observation_status"] = "no_station_within_80km"
         city_status.append(status)
 
-    cutoff = now - timedelta(days=RETENTION_DAYS)
-    records = [
-        r for r in records
-        if datetime.fromisoformat(r["issued_at"].replace("Z", "+00:00")) >= cutoff
-    ]
+    records = prune_forecast_records(records, now)
     ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
     ARCHIVE.write_text(json.dumps({
         "version": 1, "updated_at": now.isoformat(), "retention_days": RETENTION_DAYS,

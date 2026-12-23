@@ -14,6 +14,20 @@ from reliability_collector import (
 )
 
 
+class ForecastRetentionTests(unittest.TestCase):
+    def test_retention_keeps_recent_records_and_drops_old_or_invalid_records(self):
+        now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+        records = [
+            {"issued_at": (now - timedelta(days=6)).isoformat()},
+            {"issued_at": (now - timedelta(days=8)).isoformat()},
+            {"issued_at": "date-invalide"},
+            {},
+        ]
+        kept = collector.prune_forecast_records(records, now, retention_days=7)
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["issued_at"], records[0]["issued_at"])
+
+
 class NeighbourDepartmentTests(unittest.TestCase):
     def test_department_list_is_normalized_and_deduplicated(self):
         city = {"department_code": "52", "neighbor_departments": ["10", "021", "52", "88", "88"]}
