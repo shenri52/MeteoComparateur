@@ -33,8 +33,8 @@ Le workflow de publication décodait le keystore dans le runner et exportait les
 Correction préparée :
 - le chemin temporaire du keystore est le seul élément non secret nécessaire entre étapes ;
 - les mots de passe ne sont plus ajoutés à `GITHUB_ENV` ;
-- les secrets sont injectés uniquement dans l'étape de compilation et de vérification de l'APK ;
-- les étapes `setup-gradle` et `action-gh-release` ne reçoivent pas ces secrets.
+- le mot de passe du keystore est injecté uniquement dans les étapes shell de décodage/validation et de compilation ; le mot de passe de la clé privée uniquement dans l'étape de compilation ;
+- les actions tierces `setup-gradle` et `action-gh-release` ne reçoivent pas ces secrets.
 
 Les actions tierces restent épinglées sur des SHA complets. La clé de signature actuelle doit être conservée.
 
