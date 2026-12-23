@@ -77,7 +77,7 @@ Le scan complet de l'historique est volontairement reporté à la vérification 
 
 ## 8. Licence du code
 
-Le propriétaire a décidé de ne publier aucune licence de réutilisation pour le code de l'application. Le dépôt ne contient donc pas de fichier `LICENSE` ; le code reste protégé par le droit d'auteur. Cette décision ne modifie pas les licences et conditions propres aux données météo ni celles des bibliothèques tierces, qui restent applicables aux éléments concernés.
+Le propriétaire a décidé de ne publier aucune licence générale de réutilisation pour le code de l'application. Le dépôt ne contient donc pas de fichier `LICENSE` ; le code reste protégé par le droit d'auteur. Comme le dépôt reste public, les conditions GitHub autorisent néanmoins les autres utilisateurs à consulter et à forker le dépôt sur GitHub. Cette permission liée au service GitHub ne vaut pas autorisation générale de reprendre le code dans un autre projet ou de le redistribuer hors GitHub. Cette décision ne modifie pas les licences et conditions propres aux données météo ni celles des bibliothèques tierces, qui restent applicables aux éléments concernés.
 
 ## 9. Validations restantes
 

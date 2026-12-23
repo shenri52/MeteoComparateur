@@ -72,4 +72,4 @@ Les publications sont préparées directement par GitHub Actions : vérification
 
 ## Licence du code source
 
-Le dépôt ne contient volontairement aucun fichier `LICENSE`. Le code est protégé par le droit d'auteur ; la consultation du dépôt public ne donne pas, à elle seule, l'autorisation de copier, modifier, réutiliser ou redistribuer le code de l'application. Les licences des données météo et des bibliothèques tierces restent indépendantes et doivent être respectées pour les éléments concernés.
+Le dépôt ne contient volontairement aucun fichier `LICENSE`. Le code est protégé par le droit d'auteur : aucune licence générale n'autorise sa réutilisation, sa modification ou sa redistribution hors des droits prévus par la loi. Nuance liée au dépôt public : les conditions de GitHub autorisent les autres utilisateurs à consulter et à forker le dépôt sur GitHub ; cela ne constitue pas une licence générale pour reprendre le code dans un autre projet ou le redistribuer ailleurs. Les licences des données météo et des bibliothèques tierces restent indépendantes et doivent être respectées pour les éléments concernés.
