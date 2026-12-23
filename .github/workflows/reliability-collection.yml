@@ -34,6 +34,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Restaurer l'historique depuis reliability-data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin reliability-data
+          for file in \
+            data/reliability-forecasts.json \
+            data/reliability-summary.json \
+            data/reliability-aggregates.json; do
+            git show "origin/reliability-data:$file" > "$file"
+          done
+
       - name: Vérifier la syntaxe du collecteur
         run: python -m py_compile scripts/reliability_collector.py
 
