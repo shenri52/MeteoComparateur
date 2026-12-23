@@ -852,6 +852,9 @@ def main():
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "precipitation_event": empty_event_stats(),
+        "precipitation_event_0_6h": empty_event_stats(),
+        "precipitation_event_6_24h": empty_event_stats(),
     })
     for values in persisted.get("monthly", {}).values():
         target = city_totals[(
