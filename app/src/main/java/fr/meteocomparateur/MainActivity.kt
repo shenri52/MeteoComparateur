@@ -621,6 +621,7 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
         centered("Compare les prévisions de quatre sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
+        centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo, Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
         centered("Samuel HENRI • développement IA", 12f, ink)
         val repoLink = TextView(this).apply {
             text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"

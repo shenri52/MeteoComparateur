@@ -186,3 +186,48 @@ Contrôle de la liste des branches après la fusion de la PR #23 :
 - [x] Ne modifier aucun workflow de nettoyage des anciennes exécutions GitHub Actions.
 
 Note opérationnelle : l'intégration GitHub utilisée pour cette session permet d'inspecter les branches et les comparaisons, mais n'expose pas d'action de suppression de référence Git. Les suppressions restantes ne peuvent donc pas être exécutées par cette intégration.
+
+
+## Mise à jour du 23 décembre 2026 — état réel après la version 0.14.8
+
+- [x] Release v0.14.8 publiée et installée automatiquement sur le HONOR depuis la 0.14.7.
+- [x] Logo du raccourci Android actualisé après redémarrage du téléphone.
+- [x] Contrôle utilisateur : aucun APK résiduel dans le gestionnaire de téléchargements après mise à jour.
+- [x] PR #28 fusionnée : correction du changement de branche local lors de la publication des données sur `reliability-data` ; build Android et revue de maintenance verts.
+- [ ] Confirmer la publication effective des données par la prochaine collecte planifiée après PR #28.
+
+## Évolutions ajoutées après revue indépendante
+
+### Publication et signature
+- [ ] Pour chaque nouvelle version, créer d'abord une PR dédiée qui incrémente `versionName` et `versionCode`, vérifier les contrôles CI et fusionner avant de créer le tag de Release.
+- [ ] Après publication, contrôler l'empreinte SHA-256 du certificat de l'APK réellement publié et la comparer à l'empreinte de référence : `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
+
+### Conservation et croissance de reliability-data
+- [ ] Mesurer périodiquement la taille du dépôt, des trois JSON et de l'historique Git de `reliability-data`.
+- [ ] Conserver la rétention des observations brutes (14 jours actuellement) et les agrégats utiles aux scores.
+- [ ] Définir une stratégie de compactage de l'historique Git : garder le dernier état exploitable et les agrégats, puis purger périodiquement les anciens commits ou déplacer les archives historiques vers un stockage adapté. Toute réécriture de l'historique de la branche dédiée devra être explicitement contrôlée et testée avant activation.
+
+### Tests de la mise à jour Android
+- [ ] Extraire la comparaison des numéros de version dans une fonction Kotlin pure et ajouter des tests unitaires (versions simples, suffixes, nombres à plusieurs chiffres et égalité).
+- [ ] Extraire les contrôles déterministes de l'APK (format SHA-256, calcul du hash, paquet attendu et certificat) en composants testables.
+- [ ] Ajouter des tests Kotlin pour hash correct/incorrect, SHA absent ou mal formé, paquet différent et certificat inattendu ; conserver un test d'intégration sur téléphone pour le parcours réel Android.
+
+### Sources, attribution et confidentialité
+- [ ] Finaliser l'écran À propos : attribution explicite à Open-Meteo, Infoclimat, MET Norway et Météo-France (observations), avec liens vers les sources et licences/conditions.
+- [x] Ajouter une information de confidentialité indiquant que les coordonnées de la ville ou de la position choisie sont transmises aux services météo interrogés et qu'aucune localisation en arrière-plan n'est utilisée (PR de transparence à préparer).
+- [ ] Vérifier périodiquement les conditions : Open-Meteo (usage gratuit non commercial et attribution CC BY), Infoclimat (usage raisonnable non commercial, plafond annoncé de 5 000 requêtes/24 h et moins d'une requête/s, lien source), MET Norway (User-Agent identifiable, attribution CC BY 4.0 et logs pouvant inclure IP/coordonnées), observations Météo-France (Licence Ouverte Etalab 2.0, mention de la source et de la mise à jour).
+
+### Règles statistiques à définir avant le classement des modèles
+- [ ] Température : erreur absolue moyenne (MAE), calculée séparément par échéance (+6 h, +12 h et +24 h), par station et par modèle.
+- [ ] Pluie : comparaison binaire « pluie prévue / pluie observée » sur des fenêtres strictement comparables ; définir le seuil de pluie et publier les effectifs (hits, fausses alertes, pluies manquées, rejets corrects) ainsi qu'un score adapté aux événements rares.
+- [ ] Ne pas classer la pluie sur quelques événements : définir un minimum d'observations totales et d'événements pluvieux ; afficher « pas assez de données » tant que le seuil n'est pas atteint.
+- [ ] Définir les seuils minimums avant de publier un « meilleur modèle » ; ne jamais désigner de gagnant avec un échantillon insuffisant.
+- [ ] Documenter l'écart d'altitude entre la station d'observation et la maille du modèle ; afficher cet écart et ne pas appliquer de correction d'altitude sans méthode validée.
+- [ ] Garder distincts les cumuls Infoclimat sur 3 h et les observations horaires tant que les fenêtres ne sont pas harmonisées.
+
+### Interface et nouvelles sources
+- [ ] Reprendre le résumé 24 h en haut de l'écran (min/max, pluie cumulée, vent maximal et indicateur de disponibilité).
+- [ ] Ajouter un mode sombre cohérent avec Android, avec vérification du contraste et des graphiques.
+- [ ] Ajouter des descriptions TalkBack aux boutons, icônes, graphiques et éléments interactifs ; vérifier l'ordre de lecture et les tailles de cibles.
+- [ ] Étudier UKMO comme cinquième source uniquement après stabilisation des quatre sources actuelles, en vérifiant accès, licence, attribution, fréquence et coût éventuel.
+
