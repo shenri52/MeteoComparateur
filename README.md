@@ -5,10 +5,10 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 ## Application Android
 
 - Prévisions sur 24 heures avec cinq modèles : Météo-France AROME HD via Open-Meteo, ICON (DWD) via Open-Meteo, Infoclimat GFS, MET Norway et UKMO Global via Open-Meteo.
-- Résumé comparatif, graphique des températures et détail horaire par fournisseur.
+- Résumé comparatif, graphique des températures et détail horaire par fournisseur, avec l'heure de dernière actualisation des données en cache pour chaque source.
 - Recherche de commune, sélection par toucher et localisation ponctuelle.
 - Actualisation à l'ouverture, à la reprise et par action manuelle ; aucun suivi GPS permanent.
-- Écran Fiabilité intégré à la navigation, alimenté par les archives centralisées.
+- Écran Fiabilité intégré à la navigation, alimenté par les archives centralisées, avec résultats du point de référence le plus proche et synthèse nationale ; scores de pluie événementielle séparés entre 0–6 h et 6–24 h.
 - Vérification automatique des nouvelles versions au lancement (au plus une fois par semaine), avec contrôle manuel depuis À propos ; téléchargement de l'APK et installation guidée par Android.
 
 ## Collecte et fiabilité
@@ -21,7 +21,7 @@ Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les
 3. recherche les deux stations Météo-France les plus proches dans un rayon de 80 km, en examinant aussi les départements proches ; si le CSV du département principal est absent et qu'aucune station voisine n'est assez proche, la commune reste dans le résumé avec un statut explicite sans score d'observation ;
 4. récupère AROME HD, ICON EU et MET Norway pour chaque commune ;
 5. compare les prévisions aux observations horaires Météo-France après un délai de 96 heures ;
-6. calcule MAE, biais et RMSE pour la température, le vent et les précipitations lorsque les observations et fenêtres horaires sont complètes.
+6. calcule MAE, biais et RMSE pour la température, le vent et les cumuls de pluie lorsque les observations et fenêtres horaires sont complètes ; calcule aussi un CSI de pluie événementielle (seuil 0,1 mm/h), en excluant les heures sèches correctes et en séparant les échéances 0–6 h et 6–24 h.
 
 Les fichiers CSV départementaux sont téléchargés au plus une fois par département et par exécution, puis réutilisés pour les communes qui en ont besoin. Les fichiers téléchargés restent temporaires sur le runner GitHub. Les prévisions brutes sont conservées 7 jours ; les agrégats mensuels compacts sont conservés dans `data/reliability-aggregates.json`. Le résumé public lu par l'application est `data/reliability-summary.json`.
 
