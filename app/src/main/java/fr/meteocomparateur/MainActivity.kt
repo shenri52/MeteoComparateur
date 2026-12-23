@@ -79,27 +79,44 @@ class MainActivity : Activity() {
             if (id < 0 || id != prefs.getLong("update_download_id", -2L)) return
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
             val uri = manager.getUriForDownloadedFile(id)
-            val verificationFile = java.io.File(cacheDir, "MeteoComparateur-update-verify.apk")
+            val verifiedFile = java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk")
             val copied = uri != null && runCatching {
+                verifiedFile.parentFile?.mkdirs()
                 contentResolver.openInputStream(uri)?.use { input ->
-                    verificationFile.outputStream().use { output -> input.copyTo(output) }
+                    verifiedFile.outputStream().use { output ->
+                        BoundedIo.copy(input, output, 150L * 1024L * 1024L)
+                    }
                 } ?: return@runCatching false
                 true
             }.getOrDefault(false)
             if (uri == null || !copied) {
-                runCatching { verificationFile.delete() }
-                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible.", android.widget.Toast.LENGTH_LONG).show()
+                runCatching { verifiedFile.delete() }
+                manager.remove(id)
+                prefs.edit().remove("update_download_id").remove("pending_update_uri")
+                    .remove("update_expected_sha256").remove("update_permission_prompted").apply()
+                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible ou trop volumineux.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
-            val verified = verifyDownloadedUpdate(verificationFile, prefs.getString("update_expected_sha256", null))
-            runCatching { verificationFile.delete() }
+            val verified = verifyDownloadedUpdate(verifiedFile, prefs.getString("update_expected_sha256", null))
             if (!verified) {
+                runCatching { verifiedFile.delete() }
                 manager.remove(id)
                 prefs.edit().remove("update_download_id").remove("pending_update_uri").remove("update_expected_sha256").apply()
-                android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : empreinte ou signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
-            prefs.edit().putString("pending_update_uri", uri.toString()).putBoolean("update_permission_prompted", false).apply()
+            val verifiedUri = runCatching {
+                androidx.core.content.FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "$packageName.fileprovider",
+                    verifiedFile
+                )
+            }.getOrElse {
+                runCatching { verifiedFile.delete() }
+                android.widget.Toast.makeText(this@MainActivity, "Impossible de préparer l'installation sécurisée.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.edit().putString("pending_update_uri", verifiedUri.toString()).putBoolean("update_permission_prompted", false).apply()
             installPendingUpdateIfAllowed()
         }
     }
@@ -343,7 +360,7 @@ class MainActivity : Activity() {
                 val summary = try {
                     val code = connection.responseCode
                     val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val body = stream?.let { BoundedIo.readText(it, 2L * 1024L * 1024L) }.orEmpty()
                     if (code !in 200..299) throw IllegalStateException("Serveur de statistiques : HTTP $code.")
                     org.json.JSONObject(body)
                 } finally { connection.disconnect() }
@@ -452,7 +469,7 @@ class MainActivity : Activity() {
                 val release = try {
                     val code = connection.responseCode
                     if (code !in 200..299) throw IllegalStateException("GitHub : HTTP $code")
-                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                    org.json.JSONObject(BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L))
                 } finally { connection.disconnect() }
                 val tag = release.optString("tag_name")
                 val assetList = release.optJSONArray("assets") ?: org.json.JSONArray()
@@ -561,21 +578,27 @@ class MainActivity : Activity() {
         val verificationFile = java.io.File(cacheDir, "MeteoComparateur-update-cleanup.apk")
         val copied = runCatching {
             contentResolver.openInputStream(uri)?.use { input ->
-                verificationFile.outputStream().use { output -> input.copyTo(output) }
+                verificationFile.outputStream().use { output ->
+                    BoundedIo.copy(input, output, 150L * 1024L * 1024L)
+                }
             } ?: return@runCatching false
             true
         }.getOrDefault(false)
-        if (!copied) return
+        if (!copied) {
+            runCatching { verificationFile.delete() }
+            return
+        }
         val downloaded = runCatching {
             packageManager.getPackageArchiveInfo(verificationFile.absolutePath, 0)
         }.getOrNull()
         runCatching { verificationFile.delete() }
 
-        // Après installation réussie, supprimer le téléchargement public devenu obsolète.
-        // Si l'installation a été annulée, conserver le fichier dans Téléchargements.
+        // Après installation réussie, supprimer le téléchargement public et la copie vérifiée.
+        // Si l'installation a été annulée, conserver le téléchargement public dans Téléchargements.
         if (downloaded != null && downloaded.packageName == packageName &&
             downloaded.versionCode <= installed.versionCode) {
             manager.remove(downloadId)
+            runCatching { java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk").delete() }
             prefs.edit().remove("update_download_id").remove("pending_update_uri")
                 .remove("update_permission_prompted").remove("update_expected_sha256").apply()
         }
@@ -601,6 +624,9 @@ class MainActivity : Activity() {
         }
         try {
             val uri = android.net.Uri.parse(pending)
+            require(uri.scheme == "content" && uri.authority == "$packageName.fileprovider") {
+                "Le fichier d'installation vérifié n'est pas dans le fournisseur privé attendu."
+            }
             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -638,7 +664,7 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
         centered("Compare les prévisions de cinq modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
-        centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo, Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
+        centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
         centered("Samuel HENRI • développement IA", 12f, ink)
         val repoLink = TextView(this).apply {
             text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"
@@ -650,24 +676,26 @@ class MainActivity : Activity() {
         }
         panel.addView(repoLink)
         panel.addView(Button(this).apply {
-            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 13f
-            setTextColor(blue); background = rounded(surface, 12)
+            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 12f
+            setTextColor(blue); background = rounded(surface, 10)
+            minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+            setPadding(dp(8), 0, dp(8), 0)
             setOnClickListener { checkForUpdates() }
-        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
+        }, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(8) })
         panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
             LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
         val sourceRows = listOf(
             listOf(
-                "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Licence Ouverte Etalab 2.0.\n\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
-                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF.\n\nDocumentation : open-meteo.com/en/docs"
+                "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications. La Licence Ouverte 2.0 concerne les observations horaires Météo-France utilisées pour la fiabilité, pas cette prévision.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
+                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs"
             ),
             listOf(
                 "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.\n\nConditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.\n\nAPI : infoclimat.fr/api-previsions-meteo.html",
-                "MET Norway" to "Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.\n\nConditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.\n\nDocumentation : api.met.no"
+                "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService"
             ),
             listOf(
-                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : données UK Met Office via Open-Meteo. Licence CC BY-SA 4.0 ; les produits dérivés doivent être redistribués sous cette licence ou une licence compatible. Usage gratuit Open-Meteo non commercial, sous la limite de 10 000 appels par jour.\n\nDocumentation : open-meteo.com/en/docs/ukmo-api"
+                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nUKMO n'est pas intégré à l'étude de fiabilité des modèles, afin de respecter les conditions de sa licence CC BY-SA 4.0.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
         val sourceTitle = TextView(this).apply {
@@ -677,27 +705,33 @@ class MainActivity : Activity() {
         val sourceDescription = TextView(this).apply {
             text = sourceRows.first().first().second
             textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8))
+            autoLinkMask = android.text.util.Linkify.WEB_URLS
+            linksClickable = true
+            setLinkTextColor(blue)
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
         }
         sourceRows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.forEach { (name, description) ->
                 line.addView(Button(this).apply {
-                    text = name; isAllCaps = false; textSize = 12f
-                    setTextColor(blue); background = rounded(surface, 12)
+                    text = name; isAllCaps = false; textSize = 11f
+                    setTextColor(blue); background = rounded(surface, 10)
+                    minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+                    setPadding(dp(5), 0, dp(5), 0)
                     setOnClickListener {
                         sourceTitle.text = name
                         sourceDescription.text = description
                     }
-                }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(44), if (row.size == 1) 0f else 1f).apply {
+                }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(36), if (row.size == 1) 0f else 1f).apply {
                     if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(6)
                     else leftMargin = dp(6)
                 })
             }
-            panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
         }
         panel.addView(sourceTitle)
         panel.addView(sourceDescription)
-        centered("Open-Meteo distribue AROME, ICON et UKMO. Les données UKMO sont soumises à la licence CC BY-SA 4.0.", 11f, muted)
+        centered("Prévisions AROME et ICON via Open-Meteo : CC BY 4.0. UKMO : CC BY-SA 4.0 (partage à l'identique). Observations Météo-France de fiabilité : Licence Ouverte 2.0.", 11f, muted)
         AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton("Fermer", null).show()
     }
@@ -1060,10 +1094,106 @@ class MainActivity : Activity() {
         }
         chart.addView(legend)
         comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(4) })
-        comparisonContainer.addView(sectionTitle("Pluie annoncée"))
-        comparisonContainer.addView(label("Tranches communes de 3 h", 12f, muted).apply { setPadding(0, 0, 0, dp(8)) })
-        val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
+
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+
+        // Pluie horaire : même représentation par segments que la section 3 h.
+        val hourlyModelIndexes = listOf(0, 1, 3, 4).filter { index ->
+            sources.getOrNull(index)?.first != "Infoclimat"
+        }
+        comparisonContainer.addView(sectionTitle("Pluie annoncée (Tranche 1 h)"))
+        val hourlyLegend = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        for (indexes in hourlyModelIndexes.chunked(2)) {
+            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            indexes.forEach { index ->
+                val shortName = when (sources[index].first) {
+                    "Météo-France" -> "AROME"
+                    "DWD / ICON EU" -> "ICON"
+                    "UKMO Global" -> "UKMO"
+                    "MET Norway" -> "MET Norway"
+                    else -> sources[index].first
+                }
+                legendRow.addView(label(shortName, 10f, colors[index], true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            hourlyLegend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2) })
+        }
+        comparisonContainer.addView(hourlyLegend)
+
+        val hourlyMaps = hourlyModelIndexes.associateWith { index ->
+            sources[index].second.mapNotNull { forecast ->
+                val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
+                val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                if (intervalStart != null && intervalEnd != null && amount != null &&
+                    intervalEnd.epochSecond - intervalStart.epochSecond == 3600L &&
+                    !intervalStart.isBefore(start) && !intervalEnd.isAfter(start.plusSeconds(24 * 3600L))
+                ) intervalStart to (amount >= 0.1) else null
+            }.toMap()
+        }
+        val hourlyInstants = hourlyMaps.values.flatMap { it.keys }.distinct().sorted()
+        val hourlyCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
+        if (hourlyInstants.isEmpty()) {
+            hourlyCard.addView(label("Aucune donnée de précipitation horaire disponible.", 11f, muted))
+        } else {
+            hourlyInstants.forEach { instant ->
+                val results = hourlyModelIndexes.map { index -> hourlyMaps[index]?.get(instant) }
+                val available = results.count { it != null }
+                val rainy = results.count { it == true }
+                val rainLabel = if (available == hourlyModelIndexes.size) "$rainy/${hourlyModelIndexes.size}" else "$rainy/$available dispo."
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(label(formatHour(instant, zone), 10f, ink, true).apply {
+                    gravity = Gravity.CENTER
+                }, LinearLayout.LayoutParams(dp(48), -2))
+                val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                hourlyModelIndexes.forEachIndexed { modelPosition, index ->
+                    val isRain = results[modelPosition] == true
+                    val isAvailable = results[modelPosition] != null
+                    bar.addView(View(this@MainActivity).apply {
+                        setBackgroundColor(if (modelPosition < rainy) Color.rgb(41,151,213) else rainEmptyColor)
+                        alpha = if (isAvailable) 1f else 0.35f
+                    }, LinearLayout.LayoutParams(0, dp(16), 1f).apply { rightMargin = dp(3) })
+                }
+                row.addView(bar, LinearLayout.LayoutParams(0, dp(18), 1f).apply { leftMargin = dp(8) })
+                row.addView(label(rainLabel, 10f, ink, true).apply { gravity = Gravity.CENTER },
+                    LinearLayout.LayoutParams(dp(58), -2).apply { marginStart = dp(8) })
+                hourlyCard.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
+            }
+        }
+        hourlyCard.addView(label("X/${hourlyModelIndexes.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période d'une heure.", 10f, muted))
+        comparisonContainer.addView(hourlyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+
+        // La section historique conserve les tranches communes de trois heures.
+        comparisonContainer.addView(sectionTitle("Pluie annoncée (Tranche 3 h)"))
+        val threeHourLegend = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        for (indexes in listOf(listOf(0, 1), listOf(2, 3, 4))) {
+            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            indexes.forEach { index ->
+                val source = sources.getOrNull(index) ?: return@forEach
+                val shortName = when (source.first) {
+                    "Météo-France" -> "AROME"
+                    "DWD / ICON EU" -> "ICON"
+                    "UKMO Global" -> "UKMO"
+                    else -> source.first
+                }
+                legendRow.addView(label(shortName, 10f, colors[index], true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            threeHourLegend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(2)
+            })
+        }
+        comparisonContainer.addView(threeHourLegend)
+        val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
         val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
             ?.mapNotNull { forecast ->
                 try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }

@@ -93,7 +93,7 @@ object OpenMeteoClient {
         try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = BoundedIo.readText(stream, 4L * 1024L * 1024L)
             if (status !in 200..299) throw IllegalStateException("Open-Meteo a répondu HTTP $status.")
             val root = JSONObject(body)
             val hourlyData = root.optJSONObject("hourly")
