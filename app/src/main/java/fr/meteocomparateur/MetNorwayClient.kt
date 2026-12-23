@@ -34,7 +34,7 @@ object MetNorwayClient {
 
     fun fetchCached(context: Context, latitude: Double, longitude: Double): ProviderCurrent {
         val prefs = context.getSharedPreferences("met_norway_cache", Context.MODE_PRIVATE)
-        WeatherCachePruner.prune(prefs, "forecast_", "_fetched_at", CACHE_TTL_MS, maxEntries = 12)
+        WeatherCachePruner.prune(prefs, "forecast_", "_fetched_at", CACHE_TTL_MS, maxEntries = 12, expirySuffix = "_cache_until")
         val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
         val fetchedAt = prefs.getLong("${locationKey}_fetched_at", 0L)
         val cachedJson = prefs.getString(locationKey, null)
