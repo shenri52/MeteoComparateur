@@ -1130,7 +1130,7 @@ class MainActivity : Activity() {
                     val isRain = results[modelPosition] == true
                     val isAvailable = results[modelPosition] != null
                     bar.addView(View(this@MainActivity).apply {
-                        setBackgroundColor(if (isRain) colors[index] else rainEmptyColor)
+                        setBackgroundColor(if (modelPosition < rainy) Color.rgb(41,151,213) else rainEmptyColor)
                         alpha = if (isAvailable) 1f else 0.35f
                     }, LinearLayout.LayoutParams(0, dp(16), 1f).apply { rightMargin = dp(3) })
                 }
