@@ -291,6 +291,18 @@ class MainActivity : Activity() {
         maybeCheckForUpdates()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (::rootLayout.isInitialized && ::mainScrollView.isInitialized &&
+            rootLayout.childCount > 0 && rootLayout.getChildAt(0) !== mainScrollView
+        ) {
+            rootLayout.removeAllViews()
+            rootLayout.addView(mainScrollView)
+            return
+        }
+        super.onBackPressed()
+    }
+
     private fun archiveForecasts(
         provider: String,
         forecasts: List<ForecastCardData>,
@@ -1032,14 +1044,14 @@ class MainActivity : Activity() {
             val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             sources.forEachIndexed { index, item ->
                 val shortName = when (item.first) {
-                    "Météo-France" -> "AROME"
+                    "Météo-France" -> "Météo-Fr."
                     "DWD / ICON EU" -> "ICON"
-                    "Infoclimat" -> "GFS"
+                    "Infoclimat" -> "Infoclimat"
                     "UKMO Global" -> "UKMO"
-                    "MET Norway" -> "MET"
+                    "MET Norway" -> "MET Norway"
                     else -> item.first
                 }
-                legendRow.addView(label("● $shortName", 8.5f, colors[index], true).apply { gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false },
+                legendRow.addView(label("● $shortName", 8f, colors[index], true).apply { gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false },
                     LinearLayout.LayoutParams(0, -2, 1f))
             }
             target.addView(legendRow, LinearLayout.LayoutParams(-1, -2))
