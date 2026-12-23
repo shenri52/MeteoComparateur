@@ -38,13 +38,16 @@ object MetNorwayClient {
         val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
         val fetchedAt = prefs.getLong("${locationKey}_fetched_at", 0L)
         val cachedJson = prefs.getString(locationKey, null)
-        if (cachedJson != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
+        val cachedUntil = prefs.getLong("${locationKey}_cache_until", fetchedAt + CACHE_TTL_MS)
+        if (cachedJson != null && System.currentTimeMillis() < cachedUntil) {
             return fromJson(JSONObject(cachedJson))
         }
-        val fresh = fetch(latitude, longitude)
+        val (fresh, cacheUntil) = fetch(latitude, longitude)
+        val now = System.currentTimeMillis()
         prefs.edit()
             .putString(locationKey, toJson(fresh).toString())
-            .putLong("${locationKey}_fetched_at", System.currentTimeMillis())
+            .putLong("${locationKey}_fetched_at", now)
+            .putLong("${locationKey}_cache_until", maxOf(now + CACHE_TTL_MS, cacheUntil))
             .apply()
         return fresh
     }
@@ -101,7 +104,7 @@ object MetNorwayClient {
         )
     }
 
-    private fun fetch(latitude: Double, longitude: Double): ProviderCurrent {
+    private fun fetch(latitude: Double, longitude: Double): Pair<ProviderCurrent, Long> {
         val address = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
             "?lat=${String.format(Locale.US, "%.4f", latitude)}" +
             "&lon=${String.format(Locale.US, "%.4f", longitude)}"
@@ -122,6 +125,15 @@ object MetNorwayClient {
                 }
                 throw IllegalStateException("MET Norway : $reason.")
             }
+            val fetchedAt = System.currentTimeMillis()
+            val expiresHeader = connection.getHeaderFieldDate("Expires", -1L)
+            val maxAgeSeconds = Regex("""max-age\s*=\s*(\d+)""", RegexOption.IGNORE_CASE)
+                .find(connection.getHeaderField("Cache-Control").orEmpty())
+                ?.groupValues?.get(1)?.toLongOrNull()
+            val headerExpiry = maxOf(
+                expiresHeader,
+                maxAgeSeconds?.let { fetchedAt + it * 1000L } ?: -1L
+            )
             val root = JSONObject(body)
             val series = root.getJSONObject("properties").getJSONArray("timeseries")
             if (series.length() == 0) throw IllegalStateException("MET Norway n’a renvoyé aucune échéance.")
@@ -149,8 +161,9 @@ object MetNorwayClient {
                 }
             }
             val current = hourly.firstOrNull()
-            return ProviderCurrent("MET Norway", current?.temperatureC, current?.humidityPercent, current?.windKmh,
+            val result = ProviderCurrent("MET Norway", current?.temperatureC, current?.humidityPercent, current?.windKmh,
                 current?.precipitationMm, current?.validAt, hourly)
+            return result to headerExpiry
         } finally { connection.disconnect() }
     }
 }
