@@ -89,7 +89,7 @@ jobs:
           cp data/reliability-forecasts.json.gz data/reliability-summary.json data/reliability-aggregates.json "$RUNNER_TEMP/reliability-output/data/"
           git fetch origin reliability-data
           git checkout --force -B reliability-data origin/reliability-data
-          cp "$RUNNER_TEMP"/reliability-output/data/*.json data/
+          cp "$RUNNER_TEMP"/reliability-output/data/* data/
           git add -A -- data/reliability-forecasts.json data/reliability-forecasts.json.gz data/reliability-summary.json data/reliability-aggregates.json
           if git diff --cached --quiet; then
             echo "Aucune donnée nouvelle à publier."
