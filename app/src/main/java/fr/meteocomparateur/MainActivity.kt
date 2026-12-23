@@ -1075,7 +1075,7 @@ class MainActivity : Activity() {
         val hourlyModelIndexes = listOf(0, 1, 3, 4).filter { index ->
             sources.getOrNull(index)?.first != "Infoclimat"
         }
-        comparisonContainer.addView(sectionTitle("Pluie annoncée (1 h)"))
+        comparisonContainer.addView(sectionTitle("Pluie annoncée (Tranche 1 h)"))
         val hourlyLegend = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, dp(8))
@@ -1090,7 +1090,7 @@ class MainActivity : Activity() {
                     "MET Norway" -> "MET Norway"
                     else -> sources[index].first
                 }
-                legendRow.addView(label("●  $shortName", 10f, colors[index], true),
+                legendRow.addView(label(shortName, 10f, colors[index], true),
                     LinearLayout.LayoutParams(0, -2, 1f))
             }
             hourlyLegend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2) })
@@ -1144,8 +1144,29 @@ class MainActivity : Activity() {
         comparisonContainer.addView(hourlyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         // La section historique conserve les tranches communes de trois heures.
-        comparisonContainer.addView(sectionTitle("Pluie annoncée (3 h)"))
-        comparisonContainer.addView(label("Tranches communes de 3 h", 12f, muted).apply { setPadding(0, 0, 0, dp(8)) })
+        comparisonContainer.addView(sectionTitle("Pluie annoncée (Tranche 3 h)"))
+        val threeHourLegend = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        for (indexes in listOf(listOf(0, 1), listOf(2, 3, 4))) {
+            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            indexes.forEach { index ->
+                val source = sources.getOrNull(index) ?: return@forEach
+                val shortName = when (source.first) {
+                    "Météo-France" -> "AROME"
+                    "DWD / ICON EU" -> "ICON"
+                    "UKMO Global" -> "UKMO"
+                    else -> source.first
+                }
+                legendRow.addView(label(shortName, 10f, colors[index], true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            threeHourLegend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(2)
+            })
+        }
+        comparisonContainer.addView(threeHourLegend)
         val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
         val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
             ?.mapNotNull { forecast ->
