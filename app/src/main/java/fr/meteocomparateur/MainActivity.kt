@@ -452,7 +452,7 @@ class MainActivity : Activity() {
                 val release = try {
                     val code = connection.responseCode
                     if (code !in 200..299) throw IllegalStateException("GitHub : HTTP $code")
-                    org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                    org.json.JSONObject(BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L))
                 } finally { connection.disconnect() }
                 val tag = release.optString("tag_name")
                 val assetList = release.optJSONArray("assets") ?: org.json.JSONArray()
