@@ -1,119 +1,86 @@
-# Audit technique — sécurité, stockage, dépendances et couverture
+# Audit technique — sécurité, stockage et dépendances
 
-Date : 22 décembre 2026  
-Périmètre : branche `main` après fusion des PR #15 à #18 (code préparé en 0.14.7, version publiée toujours 0.14.6). Audit statique du dépôt, des workflows et du rapport Gradle produit par la CI ; il ne remplace pas un test sur téléphone ni un scan dynamique complet.
+Dernière révision : 23 décembre 2026.  
+Périmètre : code Android, workflows GitHub Actions, mise à jour intégrée, clients réseau et documentation. Audit statique ; les validations CI et les tests sur téléphone restent nécessaires.
 
-## 1. Couverture géographique et stations
+## 1. Permissions et données Android
 
-Dernier résumé central examiné : `data/reliability-summary.json`, mis à jour le 22 décembre 2026 à 12:00 UTC.
+Le manifeste déclare uniquement :
+- `INTERNET` pour les fournisseurs météo, la recherche de villes et les Releases GitHub ;
+- `ACCESS_COARSE_LOCATION` pour la fonction « Ma position », à la demande ;
+- `REQUEST_INSTALL_PACKAGES` pour ouvrir l'installateur Android après accord de l'utilisateur.
 
-- 96 communes de référence, une par département métropolitain, dont les deux départements corses.
-- 94 communes disposent de deux stations Météo-France candidates ; 2 communes corses n'ont aucune station candidate.
-- 188 stations candidates au total : 85 à 10 km ou moins, 102 entre 10 et 25 km, 1 entre 25 et 50 km, aucune au-delà de 50 km. Distance médiane : 10,2 km ; 90e percentile : 16,6 km ; maximum : 26,1 km.
-- Les deux absences concernent Santa-Maria-Siché (2A) et Castineta (2B). Les CSV horaires 2A/2B ne sont pas présents dans le jeu de données principal actuellement utilisé ; le repli vers le département 06 ne trouve pas de station dans le rayon de 80 km. J'ai identifié un second jeu officiel Météo-France, « Données climatologiques de base - horaires - stations complémentaires » (311 fichiers), qui n'est pas encore interrogé par le collecteur. Il faut vérifier s'il contient des stations corses avant de conclure à une absence de données : [jeu de données complémentaire](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires-stations-complementaires).
-- Chaumont : CHAUMONT-SEMOUTIERS à 7,2 km et BOURDONS_SAPC à 16,6 km.
-- Dernière collecte #46 : 8 erreurs de prévision signalées au total dans le résumé ; cela reste à surveiller sur plusieurs exécutions, car il s'agit d'un instantané et non d'un taux de disponibilité stabilisé.
+La localisation n'est pas suivie en arrière-plan. Les préférences sont privées à l'application et `android:allowBackup="false"` est défini. Le trafic HTTP en clair est désactivé.
 
-**Conclusion :** bonne couverture des stations sur le réseau métropolitain échantillonné, mais pas une couverture exhaustive de toutes les communes ni de tous les microclimats. La Corse doit être corrigée ou explicitement exclue avec un statut documenté. Les distances seules ne valident pas la représentativité climatique : altitude, exposition et environnement des stations restent à examiner.
+## 2. Mise à jour Android — contrôle de l'APK
 
-## 2. Permissions et données Android
+La version précédente vérifiait une copie privée, puis transmettait à Android l'URI du fichier public de Téléchargements. Cela créait une fenêtre théorique de remplacement entre la vérification et la lecture par l'installateur.
 
-Permissions déclarées dans le manifeste :
+Correction préparée dans la PR de la version 0.16.2 :
+- copier l'APK DownloadManager vers `cacheDir/updates/` ;
+- limiter la copie à 150 Mio ;
+- vérifier sur cette copie le SHA-256 fourni par GitHub, l'identifiant de paquet et le certificat épinglé ;
+- transmettre à Android uniquement un URI FileProvider pointant vers cette copie privée ;
+- limiter FileProvider au sous-dossier `updates/`, avec `exported=false` et autorisation de lecture accordée uniquement à l'installateur ;
+- supprimer la copie privée après confirmation de l'installation.
 
-- `INTERNET` : nécessaire aux fournisseurs météo, à la recherche de villes, à la géolocalisation inversée et aux Releases GitHub.
-- `ACCESS_COARSE_LOCATION` : seule permission de localisation déclarée ; utilisée uniquement lorsque l'utilisateur demande « Ma position ». `ACCESS_FINE_LOCATION` a été retirée. Aucun accès de localisation en arrière-plan n'est déclaré.
-- `REQUEST_INSTALL_PACKAGES` : utilisé pour ouvrir l'installateur Android après téléchargement d'une mise à jour. Android conserve la confirmation explicite de l'utilisateur.
+L'installation reste soumise à l'autorisation Android et à la confirmation de l'utilisateur.
 
-L'application enregistre les coordonnées de la ville sélectionnée dans des préférences privées. Lorsqu'une position actuelle est choisie, les coordonnées sont aussi transmises aux services météo pour calculer les prévisions. Les fournisseurs concernés sont Open-Meteo, Infoclimat et MET Norway ; la recherche de ville et le nom de commune utilisent également des services réseau. Il n'y a pas de serveur applicatif personnel.
+## 3. Secrets de signature
 
-Données locales repérées :
+Le workflow de publication décodait le keystore dans le runner et exportait les mots de passe via `GITHUB_ENV`. Ces valeurs restaient donc accessibles aux étapes ultérieures, notamment aux actions tierces de configuration Gradle et de création de Release.
 
-- Préférences de ville et paramètres de mise à jour dans `meteo_preferences`.
-- Historique de prévisions dans `forecast_history`, limité à 42 collectes par ville (environ 10,5 jours à intervalle de 6 h).
-- Caches séparés Open-Meteo (20 min), Infoclimat (1 h) et MET Norway (3 h).
-- `android:allowBackup="false"` est défini dans le manifeste.
-- Une purge automatique est maintenant ajoutée dans `WeatherCachePruner.kt` : à chaque lecture de cache, les entrées expirées/orphelines sont supprimées et le nombre de lieux conservés est plafonné (24 clés Open-Meteo pour les modèles, 12 Infoclimat et 12 MET Norway). Les caches récents sont conservés ; l'historique de fiabilité reste séparé.
+Correction préparée :
+- le chemin temporaire du keystore est le seul élément non secret nécessaire entre étapes ;
+- les mots de passe ne sont plus ajoutés à `GITHUB_ENV` ;
+- les secrets sont injectés uniquement dans l'étape de compilation et de vérification de l'APK ;
+- les étapes `setup-gradle` et `action-gh-release` ne reçoivent pas ces secrets.
 
-**À confirmer :** vérifier sur l'appareil le parcours Android de localisation approximative et le comportement de « Ma position » avec `ACCESS_COARSE_LOCATION` seule.
+Les actions tierces restent épinglées sur des SHA complets. La clé de signature actuelle doit être conservée.
 
-## 3. Secrets et sécurité applicative
+## 4. Réponses réseau bornées
 
-- Aucun fichier local de secrets n'est requis pour les fournisseurs actuels ; `.gitignore` protège notamment `secrets.properties`, les fichiers `.env` et les clés de signature.
-- Les préférences Android sont privées à l'application et la sauvegarde Android est désactivée.
-- L'application accepte uniquement les URLs HTTPS pour le téléchargement de l'APK depuis la Release GitHub. Le manifeste désactive maintenant explicitement le trafic HTTP en clair avec `android:usesCleartextTraffic="false"`.
-- Le client Infoclimat utilise les paramètres `_auth` et `_c` issus du lien public de l'API GFS. Ils ne sont pas des identifiants de connexion au téléphone ni des permissions Android. Comme tout paramètre embarqué dans une APK, ils sont extractibles et peuvent être réutilisés pour appeler l'API ; le risque éventuel concerne l'usage/quota du service Infoclimat, pas l'accès au téléphone. Ils sont conservés pour ne pas casser le fournisseur.
-- Le certificat de signature Android actuel est conservé dans le cache GitHub Actions. Il ne faut ni le supprimer ni le remplacer, car les mises à jour installées en dépendent. La migration vers un keystore dédié dans les Secrets GitHub n'est pas encore réalisée ; aucun APK 0.14.7 n'est publié.
+Les réponses HTTP étaient lues avec `readText()` sans limite explicite. Une réponse anormalement volumineuse pouvait épuiser la mémoire, notamment pour le résumé public de fiabilité.
 
-### Correction de workflow préparée
+Correction préparée :
+- ajout de `BoundedIo`, qui refuse toute lecture dépassant la limite fixée ;
+- résumé de fiabilité et métadonnées GitHub : 2 Mio maximum ;
+- recherche de villes : 2 Mio maximum ;
+- réponses Open-Meteo, Infoclimat et MET Norway : 4 Mio maximum ;
+- copie de l'APK téléchargé : 150 Mio maximum ;
+- tests unitaires pour les réponses dans la limite et au-delà.
 
-Le workflow de compilation des Pull Requests restaurait le cache contenant la clé de signature persistante. Un code soumis dans une PR pouvait donc potentiellement lire cette clé. La branche d'audit modifie le workflow pour :
-- ne plus restaurer la clé persistante lors d'un événement `pull_request` ;
-- générer une clé temporaire réservée aux builds de PR ;
-- rendre le cache Gradle en lecture seule pour les PR.
+Un dépassement provoque une erreur de récupération ; le contenu n'est pas transmis au parseur JSON.
 
-Les APK produits dans une PR ne seront donc pas adaptés à la mise à jour d'une installation existante. Les builds de confiance sur les branches du dépôt et les Releases conservent la clé stable.
+## 5. Paramètres Infoclimat
 
-## 4. Dépendances
+Les paramètres `_auth` et `_c` sont ceux du lien public de l'API GFS utilisé par le client. Ils sont visibles dans l'APK et ne protègent pas l'accès au téléphone. Les retirer casserait l'accès actuel ; les masquer dans le code ou l'APK ne les rendrait pas secrets.
 
-Versions actuelles :
-- Android Gradle Plugin : 8.13.2
-- Kotlin Android : 2.0.21
-- Gradle utilisé par Actions : 8.13
-- Java : 17
-- Android compile/target SDK : 35 ; min SDK : 26
+Décision : les conserver, documenter leur caractère public et surveiller les réponses, les limites d'utilisation et la disponibilité du fournisseur. Le risque porte sur le quota partagé et une éventuelle révocation par Infoclimat, pas sur la sécurité du téléphone.
 
-Aucune dépendance externe d'exécution n'est déclarée dans le module Android : l'application utilise les API Android et `org.json`. Le collecteur Python et ses tests utilisent la bibliothèque standard ; aucun `requirements.txt` n'est présent.
+## 6. Dépendances et workflows
 
-**Historique des dépendances de build :** l'inventaire public de l'ancienne version AGP 8.7.3 signalait notamment Bouncy Castle 1.77, Netty 4.1.93.Final, Guava 31.1-jre et protobuf-java 3.22.3 dans certains chemins de dépendances. Ces versions ont été remplacées/forcées dans le classpath actuel décrit ci-dessous. Ces bibliothèques appartiennent à la chaîne de compilation, pas au runtime Android. Sources : [inventaire AGP 8.7.3](https://mvnrepository.com/artifact/com.android.tools.build/gradle/8.7.3), [avis Bouncy Castle](https://github.com/advisories/GHSA-wg6q-6289-32hp), [avis Netty](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5).
+- Android Gradle Plugin : 8.13.2 ; Gradle : 8.13 ; Kotlin : 2.0.21 ; Java : 17 ; compile/target SDK : 35 ; min SDK : 26.
+- AndroidX Core est ajouté pour utiliser le composant officiel FileProvider.
+- Les actions GitHub sont épinglées sur des SHA complets.
+- Les PR utilisent une clé de signature temporaire et n'accèdent pas aux secrets de publication.
+- Le nettoyage des journaux Actions conserve 14 jours et au moins deux exécutions par workflow.
 
-### Mise à niveau et contrôle actuellement intégrés
+Les contrôles CI ciblés ne remplacent pas une analyse exhaustive de toutes les dépendances transitives et de tout l'historique Git.
 
-- Android Gradle Plugin porté de 8.7.3 à 8.13.2.
-- Gradle des workflows porté de 8.9 à 8.13, version minimale requise par AGP 8.13.
-- Kotlin 2.0.21, Java 17 et SDK Android 35 conservés pour limiter le périmètre du changement.
-- Le workflow génère les rapports `debugRuntimeClasspath` et `buildEnvironment`, les publie en artefact et exécute `scripts/check_gradle_dependency_report.py`.
-- Résultat vérifié dans l'artefact CI du 22 décembre 2026 : le classpath d'exécution de l'application ne contient que Kotlin stdlib 2.0.21 et les annotations JetBrains 13.0 ; aucune des bibliothèques signalées ci-dessous n'est embarquée dans le runtime Android.
-- Le rapport CI précédent avait révélé des versions transitives vulnérables demandées par AGP ; les résolutions forcées ci-dessus les remplacent désormais par les versions corrigées.
-- Le projet force désormais les versions corrigées sur le classpath de build dans `build.gradle.kts` : Bouncy Castle 1.85, Netty 4.1.137.Final, Guava 33.7.2-jre et protobuf-java 3.25.5. Le garde-fou `scripts/check_gradle_dependency_report.py` vérifie les versions résolues, et non seulement les versions demandées. Le rapport CI du run 51065981035 confirme les versions résolues ci-dessus ; l'étape de contrôle des dépendances a réussi. Le runtime Android reste limité à Kotlin stdlib 2.0.21 et JetBrains annotations 13.0. Il s'agit d'un contrôle ciblé, pas d'un audit SCA exhaustif.
-- Dependabot est activé pour proposer chaque semaine des mises à jour Gradle et GitHub Actions.
+## 7. Secrets et historique Git
 
-Compatibilité officielle : AGP 8.13 requiert Gradle 8.13 ; Java 17 est compatible. Voir [la matrice officielle AGP/Gradle](https://developer.android.com/build/releases/about-agp).
+Une recherche ciblée de signatures courantes dans les fichiers indexés n'a pas retourné de résultat. Cela ne constitue pas un scan exhaustif de l'historique Git. Le contrôle Secret Scanning de GitHub et un scan de l'ensemble des commits restent à confirmer.
 
+Aucune valeur des secrets de signature ne doit être ajoutée au dépôt. Si un secret était découvert dans l'historique, il faudrait le révoquer/renouveler avant d'envisager toute réécriture historique.
 
-## 5. Workflows GitHub Actions
+## 8. Licence du code
 
-- Le workflow Android de compilation utilise `permissions: contents: read`.
-- Les workflows de publication utilisent `contents: write`, nécessaire pour créer une Release.
-- La collecte planifiée utilise `contents: write` pour publier les archives et statistiques ; elle s'exécute toutes les six heures et ne se déclenche pas sur `pull_request`.
-- Le nettoyage des anciens runs utilise `actions: write` et `contents: read`.
-- Toutes les actions GitHub encore utilisées sont épinglées sur des SHA complets. Les anciens workflows de publication 0.14.2, 0.14.4, 0.14.5 et 0.14.6 ont été retirés du répertoire exécutable par la PR #18 ; le workflow générique `release-apk.yml` reste actif.
-- Le workflow de nettoyage conserve au minimum deux exécutions par workflow.
+Le dépôt ne contient pas de fichier `LICENSE`. Les licences des données météo et des bibliothèques tierces ne donnent pas automatiquement une licence de réutilisation du code de l'application. Tant qu'une licence logicielle n'est pas choisie et ajoutée, le code ne doit pas être présenté comme open source réutilisable. Le choix de licence reste à confirmer par le propriétaire.
 
-## 6. Actions restantes
+## 9. Validations restantes
 
-1. [x] Vérifier la séparation de la clé de signature sur une PR : le run 51068779819 a ignoré la restauration de la clé persistante, généré une clé temporaire et compilé l'APK avec succès. Les builds de confiance continuent à restaurer la clé habituelle.
-2. Vérifier le jeu horaire des stations complémentaires Météo-France pour 2A/2B ; l'intégrer si des observations pertinentes y sont disponibles, sinon documenter une exclusion explicite.
-3. Tester la purge des caches sur l'appareil après plusieurs changements de ville.
-4. Continuer à surveiller les mises à jour des dépendances Gradle et des actions épinglées par SHA via Dependabot.
-5. Contrôler plusieurs collectes successives, puis la qualité climatologique des stations candidates.
-6. Vérifier sur le téléphone les permissions de localisation et le parcours d'installation APK.
-
-
-
-## État vérifié après les PR #15 à #18 — 22 décembre 2026
-
-- Le manifeste actuel ne déclare que `INTERNET`, `REQUEST_INSTALL_PACKAGES` et `ACCESS_COARSE_LOCATION`. Le trafic HTTP en clair est désactivé et la sauvegarde Android est désactivée.
-- `WeatherCachePruner` est appelé par les trois clients météo. Il supprime les entrées expirées, les données sans horodatage valide et les horodatages orphelins ; il limite les caches à 24 clés Open-Meteo, 12 Infoclimat et 12 MET Norway. La purge intervient lors des lectures de cache, pas immédiatement au changement de ville ; le test sur téléphone après plusieurs changements de ville reste à faire. L'historique `forecast_history` est séparé et n'est pas purgé par ce composant.
-- Le contrôle de mise à jour intégré vérifie d'abord le SHA-256 du fichier téléchargé à partir du champ `digest` de l'asset GitHub Release, puis l'identifiant du paquet et le certificat Android attendu. Si le digest manque ou n'est pas valide, l'installation est refusée. La validation sur téléphone reste à faire.
-- La protection GitHub de `main` et des tags `v*` est active. La règle `main` exige une Pull Request, bloque les suppressions et les force-push ; aucun approbateur n'est exigé pour permettre le fonctionnement en solo. Les tags `v*` ne peuvent être ni modifiés ni supprimés, mais leur création reste autorisée.
-- Les Actions GitHub encore présentes utilisent des références SHA complètes. Les anciens workflows de publication versionnés ont été supprimés ; les anciennes Releases ne sont pas affectées.
-- La recherche de quelques signatures courantes de secrets dans le code indexé n'a retourné aucun résultat. Cette vérification limitée ne remplace pas un véritable secret scanning de l'ensemble de l'historique Git.
-- Le résumé de fiabilité #46 contient 96 communes. Chaumont possède deux stations candidates (52469001 à 7,2 km et 52061002 à 16,6 km), avec 377 observations chargées chacune. Aucun score général ou mensuel n'est encore calculé ; respecter le délai de 96 h et le seuil de 24 échantillons.
-
-### Points toujours bloquants ou à tester
-
-1. Préparer la migration vers une clé de signature dédiée, stockée dans les Secrets GitHub et sauvegardée hors ligne. Ne jamais remplacer la clé actuelle avant validation du plan de transition ; la migration nécessitera une réinstallation unique.
-2. Tester sur le HONOR la mise à jour, la vérification SHA-256/certificat, le nettoyage des APK et la localisation approximative.
-3. Vérifier les CSV horaires complémentaires Météo-France pour les stations corses 2A/2B.
-4. Continuer à surveiller les collectes, la qualité des observations et les premiers scores de fiabilité.
-5. Effectuer un secret scanning complet du dépôt et de l'historique Git si l'outil GitHub approprié est disponible.
+- CI de la PR : compilation Debug/Release, tests unitaires et revue des dépendances.
+- Test sur HONOR : mise à jour intégrée, autorisation Android, lecture de l'APK vérifié et suppression des fichiers après installation réussie.
+- Vérification du scan de secrets sur l'ensemble de l'historique Git.
+- Surveillance des erreurs réseau et des collectes de fiabilité.
