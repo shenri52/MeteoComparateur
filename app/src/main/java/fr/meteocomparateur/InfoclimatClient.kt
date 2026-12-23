@@ -58,7 +58,7 @@ object InfoclimatClient {
         try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = stream?.let { BoundedIo.readText(it, 4L * 1024L * 1024L) }.orEmpty()
             if (status !in 200..299) throw IllegalStateException("Infoclimat : réponse HTTP $status.")
             val json = JSONObject(body)
             val state = json.optInt("request_state", 200)
