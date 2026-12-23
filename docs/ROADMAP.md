@@ -1,37 +1,40 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 23 décembre 2026. Version préparée : 0.16.3 (en attente de validation et de publication).
+Mise à jour : 23 décembre 2026. Version préparée : 0.16.5 (build signé de confiance réussi ; Release non publiée).
 
 ## Reste à faire
 
 ### Application
-- [ ] Tester sur le HONOR la version 0.16.3 : légendes des cinq modèles, ordre et libellés des pluies, largeur du graphique, page À propos et boutons.
-- [ ] Étudier la recommandation automatique du meilleur modèle.
+- [ ] Étudier ultérieurement la recommandation automatique du meilleur modèle (mise en attente, hors des améliorations actuelles de l'interface).
 
 ### Fiabilité météo
-- [ ] Confirmer que la collecte après fusion restaure et conserve correctement l'historique.
-- [ ] Surveiller les erreurs réseau et la croissance des archives.
-- [ ] Vérifier la purge réelle des prévisions brutes après sept jours.
-- [ ] Attendre suffisamment de données pour valider les premiers scores et les calculs.
+- [ ] Après fusion, vérifier que la collecte publie bien le nouveau résumé de fiabilité et conserve les agrégats historiques.
+- [ ] Laisser s'accumuler les observations : premier recul exploitable après 96 h ; au moins 24 observations pour température/vent et 12 cas de pluie par horizon pour le CSI.
+- [ ] Contrôler sur plusieurs collectes que la rétention de 7 jours purge bien les prévisions brutes et que les alertes de taille d'archive fonctionnent.
 
 ### Sécurité finale
-- [ ] **En toute dernière étape : scan complet de sécurité de l'historique Git. Ne pas le relancer avant la fin de toutes les autres tâches.**
+- [ ] En toute dernière étape, lancer un scan complet de l'historique Git avec Gitleaks ou TruffleHog.
+- [ ] Vérifier si GitHub Secret Scanning est activé et traiter tout résultat éventuel.
+- [x] Bilan général avec une autre IA (interface, sécurité et fonctionnement) : terminé.
 
-La revue périodique des dépendances et des permissions est automatisée chaque semaine par GitHub Actions. Le dépôt ne contient volontairement pas de licence de réutilisation du code source.
+La revue périodique des dépendances et des permissions reste automatisée chaque semaine. Aucun test de nouvelle APK sur le HONOR avant la fin de tous les points ci-dessus.
 
-## Publication d'une nouvelle version
+## Étapes de publication — à effectuer seulement quand le reste est terminé
 
-La préparation technique, les PR, les contrôles CI, la fusion et la compilation signée de confiance sont effectués avant la publication.
+**A — Assistant**
+1. Terminer les développements et contrôles.
+2. Vérifier la collecte, la rétention et les scores de fiabilité.
+3. Effectuer l'audit final de sécurité.
+4. Confirmer le build signé de confiance sur `main`.
 
-**B — action du propriétaire**
+**B — Toi**
 1. Ouvrir https://github.com/shenri52/MeteoComparateur/releases.
-2. Créer une Release avec un tag `vX.Y.Z` sur `main`.
-3. Titre : `MeteoComparateur vX.Y.Z`.
-4. Publier sans téléverser manuellement l'APK. GitHub Actions ajoute `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+2. Créer la Release `v0.16.5` sur `main), titre `MeteoComparateur v0.16.5`.
+3. Publier sans téléverser manuellement l'APK : GitHub Actions ajoute `MeteoComparateur.apk` et `SHA256SUMS.txt`.
 
-**C — tests sur le HONOR**
-1. Installer la mise à jour depuis l'application ou la Release.
-2. Vérifier les fonctions modifiées et les écrans principaux.
-3. Confirmer que le téléchargement temporaire est nettoyé après installation réussie.
+**C — Toi, une seule fois à la fin**
+1. Installer la version publiée sur le HONOR.
+2. Vérifier l'interface, la nouvelle marge du graphique et le mécanisme de mise à jour.
+3. Confirmer le nettoyage des fichiers temporaires après installation.
 
-Ne publier la Release qu'après confirmation que le build de confiance sur `main` est réussi et que le certificat de l'APK correspond à l'empreinte attendue.
+Ne pas publier ni installer avant validation complète de l'étape A.
