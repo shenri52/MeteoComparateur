@@ -1068,10 +1068,108 @@ class MainActivity : Activity() {
         }
         chart.addView(legend)
         comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(4) })
-        comparisonContainer.addView(sectionTitle("Pluie annoncée"))
+        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
+        val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+
+        // Pluie horaire : modèles qui fournissent réellement des fenêtres d'une heure.
+        val hourlyModelIndexes = listOf(0, 1, 3, 4).filter { index ->
+            sources.getOrNull(index)?.first != "Infoclimat"
+        }
+        comparisonContainer.addView(sectionTitle("Pluie annoncée (1 h)"))
+        val hourlyLegend = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        val hourlyLegendRows = hourlyModelIndexes.chunked(2)
+        for (indexes in hourlyLegendRows) {
+            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            indexes.forEachIndexed { column, index ->
+                val source = sources[index]
+                val shortName = when (source.first) {
+                    "Météo-France" -> "AROME"
+                    "DWD / ICON EU" -> "ICON"
+                    "UKMO Global" -> "UKMO"
+                    "MET Norway" -> "MET Norway"
+                    else -> source.first
+                }
+                legendRow.addView(label("●  $shortName", 10f, colors[index], true), LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            hourlyLegend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2) })
+        }
+        comparisonContainer.addView(hourlyLegend)
+
+        val hourlyMaps = hourlyModelIndexes.associateWith { index ->
+            sources[index].second.mapNotNull { forecast ->
+                val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
+                val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                if (intervalStart != null && intervalEnd != null && amount != null &&
+                    intervalEnd.epochSecond - intervalStart.epochSecond == 3600L &&
+                    !intervalStart.isBefore(start) && !intervalEnd.isAfter(start.plusSeconds(24 * 3600L))
+                ) intervalStart to amount else null
+            }.toMap()
+        }
+        val hourlyInstants = hourlyMaps.values.flatMap { it.keys }.distinct().sorted()
+        val hourlyCard = card().apply { setPadding(dp(8), dp(8), dp(8), dp(8)) }
+        if (hourlyInstants.isEmpty()) {
+            hourlyCard.addView(label("Aucune donnée de précipitation horaire disponible.", 11f, muted))
+        } else {
+            val hourlyScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+            val hourlyTable = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                minimumWidth = dp(440)
+            }
+            fun hourlyRow(values: List<Pair<String, Int?>>, header: Boolean = false) {
+                val row = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    if (header) setBackgroundColor(tableHeaderColor)
+                    setPadding(dp(3), dp(7), dp(3), dp(7))
+                }
+                values.forEachIndexed { index, (value, colorIndex) ->
+                    val cell = label(value, if (header) 9f else 10f,
+                        colorIndex?.let { colors[it] } ?: if (header) muted else ink,
+                        header || colorIndex != null)
+                    cell.gravity = Gravity.CENTER
+                    cell.maxLines = 1
+                    row.addView(cell, LinearLayout.LayoutParams(if (index == 0) dp(58) else 0, -2,
+                        if (index == 0) 0f else 1f))
+                }
+                hourlyTable.addView(row, LinearLayout.LayoutParams(-1, -2))
+            }
+            val hourlyHeaders = mutableListOf("Heure" to null)
+            hourlyModelIndexes.forEach { index ->
+                hourlyHeaders.add(when (sources[index].first) {
+                    "Météo-France" -> "AROME"
+                    "DWD / ICON EU" -> "ICON"
+                    "UKMO Global" -> "UKMO"
+                    "MET Norway" -> "MET"
+                    else -> sources[index].first
+                } to index)
+            }
+            hourlyRow(hourlyHeaders, header = true)
+            hourlyInstants.forEachIndexed { rowIndex, instant ->
+                val values = mutableListOf(formatHour(instant, zone) to null)
+                hourlyModelIndexes.forEach { index ->
+                    val amount = hourlyMaps[index]?.get(instant)
+                    values.add((amount?.let { String.format(Locale.FRANCE, "%.1f", it) } ?: "—") to index)
+                }
+                hourlyRow(values)
+                if (rowIndex < hourlyInstants.lastIndex) {
+                    hourlyTable.addView(View(this@MainActivity).apply { setBackgroundColor(dividerColor) },
+                        LinearLayout.LayoutParams(-1, dp(1)))
+                }
+            }
+            hourlyScroll.addView(hourlyTable)
+            hourlyCard.addView(hourlyScroll)
+            hourlyCard.addView(label("Précipitations en mm sur chaque heure. « — » signifie qu'aucune valeur n'est disponible.", 9f, muted))
+        }
+        comparisonContainer.addView(hourlyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+
+        // La section historique conserve les tranches communes de trois heures.
+        comparisonContainer.addView(sectionTitle("Pluie annoncée (3 h)"))
         comparisonContainer.addView(label("Tranches communes de 3 h", 12f, muted).apply { setPadding(0, 0, 0, dp(8)) })
         val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
-        val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
         val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
             ?.mapNotNull { forecast ->
                 try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
