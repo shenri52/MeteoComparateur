@@ -5,22 +5,22 @@ Mise à jour : 23 décembre 2026. Version préparée : 0.16.2 (pas encore publi�
 ## Reste à faire
 
 ### Application
-- [ ] Valider la compilation et les tests de la PR 0.16.2.
-- [ ] Tester sur le HONOR : installation/mise à jour, sections de pluie, À propos et liens.
+- [ ] Tester sur le HONOR : mise à jour intégrée, installation depuis la copie privée, sections de pluie, écran À propos et liens des fournisseurs.
 - [ ] Vérifier l'interface sur les petits écrans.
-- [ ] Tester l'actualisation et les fournisseurs indisponibles.
+- [ ] Tester l'actualisation et le comportement lorsque certains fournisseurs sont indisponibles.
 - [ ] Étudier la recommandation automatique du meilleur modèle.
 
 ### Fiabilité météo
-- [ ] Surveiller les collectes et les erreurs réseau.
-- [ ] Vérifier la purge réelle après sept jours.
-- [ ] Surveiller la croissance de l'historique Git.
-- [ ] Attendre les premiers scores et valider les calculs.
+- [ ] Vérifier que la collecte après fusion restaure et conserve correctement l'historique.
+- [ ] Surveiller les erreurs réseau et la croissance de l'historique.
+- [ ] Vérifier la purge réelle des prévisions brutes après sept jours.
+- [ ] Attendre plusieurs semaines de données, puis valider les premiers scores et les calculs.
 
 ### Sécurité et maintenance
-- [ ] Confirmer le scan des secrets sur l'ensemble de l'historique Git.
-- [ ] Choisir et, si souhaité, ajouter une licence au code source.
-- [ ] Continuer la revue des dépendances et des actions GitHub.
+- [ ] Supprimer les deux branches devenues inutiles après vérification : `maintenance/fix-reliability-history-source` et `feature/ukmo-global-model`.
+- [ ] **En dernier uniquement : effectuer une vérification de sécurité finale, incluant le scan complet de l'historique Git. Ne pas relancer ce contrôle avant que toutes les autres tâches de la feuille de route soient terminées.**
+
+La revue périodique des dépendances et des permissions est automatisée chaque semaine par GitHub Actions. Le dépôt ne contient volontairement pas de licence de réutilisation du code source.
 
 ## Publication d'une nouvelle version
 

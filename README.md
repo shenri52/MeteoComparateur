@@ -29,7 +29,7 @@ Les scores ne sont pas un classement fiable tant qu'ils ne disposent pas d'un é
 
 ## Conditions d'utilisation des sources météo
 
-L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, ICON et UKMO) est soumis aux conditions de son API gratuite non commerciale ; les données AROME et ICON sont sous CC BY 4.0, tandis que UKMO est sous CC BY-SA 4.0 avec obligation de partage à l'identique des produits dérivés. Infoclimat impose un usage non commercial et des limites de fréquence. MET Norway impose attribution, identification du client et respect du cache. Les observations Météo-France de fiabilité sont sous Licence Ouverte 2.0. Voir [le détail des conditions et attributions](docs/FOURNISSEURS.md).
+L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, ICON et UKMO) est soumis aux conditions de son API gratuite non commerciale ; AROME et ICON sont sous CC BY 4.0, tandis que UKMO est sous CC BY-SA 4.0 avec obligation de partage à l'identique pour les données et adaptations redistribuées. Infoclimat impose un usage non commercial et des limites de fréquence. MET Norway impose attribution, identification du client et respect du cache. Les observations Météo-France de fiabilité sont sous Licence Ouverte 2.0. Les attributions et liens de licence sont présentés dans À propos. Voir [le détail des conditions et attributions](docs/FOURNISSEURS.md).
 
 ## Compilation et installation
 
@@ -54,7 +54,7 @@ Les publications sont préparées directement par GitHub Actions : vérification
 - La ville choisie et les préférences d'affichage sont conservées localement.
 - Les CSV Météo-France sont traités temporairement par GitHub Actions ; ils ne sont pas commités.
 - Les réponses HTTP sont lues avec des limites de taille ; l'APK de mise à jour est vérifié puis installé depuis une copie privée.
-- Les secrets de signature ne sont transmis qu'à l'étape de compilation de la Release.
+- Les secrets de signature ne sont transmis qu'aux étapes shell qui en ont besoin.
 - La politique de signalement des vulnérabilités est décrite dans [SECURITY.md](SECURITY.md).
 - Infoclimat est utilisé pour les prévisions. Ses observations ne sont pas utilisées dans le calcul de fiabilité.
 
@@ -72,4 +72,4 @@ Les publications sont préparées directement par GitHub Actions : vérification
 
 ## Licence du code source
 
-Le dépôt ne contient pas encore de fichier `LICENSE`. Les licences des données météo et des bibliothèques tierces ne donnent pas de licence de réutilisation du code de l'application. En l'absence de licence logicielle explicite, aucune autorisation générale de réutiliser, modifier ou redistribuer le code n'est accordée. Le choix d'une licence reste à confirmer par le propriétaire.
+Le dépôt ne contient volontairement aucun fichier `LICENSE`. Le code est protégé par le droit d'auteur ; la consultation du dépôt public ne donne pas, à elle seule, l'autorisation de copier, modifier, réutiliser ou redistribuer le code de l'application. Les licences des données météo et des bibliothèques tierces restent indépendantes et doivent être respectées pour les éléments concernés.

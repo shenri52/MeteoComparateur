@@ -54,9 +54,9 @@ Un dépassement provoque une erreur de récupération ; le contenu n'est pas tra
 
 ## 5. Paramètres Infoclimat
 
-Les paramètres `_auth` et `_c` sont ceux du lien public de l'API GFS utilisé par le client. Ils sont visibles dans l'APK et ne protègent pas l'accès au téléphone. Les retirer casserait l'accès actuel ; les masquer dans le code ou l'APK ne les rendrait pas secrets.
+Les paramètres `_auth` et `_c` proviennent du lien public de l'API GFS utilisé par le client. Ils sont visibles dans l'APK et ne protègent pas l'accès au téléphone. Les retirer casserait l'accès actuel ; les masquer dans le code ou l'APK ne les rendrait pas secrets.
 
-Décision : les conserver, documenter leur caractère public et surveiller les réponses, les limites d'utilisation et la disponibilité du fournisseur. Le risque porte sur le quota partagé et une éventuelle révocation par Infoclimat, pas sur la sécurité du téléphone.
+Décision : les conserver, documenter leur caractère extractible et surveiller les réponses, les limites d'utilisation et la disponibilité du fournisseur. Le risque porte sur le quota partagé et une éventuelle révocation par Infoclimat, pas sur la sécurité du téléphone.
 
 ## 6. Dépendances et workflows
 
@@ -65,22 +65,23 @@ Décision : les conserver, documenter leur caractère public et surveiller les r
 - Les actions GitHub sont épinglées sur des SHA complets.
 - Les PR utilisent une clé de signature temporaire et n'accèdent pas aux secrets de publication.
 - Le nettoyage des journaux Actions conserve 14 jours et au moins deux exécutions par workflow.
+- La revue périodique des dépendances et permissions s'exécute automatiquement chaque semaine.
 
 Les contrôles CI ciblés ne remplacent pas une analyse exhaustive de toutes les dépendances transitives et de tout l'historique Git.
 
 ## 7. Secrets et historique Git
 
-Une recherche ciblée de signatures courantes dans les fichiers indexés n'a pas retourné de résultat. Cela ne constitue pas un scan exhaustif de l'historique Git. Le contrôle Secret Scanning de GitHub et un scan de l'ensemble des commits restent à confirmer.
+Une recherche ciblée de signatures courantes dans les fichiers indexés n'a pas retourné de résultat. Cela ne constitue pas un scan exhaustif de l'historique Git.
 
-Aucune valeur des secrets de signature ne doit être ajoutée au dépôt. Si un secret était découvert dans l'historique, il faudrait le révoquer/renouveler avant d'envisager toute réécriture historique.
+Le scan complet de l'historique est volontairement reporté à la vérification de sécurité finale, après achèvement de toutes les autres tâches de la feuille de route. Ne pas le relancer avant cette étape. Aucune valeur des secrets de signature ne doit être ajoutée au dépôt. Si un secret était découvert, il faudrait le révoquer/renouveler avant d'envisager toute réécriture historique.
 
 ## 8. Licence du code
 
-Le dépôt ne contient pas de fichier `LICENSE`. Les licences des données météo et des bibliothèques tierces ne donnent pas automatiquement une licence de réutilisation du code de l'application. Tant qu'une licence logicielle n'est pas choisie et ajoutée, le code ne doit pas être présenté comme open source réutilisable. Le choix de licence reste à confirmer par le propriétaire.
+Le propriétaire a décidé de ne publier aucune licence de réutilisation pour le code de l'application. Le dépôt ne contient donc pas de fichier `LICENSE` ; le code reste protégé par le droit d'auteur. Cette décision ne modifie pas les licences et conditions propres aux données météo ni celles des bibliothèques tierces, qui restent applicables aux éléments concernés.
 
 ## 9. Validations restantes
 
-- CI de la PR : compilation Debug/Release, tests unitaires et revue des dépendances.
+- CI de la PR 0.16.2 : compilation Android et revue périodique des dépendances/permissions réussies sur le commit contrôlé.
 - Test sur HONOR : mise à jour intégrée, autorisation Android, lecture de l'APK vérifié et suppression des fichiers après installation réussie.
-- Vérification du scan de secrets sur l'ensemble de l'historique Git.
-- Surveillance des erreurs réseau et des collectes de fiabilité.
+- Vérification des collectes et de la purge des archives de fiabilité.
+- Scan complet de l'historique Git uniquement à la fin de la feuille de route.

@@ -8,6 +8,7 @@ Le collecteur utilise les données climatologiques horaires de Météo-France, d
 
 - Données horaires : https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires
 - Métadonnées des stations : https://www.data.gouv.fr/datasets/informations-sur-les-stations-meteo-france
+- Licence du jeu de données horaires : Licence Ouverte / Open Licence 2.0.
 
 Le collecteur choisit deux stations candidates proches de chaque commune de référence, en examinant les départements voisins dans un rayon maximal de 80 km. Chaumont dispose notamment des candidates CHAUMONT-SEMOUTIERS (52469001) et BOURDONS_SAPC (52061002).
 
@@ -37,7 +38,7 @@ Les cumuls Infoclimat sur trois heures ne sont jamais assimilés à des cumuls h
 
 ## Paramètres Infoclimat
 
-Les paramètres `_auth` et `_c` proviennent du lien public de l'API GFS. Ils sont intégrés dans l'APK, donc extractibles ; ils ne sont ni un mot de passe Android ni un jeton donnant accès au téléphone. Ils sont nécessaires à l'appel actuel. Leur usage partage le quota du service et Infoclimat peut les révoquer. La décision est de les conserver, de respecter les limites de fréquence et de surveiller les erreurs ou changements de conditions.
+Les paramètres `_auth` et `_c` proviennent du lien public de l'API GFS. Ils sont inclus dans l'APK et donc extractibles ; ils ne sont pas un secret de sécurité Android. Leur usage partage le quota du service et Infoclimat peut les révoquer. La décision est de les conserver, de respecter les limites de fréquence et de surveiller les erreurs ou changements de conditions.
 
 ## Limites et validations restantes
 
@@ -46,8 +47,11 @@ Les paramètres `_auth` et `_c` proviennent du lien public de l'API GFS. Ils son
 - Les précipitations ne sont scorées que lorsque les fenêtres horaires sont complètes et compatibles.
 - Les erreurs HTTP, trous de série et valeurs manquantes doivent être surveillés sur plusieurs collectes.
 - Les données brutes sont purgées après sept jours ; les agrégats mensuels sont conservés à long terme.
+- Les prévisions Open-Meteo AROME et ICON sont sous CC BY 4.0 ; UKMO est sous CC BY-SA 4.0. Infoclimat impose un usage non commercial et des limites de fréquence ; MET Norway exige attribution, identification et cache. Les observations horaires Météo-France sont sous Licence Ouverte 2.0.
+- Le code de l'application n'a pas de licence de réutilisation : aucune licence des données météo ne confère de droit sur le code.
 
 Références :
 - Open-Meteo : https://open-meteo.com/en/docs
 - Infoclimat : https://www.infoclimat.fr/api-previsions-meteo.html
-- MET Norway : https://api.met.no/doc/locationforecast/datamodel et https://api.met.no/doc/locationforecast/FAQ
+- MET Norway : https://api.met.no/doc/locationforecast/datamodel, https://api.met.no/doc/locationforecast/FAQ, https://api.met.no/doc/TermsOfService et https://api.met.no/doc/License
+- Météo-France : https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires
