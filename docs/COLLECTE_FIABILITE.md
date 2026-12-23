@@ -48,7 +48,7 @@ Le seuil minimal des scores continus est de 24 observations valides par variable
 
 ## Fichiers conservés
 
-- `data/reliability-forecasts.json` : prévisions brutes avec rétention de 7 jours.
+- `data/reliability-forecasts.json.gz` : prévisions brutes compressées avec rétention de 7 jours. Le collecteur sait lire l'ancien fichier JSON non compressé et le migre lors de la prochaine collecte.
 - `data/reliability-aggregates.json` : statistiques mensuelles compactes et clés de déduplication.
 - `data/reliability-summary.json` : résumé public consommé par l'application.
 
