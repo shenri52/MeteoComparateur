@@ -12,7 +12,6 @@ Mise à jour : 23 décembre 2026. Version préparée : 0.16.2 (pas encore publi�
 - [ ] Étudier la recommandation automatique du meilleur modèle.
 
 ### Fiabilité météo
-- [ ] Valider la correction qui restaure les données depuis `reliability-data` avant chaque collecte.
 - [ ] Surveiller les collectes et les erreurs réseau.
 - [ ] Vérifier la purge réelle après sept jours.
 - [ ] Surveiller la croissance de l'historique Git.
