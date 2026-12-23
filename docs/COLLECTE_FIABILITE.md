@@ -4,6 +4,8 @@
 
 Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les six heures, à la minute 17 UTC. Il peut aussi être lancé manuellement et ne dépend jamais de l'ouverture de l'application.
 
+Avant chaque collecte, le workflow restaure les trois fichiers de données depuis la branche dédiée `reliability-data`. Le collecteur travaille donc sur le dernier historique publié, puis republie les fichiers consolidés sur cette même branche. Cette branche est la source de vérité pour les archives et le résumé ; les copies présentes sur `main` ne servent que de fichiers initiaux/de secours.
+
 ## Communes de référence
 
 Le collecteur interroge l'API officielle geo.api.gouv.fr et sélectionne une seule commune proche du centroïde géographique de chaque département métropolitain. Les points explicitement configurés (Chaumont, Laon et Notre-Dame-de-Monts) restent prioritaires dans leurs départements. Les départements ultramarins sont exclus de ce premier réseau de référence afin de ne pas produire de scores artificiels pour les zones non couvertes par les modèles météo retenus.
