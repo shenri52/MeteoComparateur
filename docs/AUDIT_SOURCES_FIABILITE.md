@@ -1,6 +1,6 @@
 # Audit des sources de fiabilité
 
-Dernière révision : 22/12/2026.
+Dernière révision : 23/12/2026.
 
 ## Source d'observation retenue : Météo-France / data.gouv.fr
 
@@ -28,7 +28,7 @@ Pour réduire le risque de manquer une station située juste de l'autre côté d
 - Le seuil minimal d'affichage d'un score de classement est de 24 échantillons.
 - Les moyennes générales sont équilibrées par ville, et non par nombre brut d'observations.
 
-Les données brutes de prévision sont conservées 14 jours. Les agrégats mensuels compacts restent disponibles à long terme. Les CSV d'observation ne sont pas conservés dans le dépôt.
+Les données brutes de prévision sont conservées 7 jours. Les agrégats mensuels compacts restent disponibles à long terme. Les CSV d'observation ne sont pas conservés dans le dépôt. Les agrégats mensuels compacts restent disponibles à long terme. Les CSV d'observation ne sont pas conservés dans le dépôt.
 
 ## Choix de la station
 
@@ -46,17 +46,17 @@ Cette vérification porte sur les conversions présentes dans le code. Elle ne r
 
 | Source | Température | Vent | Précipitations | Horodatage / fenêtre |
 |---|---|---|---|---|
-| Météo-France AROME HD via Open-Meteo | °C | km/h par défaut de l'API | mm, cumul de l'heure précédente | L'application transforme actuellement les heures locales renvoyées en instants. Le collecteur central, lui, demande UTC explicitement. |
-| Météo Allemagne ICON EU via Open-Meteo | °C | km/h par défaut de l'API | mm, cumul de l'heure précédente | Même traitement que pour AROME. |
+| Météo-France AROME HD via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | L'application demande UTC et des timestamps Unix, puis convertit les instants en heure locale uniquement pour l'affichage. |
+| ICON (DWD) via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Même traitement UTC/timestamps Unix que pour AROME. |
 | Infoclimat GFS | Kelvin convertis en °C par soustraction de 273,15 | km/h, pas de conversion nécessaire | mm sur 3 heures | Les clés JSON sont d'abord interprétées comme instants ISO, sinon comme dates locales du fuseau de la ville. Le fuseau exact des clés doit encore être confirmé sur plusieurs réponses réelles. |
 | MET Norway / ECMWF | °C | m/s convertis en km/h par multiplication par 3,6 | mm pour la période suivante | Les dates sont lues avec leur décalage UTC. L'application n'utilise que `next_1_hours` pour la pluie ; si seule une période de 6 h existe, la pluie reste absente plutôt que d'être artificiellement transformée en cumul horaire. |
-| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. |
+| UKMO Global via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Données UKMO sous CC BY-SA 4.0 ; retard d'environ 4 h et mise à jour toutes les 6 h. Pas inclus dans le score centralisé. |\n| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. Licence Ouverte 2.0. |
 
 ### Points déjà vérifiés
 
 - Infoclimat documente explicitement la température en Kelvin, le vent moyen en km/h et la pluie en mm sur 3 h ; les conversions actuelles de son client sont cohérentes.
 - MET Norway documente le vent en m/s, la température en Celsius et les précipitations en mm sur des périodes `next_1_hours`, `next_6_hours` ou `next_12_hours`. Le facteur 3,6 appliqué au vent est correct.
-- Open-Meteo documente la température en °C, le vent en km/h par défaut et la pluie horaire comme un cumul de l'heure précédente. Le code de l'application s'appuie encore sur les unités par défaut ; il sera préférable de les demander explicitement.
+- Open-Meteo documente la température en °C, le vent en km/h et la pluie horaire comme un cumul de l'heure précédente. L'application demande explicitement les unités, UTC et les timestamps Unix.
 - Le collecteur central demande déjà `timezone=UTC` et `wind_speed_unit=kmh` à Open-Meteo ; les horodatages du collecteur sont donc traités indépendamment du fuseau d'affichage du téléphone.
 
 ### Anomalies et contrôles à terminer
@@ -83,3 +83,13 @@ Références techniques officielles :
 ## Conclusion
 
 Météo-France / data.gouv.fr constitue la source principale pour les observations horaires françaises. Le réseau métropolitain d'une commune par département fournit un échantillon national compact. La recherche multi-départements améliore la couverture autour de chaque point, tandis que le calcul séparé des deux stations évite de mélanger leurs séries. Les résultats devront être observés sur plusieurs semaines avant de conclure à un classement robuste des modèles.
+
+
+## Conditions d'utilisation vérifiées — 23/12/2026
+
+- **Open-Meteo :** l'API gratuite est réservée à l'usage non commercial. Limites publiées : 10 000 appels/jour, 5 000/heure et 600/minute. Les données AROME et ICON sont sous CC BY 4.0 avec attribution et lien vers la licence. UKMO Global est une exception : CC BY-SA 4.0 et partage à l'identique des produits dérivés.
+- **Infoclimat :** usage non commercial ; moins de 5 000 requêtes/24 h et moins d'une requête/seconde ; l'application doit mentionner et lier Infoclimat.
+- **MET Norway :** données sous CC BY 4.0 et NLOD 2.0 ; attribution, User-Agent identifiable avec moyen de contact, respect des en-têtes de cache et des intervalles de requête.
+- **Météo-France / data.gouv.fr :** observations horaires sous Licence Ouverte 2.0, avec attribution Météo-France.
+
+L'application est personnelle, gratuite et sans publicité : l'usage actuel est compatible avec les restrictions non commerciales d'Open-Meteo et d'Infoclimat. Une évolution vers la publicité, un abonnement ou un usage professionnel nécessiterait une nouvelle vérification et probablement une offre adaptée.
