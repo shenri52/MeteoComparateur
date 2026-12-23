@@ -116,7 +116,7 @@ object MetNorwayClient {
         try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = BoundedIo.readText(stream, 4L * 1024L * 1024L)
             if (status !in 200..299) {
                 val reason = when (status) {
                     403 -> "accès refusé (identification de l’application)"
