@@ -15,20 +15,28 @@ object WeatherCachePruner {
         timestampSuffix: String,
         ttlMillis: Long,
         maxEntries: Int,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        expirySuffix: String? = null
     ) {
         val all = preferences.all
         val editor = preferences.edit()
         val validEntries = mutableListOf<Pair<String, Long>>()
 
         all.keys
-            .filter { it.startsWith(dataKeyPrefix) && !it.endsWith(timestampSuffix) }
+            .filter {
+                it.startsWith(dataKeyPrefix) &&
+                    !it.endsWith(timestampSuffix) &&
+                    (expirySuffix == null || !it.endsWith(expirySuffix))
+            }
             .forEach { dataKey ->
                 val timestampKey = dataKey + timestampSuffix
                 val fetchedAt = all[timestampKey] as? Long
-                if (fetchedAt == null || fetchedAt > nowMillis || nowMillis - fetchedAt >= ttlMillis) {
+                val expiryAt = expirySuffix?.let { all[dataKey + it] as? Long }
+                    ?: fetchedAt?.plus(ttlMillis)
+                if (fetchedAt == null || fetchedAt > nowMillis || expiryAt == null || nowMillis >= expiryAt) {
                     editor.remove(dataKey)
                     editor.remove(timestampKey)
+                    expirySuffix?.let { editor.remove(dataKey + it) }
                 } else {
                     validEntries += dataKey to fetchedAt
                 }
@@ -42,6 +50,16 @@ object WeatherCachePruner {
                 if (!all.containsKey(dataKey)) editor.remove(timestampKey)
             }
 
+        // Remove expiry records whose cache payload has already disappeared.
+        if (expirySuffix != null) {
+            all.keys
+                .filter { it.startsWith(dataKeyPrefix) && it.endsWith(expirySuffix) }
+                .forEach { expiryKey ->
+                    val dataKey = expiryKey.removeSuffix(expirySuffix)
+                    if (!all.containsKey(dataKey)) editor.remove(expiryKey)
+                }
+        }
+
         // Bound storage even if the user has consulted many different cities.
         validEntries
             .sortedByDescending { it.second }
@@ -49,6 +67,7 @@ object WeatherCachePruner {
             .forEach { (dataKey, _) ->
                 editor.remove(dataKey)
                 editor.remove(dataKey + timestampSuffix)
+                expirySuffix?.let { editor.remove(dataKey + it) }
             }
 
         editor.apply()
