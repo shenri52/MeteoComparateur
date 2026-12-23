@@ -1,24 +1,21 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 23 décembre 2026. Version préparée : 0.16.2 (pas encore publiée).
+Mise à jour : 23 décembre 2026. Version préparée : 0.16.3 (en attente de validation et de publication).
 
 ## Reste à faire
 
 ### Application
-- [ ] Tester sur le HONOR : mise à jour intégrée, installation depuis la copie privée, sections de pluie, écran À propos et liens des fournisseurs.
-- [ ] Vérifier l'interface sur les petits écrans.
-- [ ] Tester l'actualisation et le comportement lorsque certains fournisseurs sont indisponibles.
+- [ ] Tester sur le HONOR la version 0.16.3 : légendes des cinq modèles, ordre et libellés des pluies, largeur du graphique, page À propos et boutons.
 - [ ] Étudier la recommandation automatique du meilleur modèle.
 
 ### Fiabilité météo
-- [ ] Vérifier que la collecte après fusion restaure et conserve correctement l'historique.
-- [ ] Surveiller les erreurs réseau et la croissance de l'historique.
+- [ ] Confirmer que la collecte après fusion restaure et conserve correctement l'historique.
+- [ ] Surveiller les erreurs réseau et la croissance des archives.
 - [ ] Vérifier la purge réelle des prévisions brutes après sept jours.
-- [ ] Attendre plusieurs semaines de données, puis valider les premiers scores et les calculs.
+- [ ] Attendre suffisamment de données pour valider les premiers scores et les calculs.
 
-### Sécurité et maintenance
-- [ ] Supprimer les deux branches devenues inutiles après vérification : `maintenance/fix-reliability-history-source` et `feature/ukmo-global-model`.
-- [ ] **En dernier uniquement : effectuer une vérification de sécurité finale, incluant le scan complet de l'historique Git. Ne pas relancer ce contrôle avant que toutes les autres tâches de la feuille de route soient terminées.**
+### Sécurité finale
+- [ ] **En toute dernière étape : scan complet de sécurité de l'historique Git. Ne pas le relancer avant la fin de toutes les autres tâches.**
 
 La revue périodique des dépendances et des permissions est automatisée chaque semaine par GitHub Actions. Le dépôt ne contient volontairement pas de licence de réutilisation du code source.
 
@@ -35,6 +32,6 @@ La préparation technique, les PR, les contrôles CI, la fusion et la compilatio
 **C — tests sur le HONOR**
 1. Installer la mise à jour depuis l'application ou la Release.
 2. Vérifier les fonctions modifiées et les écrans principaux.
-3. Confirmer que l'application démarre, que les fournisseurs répondent et que le téléchargement temporaire est nettoyé après installation réussie.
+3. Confirmer que le téléchargement temporaire est nettoyé après installation réussie.
 
 Ne publier la Release qu'après confirmation que le build de confiance sur `main` est réussi et que le certificat de l'APK correspond à l'empreinte attendue.
