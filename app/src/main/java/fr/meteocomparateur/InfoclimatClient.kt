@@ -46,6 +46,8 @@ object InfoclimatClient {
     private fun fetch(latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
         respectRateLimit()
         val ll = String.format(Locale.US, "%.5f,%.5f", latitude, longitude)
+        // _auth et _c sont des paramètres publics fournis avec le lien API GFS d’Infoclimat.
+        // Ils ne sont pas des secrets d’accès au téléphone ; leur usage partage le quota du service.
         val address = "https://www.infoclimat.fr/public-api/gfs/json?_ll=" +
             java.net.URLEncoder.encode(ll, "UTF-8") +
             "&_auth=BB4AFwF%2FAyEALQcwB3EAKQBoAzZcKgYhB3tRMgtuAn8GbQdmBGRcOlQ6USwPIAE3U35UNwswCDgAawF5XC5TMgRuAGwBagNkAG8HYgcoACsALgNiXHwGIQdsUTQLeAJnBmEHfQRkXDhUJVExDz0BNVN%2FVCsLNQg3AGoBYVw5UzUEYwBgAWsDZABwB3oHMQBmADEDalxiBjsHZVFgCzcCZwY2B2sEY1w8VCVRNg8%2BATZTZVQ8Cz0IMABkAXlcLlNJBBQAeQEiAyMAOgcjByoAYQBtAzc%3D" +
