@@ -20,7 +20,7 @@ Application Android native, gratuite et légère, destinée à comparer les pré
 - Deux stations Météo-France candidates les plus proches, dans un rayon de 80 km, évaluées séparément.
 - Comparaison des prévisions et observations après 96 heures de recul.
 - Scores MAE, biais et RMSE pour température, vent et précipitations lorsque les fenêtres horaires sont complètes.
-- Rétention de 14 jours pour les prévisions brutes et conservation des agrégats mensuels.
+- Rétention de 7 jours pour les prévisions brutes et conservation des agrégats mensuels.
 - Les données CSV départementales sont temporaires sur GitHub Actions et ne sont pas intégrées au dépôt.
 
 ## 4. Batterie et réseau
