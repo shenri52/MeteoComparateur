@@ -28,7 +28,8 @@ Le workflow `.github/workflows/reliability-collection.yml` s'exécute toutes les
 - récupère AROME HD, ICON EU et MET Norway ;
 - compare les valeurs horaires aux observations Météo-France après 96 heures ;
 - calcule température, vent et précipitations sur des fenêtres horaires complètes ;
-- conserve les prévisions brutes 14 jours et les agrégats mensuels au-delà.
+- restaure les données depuis `reliability-data` avant chaque exécution, puis y republie les archives et le résumé ;
+- conserve les prévisions brutes 7 jours et les agrégats mensuels au-delà.
 
 Les deux stations les plus proches sont évaluées séparément. La première station candidate est utilisée par défaut dans la fiabilité générale. Les départements ultramarins sont exclus de ce premier réseau de référence métropolitain.
 
