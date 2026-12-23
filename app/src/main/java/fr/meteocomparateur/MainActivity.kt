@@ -246,6 +246,18 @@ class MainActivity : Activity() {
         content.addView(providersContainer)
         reliabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         content.addView(reliabilityContainer)
+        val sourceAttribution = label(
+            "Sources météo : Open-Meteo (AROME / ICON : CC BY 4.0 ; UKMO : CC BY-SA 4.0) · Infoclimat · MET Norway.\nhttps://open-meteo.com/en/license · https://www.infoclimat.fr/api-previsions-meteo.html · https://api.met.no/doc/License",
+            10f, muted
+        ).apply {
+            gravity = Gravity.CENTER
+            autoLinkMask = android.text.util.Linkify.WEB_URLS
+            linksClickable = true
+            setLinkTextColor(blue)
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            setPadding(dp(4), dp(12), dp(4), dp(4))
+        }
+        content.addView(sourceAttribution, LinearLayout.LayoutParams(-1, -2))
         val displayedVersion = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull()?.let { "Version $it" } ?: "Version inconnue"
