@@ -1073,6 +1073,9 @@ class MainActivity : Activity() {
 
         // GFS/Infoclimat fournit uniquement des cumuls sur 3 h, pas de valeur horaire.
         addRainHeading("tranche 1 h")
+        comparisonContainer.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette heure. GFS (Infoclimat) n'est pas compté ici car il fournit uniquement des cumuls sur 3 h.", 10f, muted).apply {
+            setPadding(0, 0, 0, dp(6))
+        })
         addModelLegend(comparisonContainer)
 
         val hourlyMaps = hourlyModelIndexes.associateWith { index ->
@@ -1118,7 +1121,6 @@ class MainActivity : Activity() {
                 hourlyCard.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
             }
         }
-        hourlyCard.addView(label("X/${hourlyModelIndexes.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette heure. GFS (Infoclimat) n'est pas compté ici car il fournit uniquement des cumuls sur 3 h.", 10f, muted))
         comparisonContainer.addView(hourlyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         // Pluie horaire : même représentation par segments que la section 3 h.
@@ -1191,7 +1193,7 @@ class MainActivity : Activity() {
             // Utiliser presque toute la largeur de la carte, avec des marges symétriques.
             // Les libellés de température restent dans la marge gauche, avant l'axe.
             val left = dp(20).toFloat()
-            val right = width - dp(20).toFloat()
+            val right = width - dp(12).toFloat()
             val top = dp(10).toFloat()
             val bottom = height - dp(35).toFloat()
             val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
