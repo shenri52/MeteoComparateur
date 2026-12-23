@@ -343,7 +343,7 @@ class MainActivity : Activity() {
                 val summary = try {
                     val code = connection.responseCode
                     val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val body = stream?.let { BoundedIo.readText(it, 2L * 1024L * 1024L) }.orEmpty()
                     if (code !in 200..299) throw IllegalStateException("Serveur de statistiques : HTTP $code.")
                     org.json.JSONObject(body)
                 } finally { connection.disconnect() }
