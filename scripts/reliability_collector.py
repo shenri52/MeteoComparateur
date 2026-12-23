@@ -864,6 +864,10 @@ def main():
         for field in ("temperature", "wind", "precipitation"):
             for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                 target[field][metric_key] += values[field][metric_key]
+        for field in ("precipitation_event", "precipitation_event_0_6h", "precipitation_event_6_24h"):
+            source_stats = values.get(field, empty_event_stats())
+            for metric_key in ("n", "hits", "misses", "false_alarms"):
+                target[field][metric_key] += source_stats[metric_key]
     general_scores = []
     for (city_id, city_name, station_id, station_name, provider), values in city_totals.items():
         temp_result = metric(values["temperature"])
@@ -896,7 +900,7 @@ def main():
         "rain_event_threshold_mm": RAIN_EVENT_THRESHOLD_MM,
         "minimum_rain_events_for_ranking": MIN_RAIN_EVENTS_FOR_RANKING,
         "station_selection": "Les deux stations Météo-France les plus proches (80 km maximum) sont évaluées séparément. L'application peut choisir localement la station dont elle affiche les scores ; reference_station_id définit la station par défaut.",
-        "method": "Scores calculés séparément pour chacune des deux stations candidates, sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les moyennes générales doivent donner le même poids à chaque ville.",
+        "method": "Scores calculés séparément pour chacune des deux stations candidates, sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité et délai de 96 h. Température, vent et cumul de pluie : MAE/biais/RMSE. Pluie événementielle : CSI (hits / hits + misses + fausses alertes), seuil 0,1 mm, heures sèches correctes exclues, séparé en échéances 0-6 h et 6-24 h. Les moyennes nationales donnent le même poids à chaque ville.",
         "cities": city_status,
         "general_scores": general_scores,
         "monthly_scores": monthly_scores,
