@@ -61,6 +61,6 @@ Points de vigilance :
 1. conserver les crédits et liens de licence dans À propos ;
 2. ne pas transformer l'application en service commercial ou financé par la publicité sans revoir les droits Open-Meteo et Infoclimat ;
 3. traiter les données et résultats dérivés d'UKMO sous CC BY-SA 4.0 ou licence compatible ;
-5. revérifier ces conditions avant toute diffusion à un public plus large ou changement de modèle.
+4. revérifier ces conditions avant toute diffusion à un public plus large ou changement de modèle.
 
 Aucun jeton fournisseur personnel n'est nécessaire dans la version actuelle. La clé Android de signature conservée dans GitHub Actions est un secret technique distinct et ne doit jamais être publiée.
