@@ -28,7 +28,7 @@ Pour réduire le risque de manquer une station située juste de l'autre côté d
 - Le seuil minimal d'affichage d'un score de classement est de 24 échantillons.
 - Les moyennes générales sont équilibrées par ville, et non par nombre brut d'observations.
 
-Les données brutes de prévision sont conservées 7 jours. Les agrégats mensuels compacts restent disponibles à long terme. Les CSV d'observation ne sont pas conservés dans le dépôt. Les agrégats mensuels compacts restent disponibles à long terme. Les CSV d'observation ne sont pas conservés dans le dépôt.
+Les données brutes de prévision sont conservées 7 jours. Les agrégats mensuels compacts restent disponibles à long terme. Les CSV d'observation ne sont pas conservés dans le dépôt.
 
 ## Choix de la station
 
@@ -40,7 +40,7 @@ Les deux stations candidates sont calculées et archivées séparément. Le rés
 
 Infoclimat dispose de données d'observation intéressantes, notamment des stations du réseau StatIC. Toutefois, l'accès Open Data nécessite un jeton et peut associer ce jeton à une adresse IP. Les runners GitHub hébergés n'offrent pas une adresse IP sortante fixe par défaut. La source n'est donc pas intégrée à la collecte automatisée tant qu'une solution d'accès compatible n'est pas validée.
 
-## Vérification technique des unités et des échéances — 22/12/2026
+## Vérification technique des unités et des échéances — 23/12/2026
 
 Cette vérification porte sur les conversions présentes dans le code. Elle ne remplace pas encore le contrôle de séries réelles sur plusieurs jours.
 
@@ -48,9 +48,10 @@ Cette vérification porte sur les conversions présentes dans le code. Elle ne r
 |---|---|---|---|---|
 | Météo-France AROME HD via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | L'application demande UTC et des timestamps Unix, puis convertit les instants en heure locale uniquement pour l'affichage. |
 | ICON (DWD) via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Même traitement UTC/timestamps Unix que pour AROME. |
-| Infoclimat GFS | Kelvin convertis en °C par soustraction de 273,15 | km/h, pas de conversion nécessaire | mm sur 3 heures | Les clés JSON sont d'abord interprétées comme instants ISO, sinon comme dates locales du fuseau de la ville. Le fuseau exact des clés doit encore être confirmé sur plusieurs réponses réelles. |
+| Infoclimat GFS | Kelvin convertis en °C par soustraction de 273,15 | km/h, pas de conversion nécessaire | mm sur 3 heures | Les clés JSON sont d'abord interprétées comme instants ISO, sinon comme dates locales du fuseau de la ville. Le fuseau exact des clés reste à confirmer par contrôle de séries réelles sur plusieurs jours. |
 | MET Norway / ECMWF | °C | m/s convertis en km/h par multiplication par 3,6 | mm pour la période suivante | Les dates sont lues avec leur décalage UTC. L'application n'utilise que `next_1_hours` pour la pluie ; si seule une période de 6 h existe, la pluie reste absente plutôt que d'être artificiellement transformée en cumul horaire. |
-| UKMO Global via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Données UKMO sous CC BY-SA 4.0 ; retard d'environ 4 h et mise à jour toutes les 6 h. Pas inclus dans le score centralisé. |\n| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. Licence Ouverte 2.0. |
+| UKMO Global via Open-Meteo | °C explicitement demandé | km/h explicitement demandé | mm, cumul de l'heure précédente | Données UKMO sous CC BY-SA 4.0 ; retard d'environ 4 h et mise à jour toutes les 6 h. Pas inclus dans le score centralisé. 
+| Observations Météo-France | °C | m/s convertis en km/h par multiplication par 3,6 | RR1 en mm lorsque la qualité et la fenêtre horaire sont valides | Les dates du collecteur sont interprétées en UTC ; les codes qualité filtrent les mesures non exploitables. Licence Ouverte 2.0. |
 
 ### Points déjà vérifiés
 
@@ -61,15 +62,14 @@ Cette vérification porte sur les conversions présentes dans le code. Elle ne r
 
 ### Anomalies et contrôles à terminer
 
-1. **Changement d'heure (Open-Meteo, application Android).** L'application demande actuellement les heures dans le fuseau local puis reconstruit les instants depuis des dates locales sans offset. La documentation Open-Meteo précise que l'offset renvoyé est fixe dans la réponse, même si un changement d'heure intervient dans la période. Il faut passer la récupération de l'application en timestamps Unix/UTC, puis convertir uniquement pour l'affichage. C'est un correctif à faire avant de déclarer l'alignement horaire totalement robuste.
-2. **Cumul de pluie Infoclimat.** Le tableau actuel découpe les 24 h en blocs de 3 h à partir de l'heure de départ de l'application, alors que les cumuls Infoclimat sont des fenêtres de 3 h propres à ses échéances. Le code doit comparer des fenêtres strictement identiques et exclure les périodes qui chevauchent le début ou la fin de l'horizon.
-3. **Précipitations dans la fiabilité.** Le collecteur lit RR1 et QRR1 et ne score que les fenêtres horaires complètes et compatibles avec la prévision.
-4. **Contrôle réel multi-jours.** Une revue du code ne prouve pas encore la stabilité des valeurs. Il reste à comparer des relevés sur plusieurs jours, relever les valeurs nulles, les erreurs HTTP, les trous de série et les décalages d'une heure ou de trois heures.
+1. **Contrôle réel multi-jours.** Une revue du code ne prouve pas encore la stabilité des valeurs. Il reste à comparer des relevés sur plusieurs jours, relever les valeurs nulles, les erreurs HTTP, les trous de série et les décalages d'une heure ou de trois heures.
+2. **Cache MET Norway.** Le client respecte désormais l'expiration HTTP `Expires` et `Cache-Control: max-age` lorsqu'ils sont fournis, avec un délai minimal local de trois heures correspondant à la moitié de l'intervalle de mise à jour hors zone nordique. Le nettoyage du cache conserve cette date d'expiration. Il reste à confirmer ce comportement sur des réponses réelles.
 
 Références techniques officielles :
 - Open-Meteo : https://open-meteo.com/en/docs
 - Infoclimat : https://www.infoclimat.fr/api-previsions-meteo.html
 - MET Norway : https://api.met.no/doc/locationforecast/datamodel et https://api.met.no/doc/locationforecast/FAQ
+
 
 ## Limites et prochaines validations
 
