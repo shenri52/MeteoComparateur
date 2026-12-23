@@ -1,6 +1,12 @@
 name: Contrôle qualité des stations et observations
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/check_reliability_quality.py"
+      - ".github/workflows/reliability-quality.yml"
   schedule:
     - cron: "41 7 * * *"
   workflow_dispatch:
@@ -9,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: reliability-quality-monitor
+  group: reliability-quality-monitor-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
