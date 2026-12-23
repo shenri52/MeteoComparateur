@@ -28,7 +28,7 @@ Le fichier JKS est sauvegardé hors ligne par le propriétaire. Les valeurs des 
 - Les Pull Requests utilisent une clé temporaire ; elles ne reçoivent pas les secrets de signature.
 - Les builds de confiance sur `main` et les Releases utilisent le keystore dédié.
 - Le workflow de Release vérifie l'empreinte du keystore et celle de l'APK avant publication.
-- Les mots de passe ne sont plus exportés via `GITHUB_ENV`. Ils sont fournis uniquement à l'étape de compilation/vérification de l'APK ; les actions tierces suivantes ne les reçoivent pas.
+- Les mots de passe ne sont plus exportés via `GITHUB_ENV`. Le mot de passe du keystore est limité aux étapes shell de décodage/validation et de compilation ; le mot de passe de la clé privée est limité à la compilation. Les actions tierces de configuration Gradle et de publication ne les reçoivent pas.
 
 ## Conséquence d'un changement de clé
 
