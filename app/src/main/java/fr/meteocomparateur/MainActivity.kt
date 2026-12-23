@@ -1068,7 +1068,7 @@ class MainActivity : Activity() {
         }
         chart.addView(legend)
         comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(4) })
-        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
+
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
 
         // Pluie horaire : même représentation par segments que la section 3 h.
