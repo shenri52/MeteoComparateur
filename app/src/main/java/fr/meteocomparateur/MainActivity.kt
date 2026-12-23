@@ -1112,20 +1112,13 @@ class MainActivity : Activity() {
                     val isRain = results[modelPosition] == true
                     val isAvailable = results[modelPosition] != null
                     bar.addView(View(this@MainActivity).apply {
-                        setBackgroundColor(if (isRain) Color.rgb(41,151,213) else rainEmptyColor)
+                        setBackgroundColor(if (isRain) colors[index] else rainEmptyColor)
                         alpha = if (isAvailable) 1f else 0.35f
-                    }, LinearLayout.LayoutParams(0, dp(14), 1f).apply { rightMargin = dp(3) })
+                    }, LinearLayout.LayoutParams(0, dp(12), 1f).apply { rightMargin = dp(3) })
                 }
-                row.addView(bar, LinearLayout.LayoutParams(0, dp(16), 0.82f).apply { leftMargin = dp(6) })
-                val rainyDots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                hourlyModelIndexes.forEachIndexed { modelPosition, modelIndex ->
-                    rainyDots.addView(View(this@MainActivity).apply {
-                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (results[modelPosition] == true) colors[modelIndex] else Color.TRANSPARENT) }
-                    }, LinearLayout.LayoutParams(dp(6), dp(6)).apply { marginStart = dp(1); marginEnd = dp(1) })
-                }
-                row.addView(rainyDots, LinearLayout.LayoutParams(dp(36), dp(12)))
+                row.addView(bar, LinearLayout.LayoutParams(0, dp(14), 0.72f).apply { leftMargin = dp(6) })
                 row.addView(label(rainLabel, 10f, ink, true).apply { gravity = Gravity.CENTER },
-                    LinearLayout.LayoutParams(dp(48), -2).apply { marginStart = dp(3) })
+                    LinearLayout.LayoutParams(dp(48), -2).apply { marginStart = dp(10) })
                 hourlyCard.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
             }
         }
@@ -1165,18 +1158,11 @@ class MainActivity : Activity() {
             row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (i in sources.indices) bar.addView(View(this@MainActivity).apply {
-                setBackgroundColor(if (blockResults[i] == true) Color.rgb(41,151,213) else rainEmptyColor)
+                setBackgroundColor(if (blockResults[i] == true) colors[i] else rainEmptyColor)
                 alpha = if (blockResults[i] != null) 1f else 0.35f
-            }, LinearLayout.LayoutParams(0,dp(14),1f).apply { rightMargin = dp(3) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(16),0.82f).apply { leftMargin = dp(6) })
-            val rainyDots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            sources.indices.forEach { modelIndex ->
-                rainyDots.addView(View(this@MainActivity).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (blockResults[modelIndex] == true) colors[modelIndex] else Color.TRANSPARENT) }
-                }, LinearLayout.LayoutParams(dp(6), dp(6)).apply { marginStart = dp(1); marginEnd = dp(1) })
-            }
-            row.addView(rainyDots, LinearLayout.LayoutParams(dp(42), dp(12)))
-            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(3) })
+            }, LinearLayout.LayoutParams(0,dp(12),1f).apply { rightMargin = dp(3) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(14),0.72f).apply { leftMargin = dp(6) })
+            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(10) })
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
         rainCard.addView(label("X/${sources.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
