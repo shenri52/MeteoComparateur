@@ -18,6 +18,7 @@ on:
       - "settings.gradle"
       - "settings.gradle.kts"
       - ".github/workflows/build-apk.yml"
+      - ".github/workflows/reliability-collection.yml"
   pull_request:
     branches:
       - main
@@ -33,6 +34,7 @@ on:
       - "settings.gradle"
       - "settings.gradle.kts"
       - ".github/workflows/build-apk.yml"
+      - ".github/workflows/reliability-collection.yml"
   workflow_dispatch:
 
 permissions:
