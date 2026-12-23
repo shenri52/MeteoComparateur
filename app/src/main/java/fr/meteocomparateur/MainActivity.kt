@@ -1116,9 +1116,9 @@ class MainActivity : Activity() {
                         alpha = if (isAvailable) 1f else 0.35f
                     }, LinearLayout.LayoutParams(0, dp(12), 1f).apply { rightMargin = dp(3) })
                 }
-                row.addView(bar, LinearLayout.LayoutParams(0, dp(14), 0.72f).apply { leftMargin = dp(6) })
+                row.addView(bar, LinearLayout.LayoutParams(0, dp(14), 1f).apply { leftMargin = dp(6); rightMargin = dp(6) })
                 row.addView(label(rainLabel, 10f, ink, true).apply { gravity = Gravity.CENTER },
-                    LinearLayout.LayoutParams(dp(48), -2).apply { marginStart = dp(10) })
+                    LinearLayout.LayoutParams(dp(48), -2))
                 hourlyCard.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
             }
         }
@@ -1161,8 +1161,8 @@ class MainActivity : Activity() {
                 setBackgroundColor(if (blockResults[i] == true) colors[i] else rainEmptyColor)
                 alpha = if (blockResults[i] != null) 1f else 0.35f
             }, LinearLayout.LayoutParams(0,dp(12),1f).apply { rightMargin = dp(3) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(14),0.72f).apply { leftMargin = dp(6) })
-            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(10) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(14),1f).apply { leftMargin = dp(6); rightMargin = dp(6) })
+            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2))
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
         rainCard.addView(label("X/${sources.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
