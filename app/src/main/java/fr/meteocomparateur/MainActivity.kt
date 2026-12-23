@@ -449,14 +449,7 @@ class MainActivity : Activity() {
                         .putLong("last_successful_update_check", System.currentTimeMillis()).apply()
                 }
                 val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
-                fun parts(value: String) = Regex("[0-9]+").findAll(value).map { it.value.toInt() }.toList()
-                val currentParts = parts(current)
-                val latestParts = parts(tag)
-                val newer = (0 until maxOf(currentParts.size, latestParts.size)).firstNotNullOfOrNull { index ->
-                    val a = currentParts.getOrElse(index) { 0 }
-                    val b = latestParts.getOrElse(index) { 0 }
-                    if (a == b) null else b > a
-                } ?: false
+                val newer = UpdateSecurity.isNewerVersion(current, tag)
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     if (!newer) {
@@ -506,20 +499,9 @@ class MainActivity : Activity() {
     }
 
     private fun verifyDownloadedUpdate(apkFile: java.io.File, expectedSha256: String?): Boolean {
-        if (expectedSha256 == null || !expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) return false
-        val fileDigest = runCatching {
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
-            apkFile.inputStream().use { input ->
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-            digest.digest().joinToString("") { "%02x".format(it) }
-        }.getOrNull() ?: return false
-        if (!fileDigest.equals(expectedSha256, ignoreCase = true)) return false
+        if (!UpdateSecurity.isValidSha256(expectedSha256)) return false
+        val fileDigest = UpdateSecurity.sha256File(apkFile) ?: return false
+        if (!UpdateSecurity.matchesSha256(fileDigest, expectedSha256)) return false
 
         val archive = runCatching {
             packageManager.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
