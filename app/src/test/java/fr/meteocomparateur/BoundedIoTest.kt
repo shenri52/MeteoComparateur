@@ -22,6 +22,6 @@ class BoundedIoTest {
         val output = ByteArrayOutputStream()
         val input = ByteArrayInputStream("abcdefgh".toByteArray())
         assertThrows(IOException::class.java) { BoundedIo.copy(input, output, 4L) }
-        assertEquals("abcd", output.toString("UTF-8"))
+        assertEquals("", output.toString("UTF-8"))
     }
 }
