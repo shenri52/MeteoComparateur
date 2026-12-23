@@ -1137,7 +1137,7 @@ class MainActivity : Activity() {
                 }
                 hourlyTable.addView(row, LinearLayout.LayoutParams(-1, -2))
             }
-            val hourlyHeaders = mutableListOf("Heure" to null)
+            val hourlyHeaders = mutableListOf<Pair<String, Int?>>("Heure" to null)
             hourlyModelIndexes.forEach { index ->
                 hourlyHeaders.add(when (sources[index].first) {
                     "Météo-France" -> "AROME"
@@ -1149,7 +1149,7 @@ class MainActivity : Activity() {
             }
             hourlyRow(hourlyHeaders, header = true)
             hourlyInstants.forEachIndexed { rowIndex, instant ->
-                val values = mutableListOf(formatHour(instant, zone) to null)
+                val values = mutableListOf<Pair<String, Int?>>(formatHour(instant, zone) to null)
                 hourlyModelIndexes.forEach { index ->
                     val amount = hourlyMaps[index]?.get(instant)
                     values.add((amount?.let { String.format(Locale.FRANCE, "%.1f", it) } ?: "—") to index)
