@@ -1057,7 +1057,7 @@ class MainActivity : Activity() {
             target.addView(legendRow, LinearLayout.LayoutParams(-1, -2))
         }
         fun addRainHeading(interval: String) {
-            val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BASELINE; setPadding(0, dp(18), 0, dp(6)) }
+            val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(18), 0, dp(6)) }
             heading.addView(title("Pluie annoncée", 18f), LinearLayout.LayoutParams(-2, -2))
             heading.addView(label("($interval)", 12f, muted).apply { setPadding(dp(6), dp(7), 0, 0) })
             comparisonContainer.addView(heading)
