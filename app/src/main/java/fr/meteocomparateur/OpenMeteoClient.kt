@@ -29,7 +29,7 @@ object OpenMeteoClient {
     fun fetchCached(context: Context, latitude: Double, longitude: Double, timezone: String, model: String, forceRefresh: Boolean = false): WeatherSnapshot {
         val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
         WeatherCachePruner.prune(prefs, "forecast_utc_v2_", "_at", CACHE_TTL_MS, maxEntries = 24)
-        val key = "forecast_utc_v2_" + model + "_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_') + "_" + timezone.hashCode()
+        val key = cacheKey(latitude, longitude, timezone, model)
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
@@ -40,6 +40,14 @@ object OpenMeteoClient {
             .putLong(key + "_at", System.currentTimeMillis()).apply()
         return fresh
     }
+
+    fun lastFetchedAt(context: Context, latitude: Double, longitude: Double, timezone: String, model: String): Long? {
+        val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
+        return prefs.getLong(cacheKey(latitude, longitude, timezone, model) + "_at", 0L).takeIf { it > 0L }
+    }
+
+    private fun cacheKey(latitude: Double, longitude: Double, timezone: String, model: String): String =
+        "forecast_utc_v2_" + model + "_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_') + "_" + timezone.hashCode()
 
     private fun encode(snapshot: WeatherSnapshot) = JSONObject().put("hourly", JSONArray().apply {
         snapshot.hourly.forEach { h ->

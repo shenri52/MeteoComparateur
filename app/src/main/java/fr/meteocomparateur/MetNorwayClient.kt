@@ -52,6 +52,12 @@ object MetNorwayClient {
         return fresh
     }
 
+    fun lastFetchedAt(context: Context, latitude: Double, longitude: Double): Long? {
+        val prefs = context.getSharedPreferences("met_norway_cache", Context.MODE_PRIVATE)
+        val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
+        return prefs.getLong("${locationKey}_fetched_at", 0L).takeIf { it > 0L }
+    }
+
     private fun toJson(value: ProviderCurrent) = JSONObject().apply {
         put("provider", value.provider)
         put("temperatureC", value.temperatureC ?: JSONObject.NULL)

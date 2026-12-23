@@ -14,6 +14,32 @@ from reliability_collector import (
 )
 
 
+class CompressedForecastArchiveTests(unittest.TestCase):
+    def test_compressed_archive_round_trip_and_legacy_cleanup(self):
+        now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+        record = {"issued_at": now.isoformat(), "city_id": "test", "models": {}}
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            compressed = root / "reliability-forecasts.json.gz"
+            legacy = root / "reliability-forecasts.json"
+            legacy.write_text('{"version":1,"records":[]}', encoding="utf-8")
+            collector.write_forecast_archive([record], now, compressed, legacy)
+            self.assertTrue(compressed.read_bytes().startswith(b"\x1f\x8b"))
+            self.assertFalse(legacy.exists())
+            loaded = collector.load_forecast_archive(compressed, legacy)
+            self.assertEqual(loaded["records"], [record])
+            self.assertEqual(loaded["retention_days"], collector.RETENTION_DAYS)
+
+    def test_legacy_json_archive_is_read_before_migration(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            compressed = root / "reliability-forecasts.json.gz"
+            legacy = root / "reliability-forecasts.json"
+            legacy.write_text('{"version":1,"records":[{"city_id":"legacy"}]}', encoding="utf-8")
+            loaded = collector.load_forecast_archive(compressed, legacy)
+            self.assertEqual(loaded["records"], [{"city_id": "legacy"}])
+
+
 class ForecastRetentionTests(unittest.TestCase):
     def test_retention_keeps_recent_records_and_drops_old_or_invalid_records(self):
         now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
@@ -187,6 +213,47 @@ class PrecipitationScoringTests(unittest.TestCase):
         )
         self.assertEqual(next(iter(aggregates.values()))["precipitation"]["n"], 0)
 
+
+
+class RainEventScoreTests(unittest.TestCase):
+    def test_event_score_ignores_dry_hours_and_splits_by_lead_time(self):
+        issued = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(days=7)
+        cases = [
+            (3, 1.0, 0.6),   # hit, short lead
+            (4, 0.0, 0.4),   # miss, short lead
+            (12, 0.8, 0.0),  # false alarm, longer lead
+            (13, 0.0, 0.0),  # correct dry forecast: excluded from event score
+        ]
+        hours = []
+        observations = {}
+        for lead, forecast, actual in cases:
+            valid = issued + timedelta(hours=lead)
+            hours.append({
+                "valid_at": valid.isoformat(),
+                "precipitation_mm": forecast,
+                "precipitation_start_at": (valid - timedelta(hours=1)).isoformat(),
+                "precipitation_end_at": valid.isoformat(),
+            })
+            observations[valid] = {"precipitation_mm": actual}
+        record = {"issued_at": issued.isoformat(), "models": {"Test model": hours}}
+        aggregates, _ = score_records(
+            [record], observations, "city-1", "Ville test",
+            {"id": "station-1", "name": "Station test"}, set()
+        )
+        values = next(iter(aggregates.values()))
+        overall = values["precipitation_event"]
+        self.assertEqual(overall, {"n": 3, "hits": 1, "misses": 1, "false_alarms": 1})
+        self.assertEqual(values["precipitation_event_0_6h"]["n"], 2)
+        self.assertEqual(values["precipitation_event_0_6h"]["hits"], 1)
+        self.assertEqual(values["precipitation_event_0_6h"]["misses"], 1)
+        self.assertEqual(values["precipitation_event_6_24h"]["n"], 1)
+        self.assertEqual(values["precipitation_event_6_24h"]["false_alarms"], 1)
+        self.assertIsNone(collector.event_metric(overall)["csi"])
+
+    def test_event_threshold_is_one_tenth_of_a_millimetre(self):
+        stats = collector.empty_event_stats()
+        collector.add_event_score(stats, 0.09, 0.10)
+        self.assertEqual(stats, {"n": 1, "hits": 0, "misses": 1, "false_alarms": 0})
 
 
 class MeteoFranceRainFieldTests(unittest.TestCase):

@@ -35,17 +35,20 @@ Pour chacune des communes :
 Les indicateurs sont calculés séparément :
 - température : MAE, biais et RMSE en °C ;
 - vent : MAE, biais et RMSE en km/h ;
-- précipitations : MAE, biais et RMSE en mm, uniquement lorsque la prévision et l'observation couvrent exactement une heure complète.
+- précipitations : MAE, biais et RMSE en mm, uniquement lorsque la prévision et l'observation couvrent exactement une heure complète ;
+- pluie événementielle : CSI (Critical Success Index), calculé sur les épisodes annoncés ou observés ; les heures sèches sans pluie annoncée sont exclues du dénominateur.
+
+Un épisode pluvieux commence à 0,1 mm/h. Le CSI vaut hits / (hits + misses + fausses alertes) : il ne récompense donc pas artificiellement les modèles qui annoncent toujours du sec. Les scores événementiels sont séparés selon l'échéance : 0 à 6 h et plus de 6 h jusqu'à 24 h. Chaque horizon attend au moins 12 cas (pluie prévue ou observée) avant d'afficher un CSI ; la pluie étant moins fréquente, cette validation peut demander plusieurs semaines.
 
 Les cumuls Open-Meteo correspondent à l'heure précédente ; les précipitations MET Norway sont associées à l'heure suivante. Le collecteur utilise l'heure de fin de la fenêtre pour retrouver l'observation Météo-France correspondante. Une fenêtre absente, incomplète ou d'une durée différente n'est pas scorée.
 
 Le contrôle qualité Météo-France est appliqué à chaque variable avant comparaison. Pour les pluies horaires, le collecteur lit RR1 (cumul de l'heure précédente, en mm) et son indicateur QRR1. Une valeur absente ou rejetée par le contrôle qualité n'est jamais remplacée par zéro.
 
-Le seuil minimal de classement est de 24 échantillons valides par variable. Les prévisions brutes sont conservées 7 jours : cela couvre le délai d'observation de 96 heures avec environ 3 jours de marge. Les agrégats mensuels consolidés sont conservés indépendamment de cette purge. Cette purge met à jour le fichier courant, mais ne supprime pas les anciennes versions déjà enregistrées dans les commits Git. L'historique Git est volontairement conservé ; aucune réécriture ni suppression d'anciens commits n'est effectuée. Le délai de 96 heures limite le risque d'utiliser des observations encore incomplètes. Les résultats restent indicatifs et doivent être suivis sur plusieurs semaines.
+Le seuil minimal des scores continus est de 24 observations valides par variable. Les prévisions brutes sont conservées 7 jours : cela couvre le délai d'observation de 96 heures avec environ 3 jours de marge. Les agrégats mensuels consolidés sont conservés indépendamment de cette purge. L'archive brute est compressée en gzip avant stockage. Le workflow avertit si elle dépasse 25 Mio et bloque une publication à partir de 40 Mio ; cette marge évite d'approcher la limite GitHub de 100 Mio et signale une croissance anormale. Cette purge met à jour le fichier courant, mais ne supprime pas les anciennes versions déjà enregistrées dans les commits Git. L'historique Git est volontairement conservé ; aucune réécriture ni suppression d'anciens commits n'est effectuée. Le délai de 96 heures limite le risque d'utiliser des observations encore incomplètes. Les résultats restent indicatifs et doivent être suivis sur plusieurs semaines.
 
 ## Fichiers conservés
 
-- `data/reliability-forecasts.json` : prévisions brutes avec rétention de 7 jours.
+- `data/reliability-forecasts.json.gz` : prévisions brutes compressées avec rétention de 7 jours. Le collecteur sait lire l'ancien fichier JSON non compressé et le migre lors de la prochaine collecte.
 - `data/reliability-aggregates.json` : statistiques mensuelles compactes et clés de déduplication.
 - `data/reliability-summary.json` : résumé public consommé par l'application.
 

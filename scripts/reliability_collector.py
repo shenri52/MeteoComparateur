@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config/reliability-cities.json"
-ARCHIVE = ROOT / "data/reliability-forecasts.json"
+ARCHIVE = ROOT / "data/reliability-forecasts.json.gz"
+LEGACY_ARCHIVE = ROOT / "data/reliability-forecasts.json"
 SUMMARY = ROOT / "data/reliability-summary.json"
 METEOFRANCE_HOURLY_DATASET = "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires/"
 USER_AGENT = "MeteoComparateur-reliability/1.0 (https://github.com/shenri52/MeteoComparateur)"
@@ -50,6 +51,33 @@ def load_json(path: Path, default):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return default
+
+
+def load_forecast_archive(path=ARCHIVE, legacy_path=LEGACY_ARCHIVE):
+    """Read the compressed archive, migrating transparently from the legacy JSON file."""
+    if path.exists():
+        with gzip.open(path, "rt", encoding="utf-8") as stream:
+            archive = json.load(stream)
+    elif legacy_path.exists():
+        archive = load_json(legacy_path, {"version": 1, "records": []})
+    else:
+        archive = {"version": 1, "records": []}
+    if not isinstance(archive, dict) or not isinstance(archive.get("records"), list):
+        raise RuntimeError("Archive des prévisions invalide : structure JSON inattendue.")
+    return archive
+
+
+def write_forecast_archive(records, now, path=ARCHIVE, legacy_path=LEGACY_ARCHIVE):
+    """Persist compact gzip JSON and remove the uncompressed legacy file after migration."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "version": 1, "updated_at": now.isoformat(), "retention_days": RETENTION_DAYS,
+        "records": records,
+    }
+    encoded = (json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    path.write_bytes(gzip.compress(encoded, compresslevel=9, mtime=0))
+    if legacy_path.exists():
+        legacy_path.unlink()
 
 
 def prune_forecast_records(records, now, retention_days=RETENTION_DAYS):
@@ -580,6 +608,40 @@ def fetch_forecasts_for_cities(cities, issued_at, city_data):
 
 
 
+RAIN_EVENT_THRESHOLD_MM = 0.1
+MIN_RAIN_EVENTS_FOR_RANKING = 12
+
+
+def empty_event_stats():
+    return {"n": 0, "hits": 0, "misses": 0, "false_alarms": 0}
+
+
+def add_event_score(stats, forecast_rain, actual_rain):
+    forecast_wet = forecast_rain >= RAIN_EVENT_THRESHOLD_MM
+    observed_wet = actual_rain >= RAIN_EVENT_THRESHOLD_MM
+    if not forecast_wet and not observed_wet:
+        return
+    stats["n"] += 1
+    if forecast_wet and observed_wet:
+        stats["hits"] += 1
+    elif forecast_wet:
+        stats["false_alarms"] += 1
+    else:
+        stats["misses"] += 1
+
+
+def event_metric(value):
+    samples = value["n"]
+    events = value["hits"] + value["misses"] + value["false_alarms"]
+    return {
+        "samples": samples,
+        "hits": value["hits"],
+        "misses": value["misses"],
+        "false_alarms": value["false_alarms"],
+        "csi": round(value["hits"] / events, 3) if events >= MIN_RAIN_EVENTS_FOR_RANKING else None,
+    }
+
+
 def add_error(bucket, field, error):
     if error is None:
         return
@@ -594,6 +656,9 @@ def score_records(records, observations, city_id, city_name, station, already_sc
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "precipitation_event": empty_event_stats(),
+        "precipitation_event_0_6h": empty_event_stats(),
+        "precipitation_event_6_24h": empty_event_stats(),
     })
     scored = set(already_scored)
     new_scored = set()
@@ -622,20 +687,27 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                             scored.add(key)
                             new_scored.add(key)
                 rain_key = base_key + "|precipitation"
-                if rain_key not in scored:
-                    try:
-                        end_at = datetime.fromisoformat((hour.get("precipitation_end_at") or hour["valid_at"]).replace("Z", "+00:00")).astimezone(timezone.utc)
-                        start_at = datetime.fromisoformat(hour["precipitation_start_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
-                    except (ValueError, TypeError, KeyError, AttributeError):
-                        end_at = start_at = None
-                    if start_at is not None and end_at is not None and end_at - start_at == timedelta(hours=1):
-                        rain_observation = observations.get(end_at.replace(minute=0, second=0, microsecond=0))
-                        forecast_rain = hour.get("precipitation_mm")
-                        actual_rain = rain_observation.get("precipitation_mm") if rain_observation else None
-                        if forecast_rain is not None and actual_rain is not None:
+                try:
+                    end_at = datetime.fromisoformat((hour.get("precipitation_end_at") or hour["valid_at"]).replace("Z", "+00:00")).astimezone(timezone.utc)
+                    start_at = datetime.fromisoformat(hour["precipitation_start_at"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    end_at = start_at = None
+                if start_at is not None and end_at is not None and end_at - start_at == timedelta(hours=1):
+                    rain_observation = observations.get(end_at.replace(minute=0, second=0, microsecond=0))
+                    forecast_rain = hour.get("precipitation_mm")
+                    actual_rain = rain_observation.get("precipitation_mm") if rain_observation else None
+                    if forecast_rain is not None and actual_rain is not None:
+                        if rain_key not in scored:
                             add_error(bucket, "precipitation", forecast_rain - actual_rain)
                             scored.add(rain_key)
                             new_scored.add(rain_key)
+                        event_key = base_key + "|precipitation_event"
+                        if event_key not in scored:
+                            add_event_score(bucket["precipitation_event"], forecast_rain, actual_rain)
+                            lead_field = "precipitation_event_0_6h" if lead <= 6 else "precipitation_event_6_24h"
+                            add_event_score(bucket[lead_field], forecast_rain, actual_rain)
+                            scored.add(event_key)
+                            new_scored.add(event_key)
     return aggregates, new_scored
 
 
@@ -659,17 +731,17 @@ def main():
 
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     issued_at = now.isoformat()
-    archive = load_json(ARCHIVE, {"version": 1, "records": []})
+    archive = load_forecast_archive()
     records = archive.get("records", [])
     city_status = []
     persisted = load_json(ROOT / "data/reliability-aggregates.json", {"version": 1, "monthly": {}})
     already_scored = set(persisted.get("scored_keys", []))
     for entry in persisted.get("monthly", {}).values():
         entry.setdefault("precipitation", {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0})
-    all_aggregates = defaultdict(lambda: {
-        "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
-        "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
-    })
+        entry.setdefault("precipitation_event", empty_event_stats())
+        entry.setdefault("precipitation_event_0_6h", empty_event_stats())
+        entry.setdefault("precipitation_event_6_24h", empty_event_stats())
+    all_aggregates = defaultdict(lambda: {})
     national_data = collect_national_observations(cities)
     forecasts_by_city, forecast_errors = fetch_forecasts_for_cities(cities, now, national_data)
     print("Prévisions et observations récupérées ; consolidation des scores.", flush=True)
@@ -685,6 +757,7 @@ def main():
         station = choose_reference_station(city, candidates)
         status = {
             "city_id": city_id, "city": city["name"],
+            "latitude": city["latitude"], "longitude": city["longitude"],
             "observation_source": "Météo-France / data.gouv.fr",
             "observation_file": observation_files[0]["resource"] if observation_files else None,
             "observation_files": observation_files,
@@ -732,10 +805,16 @@ def main():
                             "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
                             "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
                             "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+                            "precipitation_event": empty_event_stats(),
+                            "precipitation_event_0_6h": empty_event_stats(),
+                            "precipitation_event_6_24h": empty_event_stats(),
                         })
                         for field in ("temperature", "wind", "precipitation"):
                             for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                                 target[field][metric_key] += values[field][metric_key]
+                        for field in ("precipitation_event", "precipitation_event_0_6h", "precipitation_event_6_24h"):
+                            for metric_key in ("n", "hits", "misses", "false_alarms"):
+                                target[field][metric_key] += values.get(field, empty_event_stats())[metric_key]
                     already_scored.update(newly_scored)
                     station_status["newly_scored_pairs"] = len(newly_scored)
                     total_newly_scored += len(newly_scored)
@@ -760,11 +839,7 @@ def main():
         city_status.append(status)
 
     records = prune_forecast_records(records, now)
-    ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-    ARCHIVE.write_text(json.dumps({
-        "version": 1, "updated_at": now.isoformat(), "retention_days": RETENTION_DAYS,
-        "records": records,
-    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    write_forecast_archive(records, now)
 
     retained_keys = set()
     station_ids_by_city = {
@@ -779,6 +854,7 @@ def main():
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "temperature")))
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "wind")))
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "precipitation")))
+                    retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "precipitation_event")))
     persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
@@ -792,11 +868,17 @@ def main():
             "provider": values["provider"], "month": values["month"],
             "temperature": metric(values["temperature"]), "wind": metric(values["wind"]),
             "precipitation": metric(values["precipitation"]),
+            "precipitation_event": event_metric(values.get("precipitation_event", empty_event_stats())),
+            "precipitation_event_0_6h": event_metric(values.get("precipitation_event_0_6h", empty_event_stats())),
+            "precipitation_event_6_24h": event_metric(values.get("precipitation_event_6_24h", empty_event_stats())),
         })
     city_totals = defaultdict(lambda: {
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "precipitation_event": empty_event_stats(),
+        "precipitation_event_0_6h": empty_event_stats(),
+        "precipitation_event_6_24h": empty_event_stats(),
     })
     for values in persisted.get("monthly", {}).values():
         target = city_totals[(
@@ -806,6 +888,10 @@ def main():
         for field in ("temperature", "wind", "precipitation"):
             for metric_key in ("n", "abs_sum", "sum", "sq_sum"):
                 target[field][metric_key] += values[field][metric_key]
+        for field in ("precipitation_event", "precipitation_event_0_6h", "precipitation_event_6_24h"):
+            source_stats = values.get(field, empty_event_stats())
+            for metric_key in ("n", "hits", "misses", "false_alarms"):
+                target[field][metric_key] += source_stats[metric_key]
     general_scores = []
     for (city_id, city_name, station_id, station_name, provider), values in city_totals.items():
         temp_result = metric(values["temperature"])
@@ -816,21 +902,29 @@ def main():
             "station_id": station_id, "station_name": station_name,
             "provider": provider,
             "temperature_mae_equal_city": temp_result["mae"] if temp_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
+            "temperature_samples": temp_result["samples"],
             "temperature_cities": 1 if temp_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
             "wind_mae_equal_city": wind_result["mae"] if wind_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
+            "wind_samples": wind_result["samples"],
             "wind_cities": 1 if wind_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
             "precipitation_mae_equal_city": rain_result["mae"] if rain_result["samples"] >= MIN_SAMPLES_FOR_RANKING else None,
+            "precipitation_samples": rain_result["samples"],
             "precipitation_cities": 1 if rain_result["samples"] >= MIN_SAMPLES_FOR_RANKING else 0,
+            "precipitation_event": event_metric(values.get("precipitation_event", empty_event_stats())),
+            "precipitation_event_0_6h": event_metric(values.get("precipitation_event_0_6h", empty_event_stats())),
+            "precipitation_event_6_24h": event_metric(values.get("precipitation_event_6_24h", empty_event_stats())),
         })
     summary = {
-        "schema_version": 1,
+        "schema_version": 2,
         "updated_at": now.isoformat(),
         "collection_interval_hours": 6,
         "observation_delay_hours": OBSERVATION_DELAY_HOURS,
         "raw_retention_days": RETENTION_DAYS,
         "minimum_samples_for_ranking": MIN_SAMPLES_FOR_RANKING,
+        "rain_event_threshold_mm": RAIN_EVENT_THRESHOLD_MM,
+        "minimum_rain_events_for_ranking": MIN_RAIN_EVENTS_FOR_RANKING,
         "station_selection": "Les deux stations Météo-France les plus proches (80 km maximum) sont évaluées séparément. L'application peut choisir localement la station dont elle affiche les scores ; reference_station_id définit la station par défaut.",
-        "method": "Scores calculés séparément pour chacune des deux stations candidates, sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité, délai de 96 h, MAE/biais/RMSE. Les moyennes générales doivent donner le même poids à chaque ville.",
+        "method": "Scores calculés séparément pour chacune des deux stations candidates, sur échéances horaires communes, observations Météo-France CSV en UTC avec contrôle qualité et délai de 96 h. Température, vent et cumul de pluie : MAE/biais/RMSE. Pluie événementielle : CSI (hits / hits + misses + fausses alertes), seuil 0,1 mm, heures sèches correctes exclues, séparé en échéances 0-6 h et 6-24 h. Les moyennes nationales donnent le même poids à chaque ville.",
         "cities": city_status,
         "general_scores": general_scores,
         "monthly_scores": monthly_scores,
