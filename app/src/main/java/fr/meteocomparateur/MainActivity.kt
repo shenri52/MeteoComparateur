@@ -638,7 +638,7 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
         centered("Compare les prévisions de cinq modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
-        centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo, Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
+        centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
         centered("Samuel HENRI • développement IA", 12f, ink)
         val repoLink = TextView(this).apply {
             text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"
@@ -650,24 +650,26 @@ class MainActivity : Activity() {
         }
         panel.addView(repoLink)
         panel.addView(Button(this).apply {
-            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 13f
-            setTextColor(blue); background = rounded(surface, 12)
+            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 12f
+            setTextColor(blue); background = rounded(surface, 10)
+            minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+            setPadding(dp(8), 0, dp(8), 0)
             setOnClickListener { checkForUpdates() }
-        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
+        }, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(8) })
         panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
             LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
         val sourceRows = listOf(
             listOf(
-                "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Licence Ouverte Etalab 2.0.\n\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
-                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF.\n\nDocumentation : open-meteo.com/en/docs"
+                "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications. La Licence Ouverte 2.0 concerne les observations horaires Météo-France utilisées pour la fiabilité, pas cette prévision.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
+                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs"
             ),
             listOf(
                 "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.\n\nConditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.\n\nAPI : infoclimat.fr/api-previsions-meteo.html",
-                "MET Norway" to "Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.\n\nConditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.\n\nDocumentation : api.met.no"
+                "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService"
             ),
             listOf(
-                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : données UK Met Office via Open-Meteo. Licence CC BY-SA 4.0 ; les produits dérivés doivent être redistribués sous cette licence ou une licence compatible. Usage gratuit Open-Meteo non commercial, sous la limite de 10 000 appels par jour.\n\nDocumentation : open-meteo.com/en/docs/ukmo-api"
+                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
         val sourceTitle = TextView(this).apply {
@@ -682,22 +684,24 @@ class MainActivity : Activity() {
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.forEach { (name, description) ->
                 line.addView(Button(this).apply {
-                    text = name; isAllCaps = false; textSize = 12f
-                    setTextColor(blue); background = rounded(surface, 12)
+                    text = name; isAllCaps = false; textSize = 11f
+                    setTextColor(blue); background = rounded(surface, 10)
+                    minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+                    setPadding(dp(5), 0, dp(5), 0)
                     setOnClickListener {
                         sourceTitle.text = name
                         sourceDescription.text = description
                     }
-                }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(44), if (row.size == 1) 0f else 1f).apply {
+                }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(36), if (row.size == 1) 0f else 1f).apply {
                     if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(6)
                     else leftMargin = dp(6)
                 })
             }
-            panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
         }
         panel.addView(sourceTitle)
         panel.addView(sourceDescription)
-        centered("Open-Meteo distribue AROME, ICON et UKMO. Les données UKMO sont soumises à la licence CC BY-SA 4.0.", 11f, muted)
+        centered("Prévisions AROME et ICON via Open-Meteo : CC BY 4.0. UKMO : CC BY-SA 4.0 (partage à l'identique). Observations Météo-France de fiabilité : Licence Ouverte 2.0.", 11f, muted)
         AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton("Fermer", null).show()
     }
