@@ -124,7 +124,7 @@ class MainActivity : Activity() {
             background = rounded(Color.WHITE, 18)
         }
         header.addView(ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
+            setImageResource(R.drawable.ic_brand_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Icône Météo Comparateur"
         }, LinearLayout.LayoutParams(dp(56), dp(48)))
@@ -612,6 +612,14 @@ class MainActivity : Activity() {
         }
         centered("À propos", 17f, blue, true)
         centered("Météo Comparateur", 19f, blue, true)
+        panel.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_brand_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Logo Météo Comparateur : soleil, vent et balance"
+        }, LinearLayout.LayoutParams(dp(124), dp(100)).apply {
+            gravity = Gravity.CENTER
+            bottomMargin = dp(4)
+        })
         centered("Compare les prévisions de quatre sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
         centered("Samuel HENRI • développement IA", 12f, ink)
         val repoLink = TextView(this).apply {
