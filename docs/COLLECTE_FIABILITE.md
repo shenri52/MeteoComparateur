@@ -39,11 +39,11 @@ Les cumuls Open-Meteo correspondent à l'heure précédente ; les précipitation
 
 Le contrôle qualité Météo-France est appliqué à chaque variable avant comparaison. Pour les pluies horaires, le collecteur lit RR1 (cumul de l'heure précédente, en mm) et son indicateur QRR1. Une valeur absente ou rejetée par le contrôle qualité n'est jamais remplacée par zéro.
 
-Le seuil minimal de classement est de 24 échantillons valides par variable. Le délai de 96 heures limite le risque d'utiliser des observations encore incomplètes. Les résultats restent indicatifs et doivent être suivis sur plusieurs semaines.
+Le seuil minimal de classement est de 24 échantillons valides par variable. Les prévisions brutes sont conservées 7 jours : cela couvre le délai d'observation de 96 heures avec environ 3 jours de marge. Les agrégats mensuels consolidés sont conservés indépendamment de cette purge. Le délai de 96 heures limite le risque d'utiliser des observations encore incomplètes. Les résultats restent indicatifs et doivent être suivis sur plusieurs semaines.
 
 ## Fichiers conservés
 
-- `data/reliability-forecasts.json` : prévisions brutes avec rétention de 14 jours.
+- `data/reliability-forecasts.json` : prévisions brutes avec rétention de 7 jours.
 - `data/reliability-aggregates.json` : statistiques mensuelles compactes et clés de déduplication.
 - `data/reliability-summary.json` : résumé public consommé par l'application.
 
