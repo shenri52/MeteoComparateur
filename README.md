@@ -44,7 +44,7 @@ Les publications sont préparées directement par GitHub Actions : vérification
 - `app/` : application Android Kotlin.
 - `scripts/reliability_collector.py` : sélection des communes, collecte et calcul des scores.
 - `config/reliability-cities.json` : communes prioritaires et paramètres de couverture automatique.
-- La branche dédiée `reliability-data` contient `data/reliability-summary.json` (résumé public), `data/reliability-forecasts.json` (prévisions brutes conservées sept jours) et `data/reliability-aggregates.json` (agrégats mensuels compacts). Ces fichiers ne sont pas dupliqués dans `main`.
+- La branche dédiée `reliability-data` contient `data/reliability-summary.json` (résumé public), `data/reliability-forecasts.json.gz` (prévisions brutes compressées, conservées sept jours) et `data/reliability-aggregates.json` (agrégats mensuels compacts). Ces fichiers ne sont pas dupliqués dans `main`.
 - `tests/` : tests unitaires du collecteur.
 
 ## Données et sécurité
