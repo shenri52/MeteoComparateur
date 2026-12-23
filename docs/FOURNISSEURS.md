@@ -1,51 +1,66 @@
 # Fournisseurs météo — état actuel
 
-Ce document décrit les sources réellement utilisées par l'application et par la collecte de fiabilité. Les conditions, quotas et licences doivent être revérifiés si un fournisseur change son service.
+Dernière vérification des conditions : 23/12/2026. Ce document décrit les cinq modèles affichés par l'application et les données d'observation utilisées pour la fiabilité. Les conditions des services peuvent évoluer.
 
-## Météo-France
+## Météo-France — AROME HD via Open-Meteo
 
-- **Prévisions de l'application :** modèle AROME HD fourni par Open-Meteo. Aucun compte Météo-France ni jeton n'est requis.
-- **Observations de fiabilité :** données climatologiques horaires ouvertes publiées sur data.gouv.fr, téléchargées par GitHub Actions.
-- Les CSV horaires sont traités temporairement pendant la collecte ; ils ne sont pas ajoutés au dépôt.
-- Les indicateurs qualité des observations sont utilisés avant le calcul des scores.
+- L'application interroge l'API Open-Meteo avec le modèle AROME France HD ; aucun compte ni jeton Météo-France n'est requis.
+- Les données de prévision fournies par l'API Open-Meteo sont sous **CC BY 4.0**. L'application doit créditer Open-Meteo, fournir un lien vers la licence et signaler les éventuelles modifications.
+- Le modèle source est produit par Météo-France ; conserver cette attribution.
+- La Licence Ouverte 2.0 mentionnée plus bas concerne les observations horaires Météo-France utilisées par le collecteur de fiabilité, pas les prévisions AROME récupérées via Open-Meteo.
+- Références : https://open-meteo.com/en/license et https://open-meteo.com/en/docs/meteofrance-api.
 
-## Infoclimat
+## ICON — DWD via Open-Meteo
 
-- Prévisions GFS via l'API JSON de prévisions automatiques.
-- Les paramètres d'accès publics de l'exemple fourni par Infoclimat sont intégrés au connecteur ; l'utilisateur n'a rien à copier ni à saisir.
-- L'application adapte les coordonnées à la ville sélectionnée et conserve les unités/fenêtres de données de la source.
-- La pluie Infoclimat est un cumul sur trois heures : elle n'est jamais comparée directement à une pluie horaire sans harmonisation des fenêtres.
-- Respecter les limites publiées par Infoclimat, notamment le plafond journalier et la fréquence de requêtes.
-- L'API Open Data d'observations Infoclimat est un service distinct et n'est pas utilisé pour la fiabilité centralisée.
+- L'application interroge Open-Meteo pour le modèle ICON du service météorologique allemand DWD.
+- Les données de l'API Open-Meteo sont sous **CC BY 4.0** : créditer Open-Meteo et le producteur du modèle, lier la licence et signaler les modifications.
+- Référence : https://open-meteo.com/en/license et https://open-meteo.com/en/docs.
 
-## MET Norway
+## Infoclimat — GFS
 
-- API Locationforecast publique sans clé API.
-- Les requêtes contiennent un User-Agent identifiant l'application et le dépôt.
-- Le vent fourni en m/s est converti en km/h.
-- Les précipitations ne sont utilisées que lorsque la période fournie est compatible avec l'affichage ou le calcul.
-- Respecter les règles de cache et de fréquence publiées par MET Norway.
+- Prévisions GFS via l'API JSON publique de prévisions automatiques d'Infoclimat.
+- Conditions annoncées par Infoclimat : usage raisonnable et non commercial ; moins de 5 000 requêtes sur 24 heures et moins d'une requête par seconde pour l'ensemble des API de prévisions.
+- L'application doit mentionner Infoclimat et fournir un lien vers son site/API.
+- Le connecteur limite la fréquence à une requête par seconde et conserve les réponses en cache pendant une heure ; les coordonnées sont adaptées à la ville sélectionnée.
+- La pluie est fournie en cumuls de trois heures : ne pas la comparer à un cumul horaire sans fenêtres strictement identiques.
+- Référence : https://www.infoclimat.fr/api-previsions-meteo.html.
 
-## Open-Meteo
+## MET Norway — Locationforecast
 
-- Fournit AROME France HD et ICON EU pour l'application et la collecte centralisée.
-- Aucun jeton ni compte n'est nécessaire pour l'usage non commercial prévu, sous réserve du respect des conditions de l'offre gratuite.
-- Les unités et les fuseaux horaires doivent être demandés explicitement lorsque le collecteur compare des séries.
-- Attribuer correctement les données selon les conditions Open-Meteo.
+- API Locationforecast publique, sans clé API ; données réutilisables sous **CC BY 4.0** et **NLOD 2.0** sauf mention contraire.
+- Attribution demandée : « Données de MET Norway », avec lien vers la source et la licence.
+- Chaque requête doit contenir un User-Agent identifiant l'application et un moyen de contact. Le User-Agent actuel renvoie vers le dépôt GitHub public où les issues sont ouvertes.
+- Les réponses doivent être mises en cache. Respecter les en-têtes HTTP, notamment Expires, et ne pas répéter une requête identique avant son expiration.
+- Pour Locationforecast hors pays nordiques, la documentation recommande d'attendre au moins la moitié de l'intervalle de mise à jour, soit trois heures entre deux demandes identiques.
+- Les coordonnées sont arrondies à quatre décimales. L'application ne sollicite pas le service lorsque l'utilisateur ne l'utilise pas.
+- Références : https://api.met.no/doc/TermsOfService, https://api.met.no/doc/License et https://api.met.no/doc/locationforecast/FAQ.
 
-## Identifiants et sécurité
+## UKMO Global — Met Office via Open-Meteo
 
-Aucun secret fournisseur ou jeton personnel n'est nécessaire dans la version actuelle. Aucun fichier `secrets.properties` n'est utilisé. La collecte GitHub Actions utilise le `GITHUB_TOKEN` temporaire fourni par GitHub pour publier les données dans le dépôt.
+- L'application interroge Open-Meteo pour le modèle UKMO Global du Met Office britannique.
+- Données sous **CC BY-SA 4.0**. Les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). Cette exigence est distincte de la licence CC BY 4.0 utilisée pour les autres modèles Open-Meteo.
+- L'offre gratuite Open-Meteo est réservée à l'usage non commercial : moins de 10 000 appels/jour, 5 000/heure et 600/minute. L'application personnelle, gratuite et sans publicité correspond à l'usage non commercial décrit par Open-Meteo.
+- Les données UKMO ont un retard de publication d'environ quatre heures ; le modèle Global est actualisé toutes les six heures.
+- Attribution : UK Met Office et Open-Meteo ; ne pas laisser penser que le Met Office approuve l'application et ne pas utiliser ses logos.
+- Références : https://open-meteo.com/en/docs/ukmo-api et https://creativecommons.org/licenses/by-sa/4.0/.
 
-La clé Android de signature conservée dans GitHub Actions est un secret technique distinct : elle doit être protégée et conservée pour permettre les mises à jour des APK déjà installés.
+## Observations de fiabilité — Météo-France / data.gouv.fr
 
-## Règles de sélection
+- Le collecteur utilise les « Données climatologiques de base - horaires » publiées sur data.gouv.fr.
+- Licence : **Licence Ouverte / Open Licence 2.0** ; source à citer : Météo-France.
+- Les CSV horaires sont téléchargés temporairement pendant les Actions GitHub et ne sont pas ajoutés au dépôt.
+- Les indicateurs qualité des observations sont vérifiés avant le calcul des scores.
+- Références : https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires et https://www.data.gouv.fr/datasets/informations-sur-les-stations-meteo-france.
 
-Une source reste activée si :
-1. l'accès est gratuit pour l'usage prévu ;
-2. les conditions autorisent l'utilisation dans l'application ;
-3. les quotas sont compatibles avec la fréquence d'actualisation ;
-4. les obligations d'attribution et de conservation sont respectées ;
-5. les unités, échéances et fenêtres de cumul sont documentées.
+## Bilan de conformité pour l'application actuelle
 
-Si un fournisseur change ses conditions ou impose un paiement, son adaptateur pourra être désactivé sans affecter les autres sources.
+L'application est distribuée gratuitement, sans publicité ni abonnement, pour un usage personnel. Les cinq sources sont donc compatibles avec ce cadre, sous réserve de respecter les obligations ci-dessus.
+
+Points de vigilance :
+1. conserver les crédits et liens de licence dans À propos ;
+2. ne pas transformer l'application en service commercial ou financé par la publicité sans revoir les droits Open-Meteo et Infoclimat ;
+3. traiter les données et résultats dérivés d'UKMO sous CC BY-SA 4.0 ou licence compatible ;
+4. vérifier que le cache MET Norway respecte aussi l'en-tête Expires de chaque réponse, et pas seulement un délai fixe ;
+5. revérifier ces conditions avant toute diffusion à un public plus large ou changement de modèle.
+
+Aucun jeton fournisseur personnel n'est nécessaire dans la version actuelle. La clé Android de signature conservée dans GitHub Actions est un secret technique distinct et ne doit jamais être publiée.
