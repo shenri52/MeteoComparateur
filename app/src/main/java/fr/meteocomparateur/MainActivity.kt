@@ -380,70 +380,139 @@ class MainActivity : Activity() {
                 } finally { connection.disconnect() }
 
                 val cities = summary.optJSONArray("cities") ?: org.json.JSONArray()
+                val rows = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
                 val defaultStations = mutableMapOf<String, String>()
                 for (i in 0 until cities.length()) {
                     val city = cities.optJSONObject(i) ?: continue
                     val selected = city.optJSONObject("selected_station")?.optString("id").orEmpty()
                     if (selected.isNotBlank()) defaultStations[city.optString("city_id")] = selected
                 }
-                val rows = summary.optJSONArray("general_scores") ?: org.json.JSONArray()
-                val grouped = linkedMapOf<String, MutableList<org.json.JSONObject>>()
+                val nationalByProvider = linkedMapOf<String, MutableList<org.json.JSONObject>>()
                 for (i in 0 until rows.length()) {
                     val item = rows.optJSONObject(i) ?: continue
                     val cityId = item.optString("city_id")
                     if (defaultStations[cityId] != item.optString("station_id")) continue
-                    grouped.getOrPut(item.optString("provider")) { mutableListOf() }.add(item)
+                    nationalByProvider.getOrPut(item.optString("provider")) { mutableListOf() }.add(item)
                 }
+
+                val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                val selectedLatitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+                val selectedLongitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+                var nearestCity: org.json.JSONObject? = null
+                var nearestDistanceKm = Double.POSITIVE_INFINITY
+                if (selectedLatitude != null && selectedLongitude != null) {
+                    for (i in 0 until cities.length()) {
+                        val city = cities.optJSONObject(i) ?: continue
+                        val cityLat = city.optDouble("latitude", Double.NaN)
+                        val cityLon = city.optDouble("longitude", Double.NaN)
+                        if (!cityLat.isFinite() || !cityLon.isFinite() || city.optJSONObject("selected_station") == null) continue
+                        val latDelta = Math.toRadians(cityLat - selectedLatitude)
+                        val lonDelta = Math.toRadians(cityLon - selectedLongitude)
+                        val a = kotlin.math.sin(latDelta / 2) * kotlin.math.sin(latDelta / 2) +
+                            kotlin.math.cos(Math.toRadians(selectedLatitude)) * kotlin.math.cos(Math.toRadians(cityLat)) *
+                            kotlin.math.sin(lonDelta / 2) * kotlin.math.sin(lonDelta / 2)
+                        val distance = 6371.0 * 2.0 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1.0 - a))
+                        if (distance < nearestDistanceKm) {
+                            nearestDistanceKm = distance
+                            nearestCity = city
+                        }
+                    }
+                }
+                val nearestCityId = nearestCity?.optString("city_id").orEmpty()
+                val nearestStationId = defaultStations[nearestCityId]
+                val localByProvider = linkedMapOf<String, MutableList<org.json.JSONObject>>()
+                if (nearestCityId.isNotBlank() && nearestStationId != null) {
+                    for (i in 0 until rows.length()) {
+                        val item = rows.optJSONObject(i) ?: continue
+                        if (item.optString("city_id") == nearestCityId && item.optString("station_id") == nearestStationId) {
+                            localByProvider.getOrPut(item.optString("provider")) { mutableListOf() }.add(item)
+                        }
+                    }
+                }
+
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     reliabilityContainer.removeAllViews()
                     reliabilityContainer.addView(sectionTitle("Fiabilité des modèles"))
                     reliabilityContainer.addView(label(
-                        "Résultats calculés automatiquement sur une commune proche du centre de chaque département métropolitain et les deux stations Météo-France les plus proches. Collecte toutes les 6 heures ; observations vérifiées après 96 h.",
+                        "Collecte nationale toutes les 6 heures. Les prévisions sont comparées aux observations Météo-France après 96 h de recul. Le point local correspond à la commune de référence la plus proche de votre ville.",
                         12f, muted
-                    ).apply { setPadding(0, 0, 0, dp(12)) })
+                    ).apply { setPadding(0, 0, 0, dp(8)) })
                     val updated = summary.optString("updated_at", "")
                     reliabilityContainer.addView(label("Dernière collecte : $updated", 11f, muted))
-                    val panel = card()
-                    if (grouped.isEmpty()) {
-                        panel.addView(label(
-                            "Les premières statistiques sont en cours de constitution. Il faut au moins 96 h de recul et 24 observations valides par indicateur avant d'afficher un score.",
-                            13f, ink
-                        ))
-                    } else {
-                        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                        heading.addView(label("Modèle", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 1.3f))
-                        heading.addView(label("Température", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
-                        heading.addView(label("Vent", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 0.8f))
-                        heading.addView(label("Pluie", 11f, muted, true), LinearLayout.LayoutParams(0, -2, 0.8f))
-                        panel.addView(heading)
-                        grouped.forEach { (provider, values) ->
-                            fun average(field: String): Pair<Double, Int> {
-                                val scores = values.mapNotNull { it.optDouble(field, Double.NaN).takeIf(Double::isFinite) }
-                                return (scores.average() to scores.size)
-                            }
-                            val temp = average("temperature_mae_equal_city")
-                            val wind = average("wind_mae_equal_city")
-                            val rain = average("precipitation_mae_equal_city")
-                            fun fmt(value: Pair<Double, Int>, unit: String) =
-                                if (value.second == 0) "—" else String.format(Locale.FRANCE, "%.2f %s", value.first, unit)
-                            val line = LinearLayout(this).apply {
-                                orientation = LinearLayout.HORIZONTAL
-                                gravity = Gravity.CENTER_VERTICAL
-                                setPadding(0, dp(9), 0, dp(9))
-                            }
-                            line.addView(label(provider, 11f, ink, true), LinearLayout.LayoutParams(0, -2, 1.3f))
-                            line.addView(label(fmt(temp, "°C"), 11f, ink), LinearLayout.LayoutParams(0, -2, 1f))
-                            line.addView(label(fmt(wind, "km/h"), 11f, ink), LinearLayout.LayoutParams(0, -2, 0.8f))
-                            line.addView(label(fmt(rain, "mm"), 11f, ink), LinearLayout.LayoutParams(0, -2, 0.8f))
-                            panel.addView(line)
-                            panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
-                                LinearLayout.LayoutParams(-1, dp(1)))
+
+                    fun metricText(items: List<org.json.JSONObject>, field: String, sampleField: String, unit: String): String {
+                        val values = items.mapNotNull { item ->
+                            item.optDouble(field, Double.NaN).takeIf { it.isFinite() }
                         }
+                        val samples = items.sumOf { it.optInt(sampleField, 0) }
+                        return if (values.isEmpty()) "En cours · n=$samples"
+                        else String.format(Locale.FRANCE, "%.2f %s · n=%d", values.average(), unit, samples)
                     }
-                    reliabilityContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+                    fun eventText(items: List<org.json.JSONObject>, field: String): String {
+                        val stats = items.mapNotNull { it.optJSONObject(field) }
+                        val samples = stats.sumOf { it.optInt("samples", 0) }
+                        val hits = stats.sumOf { it.optInt("hits", 0) }
+                        val misses = stats.sumOf { it.optInt("misses", 0) }
+                        val falseAlarms = stats.sumOf { it.optInt("false_alarms", 0) }
+                        val events = hits + misses + falseAlarms
+                        val minimum = summary.optInt("minimum_rain_events_for_ranking", 12)
+                        return if (events < minimum) "En cours · n=$samples"
+                        else String.format(Locale.FRANCE, "%.0f %% · n=%d", hits.toDouble() * 100.0 / events, samples)
+                    }
+                    fun addScorePanel(titleText: String, scores: Map<String, List<org.json.JSONObject>>) {
+                        reliabilityContainer.addView(sectionTitle(titleText))
+                        val panel = card()
+                        if (scores.isEmpty()) {
+                            panel.addView(label(
+                                "Les premiers scores sont en cours de constitution. Il faut au moins 24 observations pour la température et le vent, et 12 cas de pluie (pluie observée ou annoncée) pour afficher le CSI.",
+                                12f, muted
+                            ))
+                        } else {
+                            val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                            heading.addView(label("Modèle", 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1.15f))
+                            heading.addView(label("Temp.", 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+                            heading.addView(label("Vent", 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+                            heading.addView(label("Pluie mm", 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+                            panel.addView(heading)
+                            scores.forEach { (provider, values) ->
+                                val line = LinearLayout(this).apply {
+                                    orientation = LinearLayout.HORIZONTAL
+                                    gravity = Gravity.CENTER_VERTICAL
+                                    setPadding(0, dp(8), 0, dp(5))
+                                }
+                                line.addView(label(provider, 10f, ink, true), LinearLayout.LayoutParams(0, -2, 1.15f))
+                                line.addView(label(metricText(values, "temperature_mae_equal_city", "temperature_samples", "°C"), 9f, ink), LinearLayout.LayoutParams(0, -2, 1f))
+                                line.addView(label(metricText(values, "wind_mae_equal_city", "wind_samples", "km/h"), 9f, ink), LinearLayout.LayoutParams(0, -2, 1f))
+                                line.addView(label(metricText(values, "precipitation_mae_equal_city", "precipitation_samples", "mm"), 9f, ink), LinearLayout.LayoutParams(0, -2, 1f))
+                                panel.addView(line)
+                                panel.addView(label(
+                                    "Pluie (événement) — CSI +6 h : ${eventText(values, "precipitation_event_0_6h")} · +6–24 h : ${eventText(values, "precipitation_event_6_24h")}",
+                                    10f, muted
+                                ).apply { setPadding(0, 0, 0, dp(8)) })
+                                panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
+                                    LinearLayout.LayoutParams(-1, dp(1)))
+                            }
+                        }
+                        reliabilityContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+                    }
+
+                    if (nearestCity != null) {
+                        val station = nearestCity?.optJSONObject("selected_station")
+                        reliabilityContainer.addView(label(
+                            "Point de référence : ${nearestCity?.optString("city")} · ${String.format(Locale.FRANCE, "%.0f km", nearestDistanceKm)} · station ${station?.optString("name") ?: "indisponible"}",
+                            11f, muted
+                        ).apply { setPadding(0, dp(4), 0, 0) })
+                        addScorePanel("Résultats locaux", localByProvider)
+                    } else {
+                        reliabilityContainer.addView(label(
+                            "Aucun point de référence national n'a pu être rapproché de la ville sélectionnée.",
+                            11f, muted
+                        ))
+                    }
+                    addScorePanel("Résultats nationaux", nationalByProvider)
                     reliabilityContainer.addView(label(
-                        "MAE : erreur absolue moyenne ; plus elle est faible, plus le modèle est précis. Les scores restent indicatifs tant que l'historique est limité.",
+                        "MAE : erreur absolue moyenne, plus faible = meilleur. CSI pluie : part des épisodes annoncés correctement parmi les heures où il a plu ou où le modèle a annoncé de la pluie. Les heures sèches sans pluie annoncée sont exclues. Les échantillons sont indiqués par n.",
                         11f, muted
                     ).apply { setPadding(0, dp(10), 0, dp(8)) })
                 }
