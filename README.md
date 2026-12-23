@@ -35,7 +35,7 @@ L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, IC
 
 Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles et vérifie leur identifiant de paquet et leur certificat de signature. Le nom du fichier APK reste identique entre les versions : `MeteoComparateur.apk`. Le numéro de version est porté par l'application et le tag de Release.
 
-La Release personnelle utilise l'identifiant Android `fr.meteocomparateur.debug` et la clé persistante de CI (empreinte SHA-256 : `6a115c2303c8b9996babf3025e1075cb24c9d294fe67fd2f34945e8f91072d38`). Ne jamais supprimer ou remplacer cette clé : Android refuserait les mises à jour des APK déjà installées.
+La Release personnelle utilise l'identifiant Android `fr.meteocomparateur.debug` et la clé persistante de CI (empreinte SHA-256 : `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`). Ne jamais supprimer ou remplacer cette clé : Android refuserait les mises à jour des APK déjà installées.
 
 Les publications sont préparées directement par GitHub Actions : vérification de la version, compilation Release, contrôle du certificat, SHA-256 et création de la Release avec le nom fixe `MeteoComparateur.apk`. Les mises à jour intégrées utilisent la dernière Release GitHub et nécessitent l'autorisation Android d'installer des applications provenant de cette source.
 
@@ -55,7 +55,9 @@ Les publications sont préparées directement par GitHub Actions : vérification
 - La localisation Android est utilisée ponctuellement, uniquement à la demande ; aucune géolocalisation continue.
 - La ville choisie et les préférences d'affichage sont conservées localement.
 - Les CSV Météo-France sont traités temporairement par GitHub Actions ; ils ne sont pas commités.
-- Les permissions Android, les données locales, les dépendances et les workflows doivent faire l'objet d'un audit de sécurité avant stabilisation.
+- Les réponses HTTP sont lues avec des limites de taille ; l'APK de mise à jour est vérifié puis installé depuis une copie privée.
+- Les secrets de signature ne sont transmis qu'à l'étape de compilation de la Release.
+- La politique de signalement des vulnérabilités est décrite dans [SECURITY.md](SECURITY.md).
 - Infoclimat est utilisé pour les prévisions. Ses observations ne sont pas utilisées dans le calcul de fiabilité.
 
 ## Documentation
@@ -68,3 +70,8 @@ Les publications sont préparées directement par GitHub Actions : vérification
 - [Audit des sources](docs/AUDIT_SOURCES_FIABILITE.md)
 - [Compilation et Releases](docs/BUILD_ET_RELEASE.md)
 - [Feuille de route](docs/ROADMAP.md)
+- [Politique de sécurité](SECURITY.md)
+
+## Licence du code source
+
+Le dépôt ne contient pas encore de fichier `LICENSE`. Les licences des données météo et des bibliothèques tierces ne donnent pas de licence de réutilisation du code de l'application. En l'absence de licence logicielle explicite, aucune autorisation générale de réutiliser, modifier ou redistribuer le code n'est accordée. Le choix d'une licence reste à confirmer par le propriétaire.
