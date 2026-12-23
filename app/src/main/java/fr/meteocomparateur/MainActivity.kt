@@ -1067,50 +1067,9 @@ class MainActivity : Activity() {
 
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
 
-        // Pluie horaire : même représentation par segments que la section 3 h.
         val hourlyModelIndexes = listOf(0, 1, 3, 4).filter { index ->
             sources.getOrNull(index)?.first != "Infoclimat"
         }
-        addRainHeading("tranche 3 h")
-        addModelLegend(comparisonContainer)
-        val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
-        val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
-            ?.mapNotNull { forecast ->
-                try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
-            }?.filter { !it.isBefore(start) }?.minOrNull() ?: start
-        for (block in 0 until 8) {
-            val from = firstCompleteRainWindow.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
-            val blockResults = sources.map { source ->
-                val requiredIntervals = if (source.first == "Infoclimat") listOf(from to until)
-                else (0 until 3).map { hour ->
-                    val intervalStart = from.plusSeconds(hour * 3600L)
-                    intervalStart to intervalStart.plusSeconds(3600L)
-                }
-                val amountsByInterval = source.second.mapNotNull { forecast ->
-                    val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
-                    val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
-                    val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
-                    if (intervalStart != null && intervalEnd != null && amount != null)
-                        (intervalStart to intervalEnd) to amount else null
-                }.toMap()
-                val amounts = requiredIntervals.mapNotNull { amountsByInterval[it] }
-                if (amounts.size != requiredIntervals.size) null else amounts.sum() >= 0.1
-            }
-            val available = blockResults.count { it != null }
-            val count = blockResults.count { it == true }
-            val rainLabel = if (available == sources.size) "$count/${sources.size}" else "$count/$available dispo."
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
-            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (i in sources.indices) bar.addView(View(this@MainActivity).apply {
-                setBackgroundColor(if (i < count) Color.rgb(41,151,213) else rainEmptyColor)
-            }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8) })
-            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
-            rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
-        }
-        rainCard.addView(label("X/${sources.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
-        comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
 
         // GFS/Infoclimat fournit uniquement des cumuls sur 3 h, pas de valeur horaire.
         addRainHeading("tranche 1 h")
@@ -1163,6 +1122,50 @@ class MainActivity : Activity() {
         comparisonContainer.addView(hourlyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
     }
+
+
+        // Pluie horaire : même représentation par segments que la section 3 h.
+        addRainHeading("tranche 3 h")
+        comparisonContainer.addView(label("Le cumul porte sur trois heures : il peut donc annoncer de la pluie même si la tranche 1 h correspondante est à 0. La pluie peut tomber pendant une autre heure du bloc.", 11f, muted).apply { setPadding(0, 0, 0, dp(7)) })
+        addModelLegend(comparisonContainer)
+        val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
+        val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
+            ?.mapNotNull { forecast ->
+                try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+            }?.filter { !it.isBefore(start) }?.minOrNull() ?: start
+        for (block in 0 until 8) {
+            val from = firstCompleteRainWindow.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
+            val blockResults = sources.map { source ->
+                val requiredIntervals = if (source.first == "Infoclimat") listOf(from to until)
+                else (0 until 3).map { hour ->
+                    val intervalStart = from.plusSeconds(hour * 3600L)
+                    intervalStart to intervalStart.plusSeconds(3600L)
+                }
+                val amountsByInterval = source.second.mapNotNull { forecast ->
+                    val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
+                    val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+                    val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                    if (intervalStart != null && intervalEnd != null && amount != null)
+                        (intervalStart to intervalEnd) to amount else null
+                }.toMap()
+                val amounts = requiredIntervals.mapNotNull { amountsByInterval[it] }
+                if (amounts.size != requiredIntervals.size) null else amounts.sum() >= 0.1
+            }
+            val available = blockResults.count { it != null }
+            val count = blockResults.count { it == true }
+            val rainLabel = if (available == sources.size) "$count/${sources.size}" else "$count/$available dispo."
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
+            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (i in sources.indices) bar.addView(View(this@MainActivity).apply {
+                setBackgroundColor(if (i < count) Color.rgb(41,151,213) else rainEmptyColor)
+            }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
+            row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8) })
+            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
+            rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
+        }
+        rainCard.addView(label("X/${sources.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
+        comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
 
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
         private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
