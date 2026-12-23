@@ -33,6 +33,12 @@ class NeighbourDepartmentTests(unittest.TestCase):
         city = {"department_code": "52", "neighbor_departments": ["10", "021", "52", "88", "88"]}
         self.assertEqual(department_codes_for_city(city), ["52", "10", "21", "88"])
 
+    def test_corsican_departments_share_the_legacy_hourly_file_code(self):
+        ajaccio = {"department_code": "2A", "neighbor_departments": ["2B", "06"]}
+        bastia = {"department_code": "2B", "neighbor_departments": ["2A", "06"]}
+        self.assertEqual(department_codes_for_city(ajaccio), ["20", "06"])
+        self.assertEqual(department_codes_for_city(bastia), ["20", "06"])
+
     def test_nearest_station_can_come_from_neighbouring_department(self):
         city = {"latitude": 48.111, "longitude": 5.139}
         stations = [
@@ -241,26 +247,26 @@ class NationalCollectionEfficiencyTests(unittest.TestCase):
 class MissingDepartmentCollectionTests(unittest.TestCase):
     def _collect_with_missing_primary(self, neighbour_station):
         city = {
-            "id": "ajaccio-test", "name": "Ajaccio", "department_code": "2A",
-            "neighbor_departments": ["2B"], "latitude": 41.919, "longitude": 8.738,
+            "id": "test-city", "name": "Ville test", "department_code": "01",
+            "neighbor_departments": ["02"], "latitude": 46.0, "longitude": 5.0,
         }
         def load_department(code):
-            if code == "2A":
-                raise RuntimeError("Aucun CSV horaire pour le département 2A")
-            return ("resource-2B", Path("/tmp/2B.csv.gz"), [neighbour_station])
+            if code == "01":
+                raise RuntimeError("Aucun CSV horaire pour le département 01")
+            return ("resource-02", Path("/tmp/02.csv.gz"), [neighbour_station])
         with patch.object(collector, "fetch_dataset_resources", return_value=[]):
             with patch.object(collector, "_load_department_metadata", side_effect=load_department):
                 with patch.object(collector, "_load_department_observations", return_value={}):
-                    return collector.collect_national_observations([city])["ajaccio-test"]
+                    return collector.collect_national_observations([city])["test-city"]
 
     def test_missing_primary_uses_a_valid_neighbouring_station(self):
         station = {
-            "id": "2B000001", "name": "STATION VOISINE",
-            "latitude": 42.0, "longitude": 8.8,
+            "id": "02000001", "name": "STATION VOISINE",
+            "latitude": 46.0, "longitude": 5.0,
         }
         result = self._collect_with_missing_primary(station)
-        self.assertEqual([item["id"] for item in result["station_candidates"]], ["2B000001"])
-        self.assertTrue(any("Département 2A" in error for error in result["errors"]))
+        self.assertEqual([item["id"] for item in result["station_candidates"]], ["02000001"])
+        self.assertTrue(any("Département 01" in error for error in result["errors"]))
 
     def test_missing_primary_without_nearby_station_keeps_city_without_scores(self):
         station = {
@@ -269,7 +275,7 @@ class MissingDepartmentCollectionTests(unittest.TestCase):
         }
         result = self._collect_with_missing_primary(station)
         self.assertEqual(result["station_candidates"], [])
-        self.assertTrue(any("Département 2A" in error for error in result["errors"]))
+        self.assertTrue(any("Département 01" in error for error in result["errors"]))
 
 
 if __name__ == "__main__":

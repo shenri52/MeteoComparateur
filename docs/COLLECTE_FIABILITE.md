@@ -16,7 +16,7 @@ Le fichier `config/reliability-cities.json` contient uniquement les points prior
 
 Le catalogue des ressources data.gouv.fr est récupéré une seule fois par exécution. Chaque CSV départemental est téléchargé une seule fois dans un répertoire temporaire du runner, puis relu pour les communes qui utilisent ce département. Les fichiers temporaires ne sont jamais commités.
 
-Une ressource du département principal manquante n'interrompt pas la collecte : les stations des départements voisins restent recherchées. Si aucune station exploitable n'est trouvée dans le rayon de 80 km, le point est conservé avec un statut explicite sans score d'observation.
+Une ressource du département principal manquante n'interrompt pas la collecte : les stations des départements voisins restent recherchées. Si aucune station exploitable n'est trouvée dans le rayon de 80 km, le point est conservé avec un statut explicite sans score d'observation. Pour la Corse, les codes géographiques 2A et 2B sont tous deux associés au fichier horaire historique Météo-France `HOR_departement_20` ; ce fichier commun est téléchargé une seule fois et les stations restent sélectionnées séparément autour de chaque commune.
 
 ## Cycle de collecte
 
