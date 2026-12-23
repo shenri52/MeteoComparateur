@@ -916,7 +916,6 @@ class MainActivity : Activity() {
         val availableSources = sources.count { (_, forecasts) ->
             forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMm != null || it.humidityPercent != null }
         }
-        comparisonContainer.addView(sectionTitle("Résumé sur 24 h"))
         comparisonContainer.addView(label(
             "Sources disponibles : ${availableSources}/${sources.size}",
             12f, if (availableSources == sources.size) Color.rgb(35, 130, 85) else muted, true
