@@ -116,13 +116,16 @@ def department_hourly_resource(department):
 
 
 def department_codes_for_city(city):
-    """Primary department followed by explicitly configured neighbouring departments."""
+    """Return source file codes, mapping Corsican departments to legacy code 20."""
     primary = str(city.get("department_code") or city.get("department", "").split("(")[-1].split(")")[0]).strip().upper()
     configured = [primary] + list(city.get("neighbor_departments") or [])
     result = []
     for value in configured:
         code = str(value).strip().upper()
-        if code.isdigit():
+        if code in {"2A", "2B"}:
+            # Météo-France publishes the shared Corsica hourly archive as department 20.
+            code = "20"
+        elif code.isdigit():
             code = f"{int(code):02d}"
         if code and code not in result:
             result.append(code)
