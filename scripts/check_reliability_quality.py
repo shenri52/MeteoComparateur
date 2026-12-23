@@ -26,7 +26,7 @@ def corsica_catalogue() -> dict:
     for dataset_name, url in DATASETS.items():
         resources = fetch_resources(url)
         result[dataset_name] = {}
-        for department in ("2A", "2B"):
+        for department in ("2A", "2B", "20"):
             prefix = f"HOR_departement_{department}_periode_"
             result[dataset_name][department] = sorted(
                 (resource.get("title") or "").replace(".csv.gz", "").replace(".gz", "")
@@ -70,16 +70,21 @@ def build_report(summary: dict, catalogue: dict) -> dict:
         })
 
     corsica = {}
+    shared_20 = {
+        "base": catalogue.get("base", {}).get("20", []),
+        "complementary": catalogue.get("complementary", {}).get("20", []),
+    }
     for department in ("2A", "2B"):
         base = catalogue.get("base", {}).get(department, [])
         complementary = catalogue.get("complementary", {}).get(department, [])
         corsica[department] = {
             "base_resources": base,
             "complementary_resources": complementary,
-            "resource_found": bool(base or complementary),
+            "legacy_20_resources": shared_20,
+            "resource_found": bool(base or complementary or shared_20["base"] or shared_20["complementary"]),
         }
-        if not base and not complementary:
-            warnings.append(f"Corse {department}: aucun fichier horaire trouvé dans les deux catalogues Météo-France.")
+        if not corsica[department]["resource_found"]:
+            warnings.append(f"Corse {department}: aucun fichier horaire trouvé pour 2A/2B ou ancien code 20 dans les deux catalogues Météo-France.")
     return {
         "updated_at": summary.get("updated_at"),
         "city_count": len(city_reports),
