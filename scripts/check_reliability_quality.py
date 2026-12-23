@@ -2,8 +2,12 @@
 """Read-only quality monitor for the national forecast reliability dataset."""
 from __future__ import annotations
 
+import csv
+import io
 import json
+import re
 import sys
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -11,14 +15,26 @@ DATASETS = {
     "base": "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires/",
     "complementary": "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires-stations-complementaires/",
 }
-USER_AGENT = "MeteoComparateur-quality-monitor/1.0"
+STATION_METADATA_DATASET = (
+    "https://www.data.gouv.fr/api/1/datasets/informations-sur-les-stations-metadonnees/"
+)
+USER_AGENT = "MeteoComparateur-quality-monitor/1.1"
+
+
+def fetch_bytes(url: str, accept: str = "*/*") -> bytes:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Accept": accept}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+
+def fetch_json(url: str) -> dict:
+    return json.loads(fetch_bytes(url, "application/json").decode("utf-8"))
 
 
 def fetch_resources(url: str) -> list[dict]:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(request, timeout=45) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    return payload.get("resources") or []
+    return fetch_json(url).get("resources") or []
 
 
 def corsica_catalogue() -> dict:
@@ -36,7 +52,118 @@ def corsica_catalogue() -> dict:
     return result
 
 
-def build_report(summary: dict, catalogue: dict) -> dict:
+def normalized_key(value: str) -> str:
+    value = unicodedata.normalize("NFKD", str(value)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def truth_value(value):
+    if isinstance(value, bool):
+        return value
+    if value is None or str(value).strip() == "":
+        return None
+    normalized = normalized_key(value)
+    if normalized in {"true", "vrai", "oui", "1", "open", "ouvert"}:
+        return True
+    if normalized in {"false", "faux", "non", "0", "closed", "ferme"}:
+        return False
+    return None
+
+
+def first_value(row: dict, aliases: tuple[str, ...]):
+    values = {normalized_key(key): value for key, value in row.items()}
+    for alias in aliases:
+        value = values.get(normalized_key(alias))
+        if value not in (None, ""):
+            return value
+    return None
+
+
+def station_metadata_record(row: dict) -> tuple[str | None, dict]:
+    station_id = first_value(
+        row, ("id", "station_id", "id_station", "num_poste", "numero_poste", "identifiant")
+    )
+    if station_id is None:
+        return None, {}
+    station_id = re.sub(r"\D", "", str(station_id))
+    if not station_id:
+        return None, {}
+    station_type = first_value(row, ("station_type", "type_poste", "typePoste"))
+    opened = first_value(row, ("is_open", "poste_ouvert", "posteOuvert"))
+    hourly = first_value(row, ("is_hourly", "horaire", "mesures_horaires"))
+    return station_id, {
+        "name": first_value(row, ("name", "nom", "nom_usuel")),
+        "station_type": str(station_type) if station_type is not None else None,
+        "is_open": truth_value(opened),
+        "is_hourly": truth_value(hourly),
+        "start_date": first_value(row, ("start_date", "date_ouverture", "datouvr")),
+        "end_date": first_value(row, ("end_date", "date_fermeture", "datferm")),
+    }
+
+
+def station_metadata_catalogue() -> tuple[dict, dict]:
+    """Fetch the current public Météo-France station metadata catalogue.
+
+    The large general GeoJSON is deliberately not downloaded: the small official
+    observation-station CSV and the dedicated type-5 GeoJSON are sufficient to
+    enrich records when their fields/IDs are present. Missing metadata stays unknown.
+    """
+    dataset = fetch_json(STATION_METADATA_DATASET)
+    resources = dataset.get("resources") or []
+    metadata = {}
+    source_info = {"dataset_updated_at": dataset.get("last_update"), "resources": []}
+
+    csv_resource = next(
+        (
+            item for item in resources
+            if "OBSERVATIONS_Liste_Stations_Obs" in (item.get("title") or "")
+            and (item.get("url") or "")
+        ),
+        None,
+    )
+    if csv_resource:
+        raw = fetch_bytes(csv_resource["url"], "text/csv")
+        text = raw.decode("utf-8-sig")
+        try:
+            dialect = csv.Sniffer().sniff(text[:8192], delimiters=";,\t")
+        except csv.Error:
+            dialect = csv.excel
+        for row in csv.DictReader(io.StringIO(text), dialect=dialect):
+            station_id, record = station_metadata_record(row)
+            if station_id:
+                metadata[station_id] = record
+        source_info["resources"].append({
+            "title": csv_resource.get("title"),
+            "updated_at": csv_resource.get("last_modified") or csv_resource.get("created_at"),
+        })
+
+    type5_resource = next(
+        (
+            item for item in resources
+            if "complementaires" in normalized_key(item.get("title") or "")
+            and (item.get("url") or "")
+        ),
+        None,
+    )
+    if type5_resource:
+        payload = json.loads(fetch_bytes(type5_resource["url"], "application/geo+json").decode("utf-8"))
+        features = payload.get("features") or []
+        for feature in features:
+            properties = feature.get("properties") or {}
+            station_id, record = station_metadata_record(properties)
+            if station_id:
+                record["station_type"] = record.get("station_type") or "5"
+                metadata[station_id] = {**metadata.get(station_id, {}), **record}
+        source_info["resources"].append({
+            "title": type5_resource.get("title"),
+            "updated_at": type5_resource.get("last_modified") or type5_resource.get("created_at"),
+        })
+    return metadata, source_info
+
+
+def build_report(summary: dict, catalogue: dict, station_metadata: dict | None = None,
+                 metadata_source: dict | None = None) -> dict:
+    station_metadata = station_metadata or {}
     warnings = []
     city_reports = []
     for city in summary.get("cities", []):
@@ -44,16 +171,46 @@ def build_report(summary: dict, catalogue: dict) -> dict:
         station_rows = city.get("station_observations") or []
         rows_by_id = {row.get("station_id"): row for row in station_rows}
         missing = []
+        station_reports = []
         for candidate in candidates:
             station_id = candidate.get("id")
             row = rows_by_id.get(station_id)
-            if not row or row.get("observation_status") != "ok" or not row.get("observation_count_loaded"):
+            has_recent_observations = bool(
+                row and row.get("observation_status") == "ok"
+                and row.get("observation_count_loaded")
+            )
+            if not has_recent_observations:
                 missing.append(station_id or "identifiant inconnu")
+            metadata = station_metadata.get(str(station_id), {})
+            station_report = {
+                "station_id": station_id,
+                "name": candidate.get("name") or metadata.get("name"),
+                "is_open": metadata.get("is_open"),
+                "station_type": metadata.get("station_type"),
+                "is_hourly": metadata.get("is_hourly"),
+                "start_date": metadata.get("start_date"),
+                "end_date": metadata.get("end_date"),
+                "has_recent_observations": has_recent_observations,
+            }
+            station_reports.append(station_report)
+
         city_warnings = []
         if len(candidates) < 2:
             city_warnings.append(f"{len(candidates)} station(s) candidate(s), 2 attendues.")
         if missing:
             city_warnings.append("Observations absentes ou non récentes pour : " + ", ".join(missing))
+        for station in station_reports:
+            sid = station["station_id"]
+            if station["is_open"] is False:
+                city_warnings.append(f"Station {sid} déclarée fermée dans les métadonnées Météo-France.")
+            elif station["is_open"] is True and not station["has_recent_observations"]:
+                city_warnings.append(f"Station {sid} déclarée ouverte, mais sans observation récente dans l'archive contrôlée.")
+            if station["station_type"] == "5":
+                city_warnings.append(
+                    f"Station {sid} de type 5 : données non expertisées ou expertise non garantie, disponibilité occasionnelle."
+                )
+            if station["is_hourly"] is False:
+                city_warnings.append(f"Station {sid} non répertoriée comme productrice de mesures horaires.")
         if city.get("department_errors"):
             city_warnings.extend(city["department_errors"])
         if city.get("model_errors"):
@@ -65,6 +222,7 @@ def build_report(summary: dict, catalogue: dict) -> dict:
             "departments_searched": city.get("departments_searched", []),
             "candidate_station_count": len(candidates),
             "station_candidates": candidates,
+            "station_metadata": station_reports,
             "missing_observation_station_ids": missing,
             "warnings": city_warnings,
         })
@@ -84,9 +242,12 @@ def build_report(summary: dict, catalogue: dict) -> dict:
             "resource_found": bool(base or complementary or shared_20["base"] or shared_20["complementary"]),
         }
         if not corsica[department]["resource_found"]:
-            warnings.append(f"Corse {department}: aucun fichier horaire trouvé pour 2A/2B ou ancien code 20 dans les deux catalogues Météo-France.")
+            warnings.append(
+                f"Corse {department}: aucun fichier horaire trouvé pour 2A/2B ou ancien code 20 dans les deux catalogues Météo-France."
+            )
     return {
         "updated_at": summary.get("updated_at"),
+        "station_metadata_source": metadata_source or {},
         "city_count": len(city_reports),
         "cities_with_warnings": sum(bool(city["warnings"]) for city in city_reports),
         "corsica": corsica,
@@ -99,7 +260,14 @@ def build_report(summary: dict, catalogue: dict) -> dict:
 def main() -> int:
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("reliability-summary.json")
     summary = json.loads(source.read_text(encoding="utf-8"))
-    report = build_report(summary, corsica_catalogue())
+    metadata = {}
+    metadata_source = {}
+    try:
+        metadata, metadata_source = station_metadata_catalogue()
+        print(f"Métadonnées de stations chargées : {len(metadata)} identifiants.")
+    except Exception as error:
+        print(f"::warning::Métadonnées des stations indisponibles : {error}")
+    report = build_report(summary, corsica_catalogue(), metadata, metadata_source)
     output = Path("reliability-quality-report.json")
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Contrôle qualité : {report['city_count']} communes, {report['cities_with_warnings']} avec alertes.")
