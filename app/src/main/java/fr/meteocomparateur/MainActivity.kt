@@ -246,18 +246,6 @@ class MainActivity : Activity() {
         content.addView(providersContainer)
         reliabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         content.addView(reliabilityContainer)
-        val sourceAttribution = label(
-            "Sources météo : Open-Meteo (AROME / ICON : CC BY 4.0 ; UKMO : CC BY-SA 4.0) · Infoclimat · MET Norway.\nhttps://open-meteo.com/en/license · https://www.infoclimat.fr/api-previsions-meteo.html · https://api.met.no/doc/License",
-            10f, muted
-        ).apply {
-            gravity = Gravity.CENTER
-            autoLinkMask = android.text.util.Linkify.WEB_URLS
-            linksClickable = true
-            setLinkTextColor(blue)
-            movementMethod = android.text.method.LinkMovementMethod.getInstance()
-            setPadding(dp(4), dp(12), dp(4), dp(4))
-        }
-        content.addView(sourceAttribution, LinearLayout.LayoutParams(-1, -2))
         val displayedVersion = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull()?.let { "Version $it" } ?: "Version inconnue"
@@ -681,7 +669,7 @@ class MainActivity : Activity() {
                 "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise toutefois l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan. Un proxy reste une amélioration facultative.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService"
             ),
             listOf(
-                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
+                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nUKMO n'est pas intégré à l'étude de fiabilité des modèles, afin de respecter les conditions de sa licence CC BY-SA 4.0.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
         val sourceTitle = TextView(this).apply {
