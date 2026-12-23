@@ -1192,17 +1192,18 @@ class MainActivity : Activity() {
             val chartValues = all.filter { it.first <= maxX }
             val minY = chartValues.minOf { it.second } - 1f
             val maxY = chartValues.maxOf { it.second } + 1f
-            // Garder une marge extérieure identique entre les chiffres de l'axe Y
-            // et le bord gauche, puis entre la fin du tracé et le bord droit.
+            // Réduire la marge gauche extérieure (qui s'ajoute au padding de la carte)
+            // sans rapprocher les graduations de l'axe Y. Conserver 12 dp à droite.
             paint.textSize = dp(9).toFloat()
             paint.textAlign = Paint.Align.RIGHT
             val yLabels = (0..4).map { tick ->
                 String.format(Locale.FRANCE, "%.0f°", minY + (maxY - minY) * tick / 4f)
             }
             val widestYLabel = yLabels.maxOf { paint.measureText(it) }
-            val outerMargin = dp(12).toFloat()
-            val left = outerMargin + widestYLabel + dp(7).toFloat()
-            val right = width - outerMargin
+            val leftOuterMargin = dp(4).toFloat()
+            val rightOuterMargin = dp(12).toFloat()
+            val left = leftOuterMargin + widestYLabel + dp(7).toFloat()
+            val right = width - rightOuterMargin
             val top = dp(10).toFloat()
             val bottom = height - dp(35).toFloat()
             val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
