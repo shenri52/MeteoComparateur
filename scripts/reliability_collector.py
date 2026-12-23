@@ -580,6 +580,40 @@ def fetch_forecasts_for_cities(cities, issued_at, city_data):
 
 
 
+RAIN_EVENT_THRESHOLD_MM = 0.1
+MIN_RAIN_EVENTS_FOR_RANKING = 12
+
+
+def empty_event_stats():
+    return {"n": 0, "hits": 0, "misses": 0, "false_alarms": 0}
+
+
+def add_event_score(stats, forecast_rain, actual_rain):
+    forecast_wet = forecast_rain >= RAIN_EVENT_THRESHOLD_MM
+    observed_wet = actual_rain >= RAIN_EVENT_THRESHOLD_MM
+    if not forecast_wet and not observed_wet:
+        return
+    stats["n"] += 1
+    if forecast_wet and observed_wet:
+        stats["hits"] += 1
+    elif forecast_wet:
+        stats["false_alarms"] += 1
+    else:
+        stats["misses"] += 1
+
+
+def event_metric(value):
+    samples = value["n"]
+    events = value["hits"] + value["misses"] + value["false_alarms"]
+    return {
+        "samples": samples,
+        "hits": value["hits"],
+        "misses": value["misses"],
+        "false_alarms": value["false_alarms"],
+        "csi": round(value["hits"] / events, 3) if events >= MIN_RAIN_EVENTS_FOR_RANKING else None,
+    }
+
+
 def add_error(bucket, field, error):
     if error is None:
         return
@@ -594,6 +628,9 @@ def score_records(records, observations, city_id, city_name, station, already_sc
         "temperature": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "wind": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
         "precipitation": {"n": 0, "abs_sum": 0.0, "sum": 0.0, "sq_sum": 0.0},
+        "precipitation_event": empty_event_stats(),
+        "precipitation_event_0_6h": empty_event_stats(),
+        "precipitation_event_6_24h": empty_event_stats(),
     })
     scored = set(already_scored)
     new_scored = set()
@@ -633,9 +670,17 @@ def score_records(records, observations, city_id, city_name, station, already_sc
                         forecast_rain = hour.get("precipitation_mm")
                         actual_rain = rain_observation.get("precipitation_mm") if rain_observation else None
                         if forecast_rain is not None and actual_rain is not None:
-                            add_error(bucket, "precipitation", forecast_rain - actual_rain)
-                            scored.add(rain_key)
-                            new_scored.add(rain_key)
+                            if rain_key not in scored:
+                                add_error(bucket, "precipitation", forecast_rain - actual_rain)
+                                scored.add(rain_key)
+                                new_scored.add(rain_key)
+                            event_key = base_key + "|precipitation_event"
+                            if event_key not in scored:
+                                add_event_score(bucket["precipitation_event"], forecast_rain, actual_rain)
+                                lead_field = "precipitation_event_0_6h" if lead <= 6 else "precipitation_event_6_24h"
+                                add_event_score(bucket[lead_field], forecast_rain, actual_rain)
+                                scored.add(event_key)
+                                new_scored.add(event_key)
     return aggregates, new_scored
 
 
