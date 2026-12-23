@@ -39,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin reliability-data
+          mkdir -p data
           for file in \
             data/reliability-forecasts.json \
             data/reliability-summary.json \
