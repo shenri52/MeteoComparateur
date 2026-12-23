@@ -830,6 +830,7 @@ def main():
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "temperature")))
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "wind")))
                     retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "precipitation")))
+                    retained_keys.add("|".join((record["city_id"], station_id, model, issue, hour["valid_at"], "precipitation_event")))
     persisted["scored_keys"] = sorted(already_scored.intersection(retained_keys))
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "data/reliability-aggregates.json").write_text(
