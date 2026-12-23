@@ -877,6 +877,12 @@ class MainActivity : Activity() {
                 }
             }
 
+            val infoclimatUpdatedAt = InfoclimatClient.lastFetchedAt(this, latitude, longitude)
+            val aromeUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "meteofrance_arome_france_hd")
+            val iconUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "icon_eu")
+            val ukmoUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "ukmo_global_deterministic_10km")
+            val metNorwayUpdatedAt = MetNorwayClient.lastFetchedAt(this, latitude, longitude)
+
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 providerHourScrolls.clear()
@@ -893,11 +899,11 @@ class MainActivity : Activity() {
                 val ukmoDetail = align(ukmoForecasts, detailInstants)
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met))
                 renderProviderGrid(listOf(
-                    ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus),
-                    ProviderSection("ICON", "Modèle DWD via Open-Meteo", iconDetail, iconStatus),
-                    ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus),
-                    ProviderSection("UKMO · Met Office", "Modèle global 10 km via Open-Meteo · données retardées d'environ 4 h", ukmoDetail, ukmoStatus),
-                    ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
+                    ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
+                    ProviderSection("ICON", "Modèle DWD via Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
+                    ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
+                    ProviderSection("UKMO · Met Office", "Modèle global 10 km via Open-Meteo · données retardées d'environ 4 h", ukmoDetail, ukmoStatus, ukmoUpdatedAt),
+                    ProviderSection("MET Norway", "", metDetail, metNorwayStatus, metNorwayUpdatedAt)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
                 weatherStatus.visibility = if (allInstants.isEmpty()) View.VISIBLE else View.GONE
@@ -923,6 +929,10 @@ class MainActivity : Activity() {
         section.addView(title(item.name, 13f))
         if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
         if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
+        section.addView(label(
+            item.lastUpdatedAt?.let { "Dernière actualisation : ${formatSourceUpdate(it)}" } ?: "Dernière actualisation : inconnue",
+            10f, muted
+        ))
         if (item.forecasts.isEmpty()) {
             section.addView(label("Aucune donnée horaire.", 11f, muted))
         } else {
@@ -1326,6 +1336,10 @@ class MainActivity : Activity() {
     private fun formatDateTime(instant: Instant, timezone: String): String =
         DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.FRANCE).withZone(ZoneId.of(timezone)).format(instant)
 
+    private fun formatSourceUpdate(timestamp: Long): String =
+        DateTimeFormatter.ofPattern("dd/MM à HH:mm", Locale.FRANCE)
+            .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(timestamp))
+
     override fun onDestroy() {
         if (updateReceiverRegistered) {
             try { unregisterReceiver(updateReceiver) } catch (_: IllegalArgumentException) {}
@@ -1352,7 +1366,13 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private data class ProviderSection(val name: String, val subtitle: String, val forecasts: List<ForecastCardData>, val status: String)
+    private data class ProviderSection(
+        val name: String,
+        val subtitle: String,
+        val forecasts: List<ForecastCardData>,
+        val status: String,
+        val lastUpdatedAt: Long? = null
+    )
 
     private data class ForecastCardData(
         val time: String,
