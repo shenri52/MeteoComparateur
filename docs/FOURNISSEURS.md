@@ -30,9 +30,10 @@ Dernière vérification des conditions : 23/12/2026. Ce document décrit les cin
 - API Locationforecast publique, sans clé API ; données réutilisables sous **CC BY 4.0** et **NLOD 2.0** sauf mention contraire.
 - Attribution demandée : « Données de MET Norway », avec lien vers la source et la licence.
 - Chaque requête doit contenir un User-Agent identifiant l'application et un moyen de contact. Le User-Agent actuel renvoie vers le dépôt GitHub public où les issues sont ouvertes.
-- Les réponses doivent être mises en cache. Respecter les en-têtes HTTP, notamment Expires, et ne pas répéter une requête identique avant son expiration.
+- Les réponses doivent être mises en cache. Le client respecte les en-têtes HTTP Expires et Cache-Control: max-age, avec un délai minimal local de trois heures ; ne pas répéter une requête identique avant son expiration.
 - Pour Locationforecast hors pays nordiques, la documentation recommande d'attendre au moins la moitié de l'intervalle de mise à jour, soit trois heures entre deux demandes identiques.
 - Les coordonnées sont arrondies à quatre décimales. L'application ne sollicite pas le service lorsque l'utilisateur ne l'utilise pas.
+- Réserve d'architecture : les conditions MET Norway indiquent que les applications mobiles ne devraient pas appeler directement l'API et recommandent un proxy. La version actuelle effectue un appel natif direct, à faible volume et sans requêtes en arrière-plan. Pour une conformité stricte ou une diffusion plus large, il faudra envisager un proxy sans stockage persistant ou remplacer cette source.
 - Références : https://api.met.no/doc/TermsOfService, https://api.met.no/doc/License et https://api.met.no/doc/locationforecast/FAQ.
 
 ## UKMO Global — Met Office via Open-Meteo
@@ -60,7 +61,7 @@ Points de vigilance :
 1. conserver les crédits et liens de licence dans À propos ;
 2. ne pas transformer l'application en service commercial ou financé par la publicité sans revoir les droits Open-Meteo et Infoclimat ;
 3. traiter les données et résultats dérivés d'UKMO sous CC BY-SA 4.0 ou licence compatible ;
-4. vérifier que le cache MET Norway respecte aussi l'en-tête Expires de chaque réponse, et pas seulement un délai fixe ;
+4. décider si l'appel natif direct à MET Norway doit être remplacé par un proxy, conformément à leur recommandation pour les applications mobiles ;
 5. revérifier ces conditions avant toute diffusion à un public plus large ou changement de modèle.
 
 Aucun jeton fournisseur personnel n'est nécessaire dans la version actuelle. La clé Android de signature conservée dans GitHub Actions est un secret technique distinct et ne doit jamais être publiée.
