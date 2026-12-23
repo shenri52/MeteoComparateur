@@ -829,9 +829,9 @@ class MainActivity : Activity() {
                 val metDetail = align(metNorwayForecasts, detailInstants)
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
                 renderProviderGrid(listOf(
-                    ProviderSection("Météo-France", "", aromeDetail, aromeStatus),
+                    ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus),
                     ProviderSection("Open-Meteo · ICON EU", "Modèle ICON EU", iconDetail, iconStatus),
-                    ProviderSection("Infoclimat", "", infoDetail, infoclimatStatus),
+                    ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus),
                     ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
@@ -856,6 +856,7 @@ class MainActivity : Activity() {
     private fun providerCard(item: ProviderSection): LinearLayout {
         val section = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
         section.addView(title(item.name, 13f))
+        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
         if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
         if (item.forecasts.isEmpty()) {
             section.addView(label("Aucune donnée horaire.", 11f, muted))
