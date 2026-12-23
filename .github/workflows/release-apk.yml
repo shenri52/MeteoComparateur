@@ -36,13 +36,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\\.[0-9]+\\.[0-9]+)$ ]]; then
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             echo "::error::Format de tag invalide : utiliser vMAJEUR.MINEUR.CORRECTIF (ex. v0.16.5)."
             exit 1
           fi
           TAG_VERSION="${BASH_REMATCH[1]}"
-          VERSION_NAME=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\\1/p' app/build.gradle.kts | head -n1)
-          VERSION_CODE=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\\1/p' app/build.gradle.kts | head -n1)
+          VERSION_NAME=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          VERSION_CODE=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p' app/build.gradle.kts | head -n1)
           if [[ -z "$VERSION_NAME" || -z "$VERSION_CODE" ]]; then
             echo "::error::Impossible de lire versionName/versionCode dans app/build.gradle.kts."
             exit 1
@@ -54,7 +54,7 @@ jobs:
           PREVIOUS_TAG=$(git tag --list 'v[0-9]*' --sort=-version:refname | awk -v current="$GITHUB_REF_NAME" '$0 != current { print; exit }')
           if [[ -n "$PREVIOUS_TAG" ]]; then
             PREVIOUS_GRADLE=$(git show "$PREVIOUS_TAG:app/build.gradle.kts")
-            PREVIOUS_VERSION_CODE=$(printf '%s\\n' "$PREVIOUS_GRADLE" | sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\\1/p' | head -n1)
+            PREVIOUS_VERSION_CODE=$(printf '%s\n' "$PREVIOUS_GRADLE" | sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p' | head -n1)
             if [[ ! "$PREVIOUS_VERSION_CODE" =~ ^[0-9]+$ ]]; then
               echo "::error::Impossible de lire le versionCode du tag précédent $PREVIOUS_TAG."
               exit 1
