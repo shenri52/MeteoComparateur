@@ -111,7 +111,7 @@ object MetNorwayClient {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 15000; readTimeout = 15000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoComparateur/0.5 (https://github.com/shenri52/MeteoComparateur)")
+            setRequestProperty("User-Agent", "MeteoComparateur/0.16.2 (https://github.com/shenri52/MeteoComparateur)")
         }
         try {
             val status = connection.responseCode
