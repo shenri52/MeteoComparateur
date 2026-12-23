@@ -1192,10 +1192,17 @@ class MainActivity : Activity() {
             val chartValues = all.filter { it.first <= maxX }
             val minY = chartValues.minOf { it.second } - 1f
             val maxY = chartValues.maxOf { it.second } + 1f
-            // Utiliser presque toute la largeur de la carte, avec des marges symétriques.
-            // Les libellés de température restent dans la marge gauche, avant l'axe.
-            val left = dp(20).toFloat()
-            val right = width - dp(12).toFloat()
+            // Garder une marge extérieure identique entre les chiffres de l'axe Y
+            // et le bord gauche, puis entre la fin du tracé et le bord droit.
+            paint.textSize = dp(9).toFloat()
+            paint.textAlign = Paint.Align.RIGHT
+            val yLabels = (0..4).map { tick ->
+                String.format(Locale.FRANCE, "%.0f°", minY + (maxY - minY) * tick / 4f)
+            }
+            val widestYLabel = yLabels.maxOf { paint.measureText(it) }
+            val outerMargin = dp(12).toFloat()
+            val left = outerMargin + widestYLabel + dp(7).toFloat()
+            val right = width - outerMargin
             val top = dp(10).toFloat()
             val bottom = height - dp(35).toFloat()
             val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
@@ -1218,8 +1225,7 @@ class MainActivity : Activity() {
                 paint.color = muted
                 paint.textSize = dp(9).toFloat()
                 paint.textAlign = Paint.Align.RIGHT
-                val value = minY + (maxY - minY) * tick / 4f
-                canvas.drawText(String.format(Locale.FRANCE, "%.0f°", value), left - dp(7), y + dp(3), paint)
+                canvas.drawText(yLabels[tick], left - dp(7), y + dp(3), paint)
                 paint.style = Paint.Style.STROKE
                 paint.color = chartAxisColor
             }
