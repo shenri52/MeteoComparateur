@@ -56,6 +56,26 @@ jobs:
       - name: Collecter les prévisions et observations
         run: python scripts/reliability_collector.py
 
+      - name: Surveiller la taille des archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="data/reliability-forecasts.json"
+          aggregates="data/reliability-aggregates.json"
+          archive_bytes=$(stat -c%s "$archive")
+          aggregate_bytes=$(stat -c%s "$aggregates")
+          echo "Archive prévisions : $((archive_bytes / 1024 / 1024)) Mio"
+          echo "Agrégats : $((aggregate_bytes / 1024 / 1024)) Mio"
+          if (( archive_bytes >= 85 * 1024 * 1024 )); then
+            echo "::error::Archive des prévisions trop volumineuse (85 Mio ou plus). Vérifier la rétention avant publication."
+            exit 1
+          elif (( archive_bytes >= 60 * 1024 * 1024 )); then
+            echo "::warning::Archive des prévisions supérieure à 60 Mio ; contrôler la rétention et le volume collecté."
+          fi
+          if (( aggregate_bytes >= 15 * 1024 * 1024 )); then
+            echo "::warning::Les agrégats dépassent 15 Mio ; contrôler leur compaction."
+          fi
+
       - name: Publier les archives et statistiques
         run: |
           git config user.name "github-actions[bot]"
