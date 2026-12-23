@@ -679,6 +679,10 @@ class MainActivity : Activity() {
         val sourceDescription = TextView(this).apply {
             text = sourceRows.first().first().second
             textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8))
+            autoLinkMask = android.text.util.Linkify.WEB_URLS
+            linksClickable = true
+            setLinkTextColor(blue)
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
         }
         sourceRows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
