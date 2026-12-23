@@ -602,7 +602,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             bottomMargin = dp(4)
         })
-        centered("Compare les prévisions de quatre sources sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
+        centered("Compare les prévisions de cinq modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
         centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo, Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
         centered("Samuel HENRI • développement IA", 12f, ink)
         val repoLink = TextView(this).apply {
@@ -630,6 +630,9 @@ class MainActivity : Activity() {
             listOf(
                 "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.\n\nConditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.\n\nAPI : infoclimat.fr/api-previsions-meteo.html",
                 "MET Norway" to "Prévisions du service MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES. L'application s'identifie automatiquement avec un User-Agent dédié.\n\nConditions : respecter les règles de cache et de fréquence et afficher l'attribution MET Norway.\n\nDocumentation : api.met.no"
+            ),
+            listOf(
+                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : données UK Met Office via Open-Meteo. Licence CC BY-SA 4.0 ; les produits dérivés doivent être redistribués sous cette licence ou une licence compatible. Usage gratuit Open-Meteo non commercial, sous la limite de 10 000 appels par jour.\n\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
         val sourceTitle = TextView(this).apply {
@@ -650,7 +653,7 @@ class MainActivity : Activity() {
                         sourceTitle.text = name
                         sourceDescription.text = description
                     }
-                }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(44), if (row.size == 1) 0f else 1f).apply {
                     if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(6)
                     else leftMargin = dp(6)
                 })
@@ -659,7 +662,7 @@ class MainActivity : Activity() {
         }
         panel.addView(sourceTitle)
         panel.addView(sourceDescription)
-        centered("Open-Meteo distribue les données AROME et ICON utilisées dans l'application.", 11f, muted)
+        centered("Open-Meteo distribue AROME, ICON et UKMO. Les données UKMO sont soumises à la licence CC BY-SA 4.0.", 11f, muted)
         AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
             .setPositiveButton("Fermer", null).show()
     }
@@ -744,10 +747,12 @@ class MainActivity : Activity() {
             var aromeForecasts = emptyList<ForecastCardData>()
             var iconForecasts = emptyList<ForecastCardData>()
             var metNorwayForecasts = emptyList<ForecastCardData>()
+            var ukmoForecasts = emptyList<ForecastCardData>()
             var infoclimatStatus = ""
             var aromeStatus = ""
             var iconStatus = ""
             var metNorwayStatus = ""
+            var ukmoStatus = ""
 
             try {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
@@ -781,6 +786,16 @@ class MainActivity : Activity() {
             }
 
             try {
+                val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "ukmo_global_deterministic_10km", forceRefresh)
+                ukmoForecasts = weather.hourly.map {
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString(), it.validAt.minusSeconds(3600).toString())
+                }
+                if (ukmoForecasts.isEmpty()) ukmoStatus = "Aucune échéance horaire disponible."
+            } catch (error: Exception) {
+                ukmoStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd.plusSeconds(3 * 3600L)) }.map {
                     ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString(), it.validAt.toString())
@@ -798,12 +813,13 @@ class MainActivity : Activity() {
                     "Météo-France" to archiveForecasts("Météo-France", aromeForecasts, -3600L, 0L),
                     "DWD / ICON EU" to archiveForecasts("DWD / ICON EU", iconForecasts, -3600L, 0L),
                     "Infoclimat" to archiveForecasts("Infoclimat", infoclimatForecasts, -10800L, 0L),
+                    "UKMO Global" to archiveForecasts("UKMO Global", ukmoForecasts, -3600L, 0L),
                     "MET Norway" to archiveForecasts("MET Norway", metNorwayForecasts, 0L, 3600L)
                 )
             )
             // Les comparaisons utilisent l'instant exact, pas seulement HH:mm :
             // cela évite de confondre deux échéances de dates différentes.
-            val allInstants = (infoclimatForecasts + aromeForecasts + iconForecasts + metNorwayForecasts)
+            val allInstants = (infoclimatForecasts + aromeForecasts + iconForecasts + ukmoForecasts + metNorwayForecasts)
                 .mapNotNull { forecast -> try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } }
                 .distinct()
                 .sorted()
@@ -822,16 +838,19 @@ class MainActivity : Activity() {
                 val icon = align(iconForecasts)
                 val info = align(infoclimatForecasts)
                 val met = align(metNorwayForecasts)
+                val ukmo = align(ukmoForecasts)
                 val detailInstants = allInstants.filter { it.isBefore(periodEnd) }
                 val aromeDetail = align(aromeForecasts, detailInstants)
                 val iconDetail = align(iconForecasts, detailInstants)
                 val infoDetail = align(infoclimatForecasts, detailInstants)
                 val metDetail = align(metNorwayForecasts, detailInstants)
-                renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "MET Norway" to met))
+                val ukmoDetail = align(ukmoForecasts, detailInstants)
+                renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met))
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus),
                     ProviderSection("Open-Meteo · ICON EU", "Modèle ICON EU", iconDetail, iconStatus),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus),
+                    ProviderSection("UKMO · Met Office", "Modèle global 10 km via Open-Meteo · données retardées d'environ 4 h", ukmoDetail, ukmoStatus),
                     ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
@@ -974,12 +993,13 @@ class MainActivity : Activity() {
         comparisonContainer.addView(sectionTitle("Évolution des températures"))
         val chart = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
         chart.addView(TemperatureChartView(sources))
-        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
+        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
         val legend = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        for (rowIndex in 0..1) {
+        val legendRows = (sources.size + 1) / 2
+        for (rowIndex in 0 until legendRows) {
             val legendRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -1028,23 +1048,23 @@ class MainActivity : Activity() {
             }
             val available = blockResults.count { it != null }
             val count = blockResults.count { it == true }
-            val rainLabel = if (available == 4) "$count/4" else "$count/$available dispo."
+            val rainLabel = if (available == sources.size) "$count/${sources.size}" else "$count/$available dispo."
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (i in 0..3) bar.addView(View(this@MainActivity).apply {
+            for (i in sources.indices) bar.addView(View(this@MainActivity).apply {
                 setBackgroundColor(if (i < count) Color.rgb(41,151,213) else Color.rgb(225,231,239))
             }, LinearLayout.LayoutParams(0,dp(16),1f).apply { rightMargin = dp(3) })
             row.addView(bar, LinearLayout.LayoutParams(0,dp(18),1f).apply { leftMargin = dp(8) })
             row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2).apply { marginStart = dp(8) })
             rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
         }
-        rainCard.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
+        rainCard.addView(label("X/${sources.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
         comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
     }
 
     private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
-        private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190))
+        private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(228)) }
         override fun onDraw(canvas: Canvas) {
