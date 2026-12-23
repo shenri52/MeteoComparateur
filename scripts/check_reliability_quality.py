@@ -22,6 +22,14 @@ LEGACY_STATION_METADATA_DATASET = (
     "https://www.data.gouv.fr/api/1/datasets/informations-sur-les-stations-meteo-france-metadonnees/"
 )
 USER_AGENT = "MeteoComparateur-quality-monitor/1.1"
+STATION_TYPE_LABELS = {
+    "0": "synoptique, temps réel, expertisée à J+1",
+    "1": "automatique Radome/Resome, temps réel, expertisée à J+1",
+    "2": "automatique hors Radome/Resome, temps réel, expertisée à J+1",
+    "3": "automatique, temps réel, expertise différée jusqu'à M+21 jours",
+    "4": "poste climatologique manuel ou automatique différé, expertise jusqu'à M+21 jours",
+    "5": "non expertisée ou expertise non garantie, disponibilité occasionnelle",
+}
 
 
 def fetch_bytes(url: str, accept: str = "*/*") -> bytes:
@@ -230,6 +238,7 @@ def build_report(summary: dict, catalogue: dict, station_metadata: dict | None =
                 "name": candidate.get("name") or metadata.get("name"),
                 "is_open": metadata.get("is_open"),
                 "station_type": metadata.get("station_type"),
+                "station_type_label": STATION_TYPE_LABELS.get(str(metadata.get("station_type"))),
                 "is_hourly": metadata.get("is_hourly"),
                 "start_date": metadata.get("start_date"),
                 "end_date": metadata.get("end_date"),
@@ -251,6 +260,10 @@ def build_report(summary: dict, catalogue: dict, station_metadata: dict | None =
             if station["station_type"] == "5":
                 city_warnings.append(
                     f"Station {sid} de type 5 : données non expertisées ou expertise non garantie, disponibilité occasionnelle."
+                )
+            if station["station_type"] in {"3", "4"}:
+                city_warnings.append(
+                    f"Station {sid} de type {station['station_type']} : {station['station_type_label']}."
                 )
             if station["is_hourly"] is False:
                 city_warnings.append(f"Station {sid} non répertoriée comme productrice de mesures horaires.")
