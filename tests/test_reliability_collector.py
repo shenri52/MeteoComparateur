@@ -261,11 +261,11 @@ class MissingDepartmentCollectionTests(unittest.TestCase):
 
     def test_missing_primary_uses_a_valid_neighbouring_station(self):
         station = {
-            "id": "2B000001", "name": "STATION VOISINE",
-            "latitude": 42.0, "longitude": 8.8,
+            "id": "02000001", "name": "STATION VOISINE",
+            "latitude": 46.0, "longitude": 5.0,
         }
         result = self._collect_with_missing_primary(station)
-        self.assertEqual([item["id"] for item in result["station_candidates"]], ["2B000001"])
+        self.assertEqual([item["id"] for item in result["station_candidates"]], ["02000001"])
         self.assertTrue(any("Département 01" in error for error in result["errors"]))
 
     def test_missing_primary_without_nearby_station_keeps_city_without_scores(self):
