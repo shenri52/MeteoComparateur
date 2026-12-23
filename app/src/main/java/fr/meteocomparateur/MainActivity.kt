@@ -79,27 +79,41 @@ class MainActivity : Activity() {
             if (id < 0 || id != prefs.getLong("update_download_id", -2L)) return
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
             val uri = manager.getUriForDownloadedFile(id)
-            val verificationFile = java.io.File(cacheDir, "MeteoComparateur-update-verify.apk")
+            val verifiedFile = java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk")
             val copied = uri != null && runCatching {
+                verifiedFile.parentFile?.mkdirs()
                 contentResolver.openInputStream(uri)?.use { input ->
-                    verificationFile.outputStream().use { output -> input.copyTo(output) }
+                    verifiedFile.outputStream().use { output ->
+                        BoundedIo.copy(input, output, 150L * 1024L * 1024L)
+                    }
                 } ?: return@runCatching false
                 true
             }.getOrDefault(false)
             if (uri == null || !copied) {
-                runCatching { verificationFile.delete() }
-                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible.", android.widget.Toast.LENGTH_LONG).show()
+                runCatching { verifiedFile.delete() }
+                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible ou trop volumineux.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
-            val verified = verifyDownloadedUpdate(verificationFile, prefs.getString("update_expected_sha256", null))
-            runCatching { verificationFile.delete() }
+            val verified = verifyDownloadedUpdate(verifiedFile, prefs.getString("update_expected_sha256", null))
             if (!verified) {
+                runCatching { verifiedFile.delete() }
                 manager.remove(id)
                 prefs.edit().remove("update_download_id").remove("pending_update_uri").remove("update_expected_sha256").apply()
-                android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : empreinte ou signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
-            prefs.edit().putString("pending_update_uri", uri.toString()).putBoolean("update_permission_prompted", false).apply()
+            val verifiedUri = runCatching {
+                androidx.core.content.FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "$packageName.fileprovider",
+                    verifiedFile
+                )
+            }.getOrElse {
+                runCatching { verifiedFile.delete() }
+                android.widget.Toast.makeText(this@MainActivity, "Impossible de préparer l'installation sécurisée.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.edit().putString("pending_update_uri", verifiedUri.toString()).putBoolean("update_permission_prompted", false).apply()
             installPendingUpdateIfAllowed()
         }
     }
@@ -561,21 +575,27 @@ class MainActivity : Activity() {
         val verificationFile = java.io.File(cacheDir, "MeteoComparateur-update-cleanup.apk")
         val copied = runCatching {
             contentResolver.openInputStream(uri)?.use { input ->
-                verificationFile.outputStream().use { output -> input.copyTo(output) }
+                verificationFile.outputStream().use { output ->
+                    BoundedIo.copy(input, output, 150L * 1024L * 1024L)
+                }
             } ?: return@runCatching false
             true
         }.getOrDefault(false)
-        if (!copied) return
+        if (!copied) {
+            runCatching { verificationFile.delete() }
+            return
+        }
         val downloaded = runCatching {
             packageManager.getPackageArchiveInfo(verificationFile.absolutePath, 0)
         }.getOrNull()
         runCatching { verificationFile.delete() }
 
-        // Après installation réussie, supprimer le téléchargement public devenu obsolète.
-        // Si l'installation a été annulée, conserver le fichier dans Téléchargements.
+        // Après installation réussie, supprimer le téléchargement public et la copie vérifiée.
+        // Si l'installation a été annulée, conserver le téléchargement public dans Téléchargements.
         if (downloaded != null && downloaded.packageName == packageName &&
             downloaded.versionCode <= installed.versionCode) {
             manager.remove(downloadId)
+            runCatching { java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk").delete() }
             prefs.edit().remove("update_download_id").remove("pending_update_uri")
                 .remove("update_permission_prompted").remove("update_expected_sha256").apply()
         }
@@ -601,6 +621,9 @@ class MainActivity : Activity() {
         }
         try {
             val uri = android.net.Uri.parse(pending)
+            require(uri.scheme == "content" && uri.authority == "$packageName.fileprovider") {
+                "Le fichier d'installation vérifié n'est pas dans le fournisseur privé attendu."
+            }
             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
