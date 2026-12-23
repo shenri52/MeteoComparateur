@@ -189,6 +189,47 @@ class PrecipitationScoringTests(unittest.TestCase):
 
 
 
+class RainEventScoreTests(unittest.TestCase):
+    def test_event_score_ignores_dry_hours_and_splits_by_lead_time(self):
+        issued = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) - timedelta(days=7)
+        cases = [
+            (3, 1.0, 0.6),   # hit, short lead
+            (4, 0.0, 0.4),   # miss, short lead
+            (12, 0.8, 0.0),  # false alarm, longer lead
+            (13, 0.0, 0.0),  # correct dry forecast: excluded from event score
+        ]
+        hours = []
+        observations = {}
+        for lead, forecast, actual in cases:
+            valid = issued + timedelta(hours=lead)
+            hours.append({
+                "valid_at": valid.isoformat(),
+                "precipitation_mm": forecast,
+                "precipitation_start_at": (valid - timedelta(hours=1)).isoformat(),
+                "precipitation_end_at": valid.isoformat(),
+            })
+            observations[valid] = {"precipitation_mm": actual}
+        record = {"issued_at": issued.isoformat(), "models": {"Test model": hours}}
+        aggregates, _ = score_records(
+            [record], observations, "city-1", "Ville test",
+            {"id": "station-1", "name": "Station test"}, set()
+        )
+        values = next(iter(aggregates.values()))
+        overall = values["precipitation_event"]
+        self.assertEqual(overall, {"n": 3, "hits": 1, "misses": 1, "false_alarms": 1})
+        self.assertEqual(values["precipitation_event_0_6h"]["n"], 2)
+        self.assertEqual(values["precipitation_event_0_6h"]["hits"], 1)
+        self.assertEqual(values["precipitation_event_0_6h"]["misses"], 1)
+        self.assertEqual(values["precipitation_event_6_24h"]["n"], 1)
+        self.assertEqual(values["precipitation_event_6_24h"]["false_alarms"], 1)
+        self.assertIsNone(collector.event_metric(overall)["csi"])
+
+    def test_event_threshold_is_one_tenth_of_a_millimetre(self):
+        stats = collector.empty_event_stats()
+        collector.add_event_score(stats, 0.09, 0.10)
+        self.assertEqual(stats, {"n": 1, "hits": 0, "misses": 1, "false_alarms": 0})
+
+
 class MeteoFranceRainFieldTests(unittest.TestCase):
     def test_hourly_rain_uses_rr1_and_qrr1_quality(self):
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H")
