@@ -147,9 +147,14 @@ def station_metadata_catalogue() -> tuple[dict, dict]:
     )
     if type5_resource:
         payload = json.loads(fetch_bytes(type5_resource["url"], "application/geo+json").decode("utf-8"))
-        features = payload.get("features") or []
+        if isinstance(payload, list):
+            features = payload
+        else:
+            features = payload.get("features") or payload.get("data") or []
         for feature in features:
-            properties = feature.get("properties") or {}
+            if not isinstance(feature, dict):
+                continue
+            properties = feature.get("properties") or feature
             station_id, record = station_metadata_record(properties)
             if station_id:
                 record["station_type"] = record.get("station_type") or "5"
