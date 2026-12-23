@@ -18,6 +18,9 @@ DATASETS = {
 STATION_METADATA_DATASET = (
     "https://www.data.gouv.fr/api/1/datasets/informations-sur-les-stations-metadonnees/"
 )
+LEGACY_STATION_METADATA_DATASET = (
+    "https://www.data.gouv.fr/api/1/datasets/informations-sur-les-stations-meteo-france-metadonnees/"
+)
 USER_AGENT = "MeteoComparateur-quality-monitor/1.1"
 
 
@@ -113,6 +116,36 @@ def station_metadata_catalogue() -> tuple[dict, dict]:
     metadata = {}
     source_info = {"dataset_updated_at": dataset.get("last_update"), "resources": []}
 
+    # Fallback public CSV built from the Météo-France station API. It contains
+    # explicit is_open, station_type and is_hourly fields; its older snapshot date
+    # is retained in the report rather than presented as live station status.
+    legacy_dataset = fetch_json(LEGACY_STATION_METADATA_DATASET)
+    legacy_resources = legacy_dataset.get("resources") or []
+    legacy_csv = next(
+        (
+            item for item in legacy_resources
+            if (item.get("title") or "").lower() == "stations_meteo_france.csv"
+            and (item.get("url") or "")
+        ),
+        None,
+    )
+    if legacy_csv:
+        raw = fetch_bytes(legacy_csv["url"], "text/csv")
+        text = raw.decode("utf-8-sig")
+        try:
+            dialect = csv.Sniffer().sniff(text[:8192], delimiters=";,\\t")
+        except csv.Error:
+            dialect = csv.excel
+        for row in csv.DictReader(io.StringIO(text), dialect=dialect):
+            station_id, record = station_metadata_record(row)
+            if station_id:
+                metadata[station_id] = record
+        source_info["resources"].append({
+            "title": legacy_csv.get("title"),
+            "updated_at": legacy_csv.get("last_modified") or legacy_csv.get("created_at"),
+            "role": "fallback station status/type fields; snapshot may be older",
+        })
+
     csv_resource = next(
         (
             item for item in resources
@@ -131,10 +164,15 @@ def station_metadata_catalogue() -> tuple[dict, dict]:
         for row in csv.DictReader(io.StringIO(text), dialect=dialect):
             station_id, record = station_metadata_record(row)
             if station_id:
-                metadata[station_id] = record
+                existing = metadata.get(station_id, {})
+            metadata[station_id] = {
+                key: value if value not in (None, "") else existing.get(key)
+                for key, value in record.items()
+            }
         source_info["resources"].append({
             "title": csv_resource.get("title"),
             "updated_at": csv_resource.get("last_modified") or csv_resource.get("created_at"),
+            "role": "current Météo-France observation station catalogue",
         })
 
     type5_resource = next(
