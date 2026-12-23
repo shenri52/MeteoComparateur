@@ -625,7 +625,7 @@ class MainActivity : Activity() {
         val sourceRows = listOf(
             listOf(
                 "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Licence Ouverte Etalab 2.0.\n\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
-                "Open-Meteo · ICON EU" to "Modèle ICON EU du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF.\n\nDocumentation : open-meteo.com/en/docs"
+                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF.\n\nDocumentation : open-meteo.com/en/docs"
             ),
             listOf(
                 "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.\n\nConditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.\n\nAPI : infoclimat.fr/api-previsions-meteo.html",
@@ -848,7 +848,7 @@ class MainActivity : Activity() {
                 renderComparison(periodStart, listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met))
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus),
-                    ProviderSection("Open-Meteo · ICON EU", "Modèle ICON EU", iconDetail, iconStatus),
+                    ProviderSection("ICON", "Modèle DWD via Open-Meteo", iconDetail, iconStatus),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus),
                     ProviderSection("UKMO · Met Office", "Modèle global 10 km via Open-Meteo · données retardées d'environ 4 h", ukmoDetail, ukmoStatus),
                     ProviderSection("MET Norway", "", metDetail, metNorwayStatus)
@@ -984,7 +984,7 @@ class MainActivity : Activity() {
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
             val shortName = when (name) {
                 "Météo-France" -> "Météo-France"
-                "DWD / ICON EU" -> "Open-Meteo · ICON EU"
+                "DWD / ICON EU" -> "ICON"
                 else -> name
             }
             tableRow(listOf(shortName, temp, rain, wind), shaded = index % 2 == 1)
@@ -998,22 +998,27 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        val legendRows = (sources.size + 1) / 2
-        for (rowIndex in 0 until legendRows) {
+        // Répartition fixe sur deux lignes : deux modèles puis trois modèles.
+        // MET Norway est regroupé avec Infoclimat et UKMO pour éviter une troisième ligne.
+        val legendRows = listOf(listOf(0, 1), listOf(2, 4, 3))
+        for (indices in legendRows) {
             val legendRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            for (column in 0..1) {
-                val index = rowIndex * 2 + column
+            for ((column, index) in indices.withIndex()) {
                 val item = sources.getOrNull(index) ?: continue
-                val name = when (item.first) { "DWD / ICON EU" -> "Open-Meteo · ICON EU"; else -> item.first }
-                val entry = label("●  $name", 10f, colors[index]).apply {
+                val name = when (item.first) {
+                    "DWD / ICON EU" -> "ICON"
+                    "UKMO Global" -> "UKMO"
+                    else -> item.first
+                }
+                val entry = label("●  $name", 9f, colors[index]).apply {
                     maxLines = 1
                     setPadding(0, 0, 0, 0)
                 }
                 legendRow.addView(entry, LinearLayout.LayoutParams(-2, -2).apply {
-                    if (column > 0) marginStart = dp(18)
+                    if (column > 0) marginStart = dp(10)
                 })
             }
             legend.addView(legendRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
