@@ -999,7 +999,7 @@ class MainActivity : Activity() {
         if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
         if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
         section.addView(label(
-            item.lastUpdatedAt?.let { "Dernière actualisation : ${formatSourceUpdate(it)}" } ?: "Dernière actualisation : inconnue",
+            item.lastUpdatedAt?.let { "Dernière récupération : ${formatSourceUpdate(it)}" } ?: "Dernière récupération : inconnue",
             10f, muted
         ))
         if (item.forecasts.isEmpty()) {
