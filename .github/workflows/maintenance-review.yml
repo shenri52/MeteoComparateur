@@ -1,6 +1,17 @@
 name: Revue périodique dépendances et permissions
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/audit_repo_maintenance.py"
+      - "scripts/check_gradle_dependency_report.py"
+      - ".github/workflows/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - "settings.gradle*"
+      - "app/build.gradle.kts"
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:
@@ -9,12 +20,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: maintenance-review
+  group: maintenance-review-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   audit:
-    name: Audit hebdomadaire en lecture seule
+    name: Audit périodique et validation PR
     runs-on: ubuntu-latest
     steps:
       - name: Checkout dépôt
@@ -24,6 +35,11 @@ jobs:
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+
+      - name: Vérifier les scripts d'audit
+        run: |
+          python -m py_compile scripts/audit_repo_maintenance.py scripts/check_gradle_dependency_report.py
+          python scripts/audit_repo_maintenance.py
 
       - name: Installer Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -42,15 +58,13 @@ jobs:
           gradle --no-daemon buildEnvironment --console=plain > dependency-report-build.txt
           python scripts/check_gradle_dependency_report.py dependency-report-runtime.txt dependency-report-build.txt
 
-      - name: Vérifier les permissions et le pinning des Actions
-        run: python scripts/audit_repo_maintenance.py
-
       - name: Archiver le rapport de dépendances
+        if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: maintenance-dependency-review
           path: |
             dependency-report-runtime.txt
             dependency-report-build.txt
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 30
