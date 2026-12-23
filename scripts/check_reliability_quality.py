@@ -42,11 +42,13 @@ def build_report(summary: dict, catalogue: dict) -> dict:
     for city in summary.get("cities", []):
         candidates = city.get("station_candidates") or []
         station_rows = city.get("station_observations") or []
-        missing = [
-            row.get("station_id")
-            for row in station_rows
-            if row.get("observation_status") != "ok" or not row.get("observation_count_loaded")
-        ]
+        rows_by_id = {row.get("station_id"): row for row in station_rows}
+        missing = []
+        for candidate in candidates:
+            station_id = candidate.get("id")
+            row = rows_by_id.get(station_id)
+            if not row or row.get("observation_status") != "ok" or not row.get("observation_count_loaded"):
+                missing.append(station_id or "identifiant inconnu")
         city_warnings = []
         if len(candidates) < 2:
             city_warnings.append(f"{len(candidates)} station(s) candidate(s), 2 attendues.")
