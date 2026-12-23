@@ -24,7 +24,7 @@ class CompressedForecastArchiveTests(unittest.TestCase):
             legacy = root / "reliability-forecasts.json"
             legacy.write_text('{"version":1,"records":[]}', encoding="utf-8")
             collector.write_forecast_archive([record], now, compressed, legacy)
-            self.assertTrue(compressed.read_bytes().startswith(b"\\x1f\\x8b"))
+            self.assertTrue(compressed.read_bytes().startswith(b"\x1f\x8b"))
             self.assertFalse(legacy.exists())
             loaded = collector.load_forecast_archive(compressed, legacy)
             self.assertEqual(loaded["records"], [record])
