@@ -14,6 +14,32 @@ from reliability_collector import (
 )
 
 
+class CompressedForecastArchiveTests(unittest.TestCase):
+    def test_compressed_archive_round_trip_and_legacy_cleanup(self):
+        now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+        record = {"issued_at": now.isoformat(), "city_id": "test", "models": {}}
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            compressed = root / "reliability-forecasts.json.gz"
+            legacy = root / "reliability-forecasts.json"
+            legacy.write_text('{"version":1,"records":[]}', encoding="utf-8")
+            collector.write_forecast_archive([record], now, compressed, legacy)
+            self.assertTrue(compressed.read_bytes().startswith(b"\\x1f\\x8b"))
+            self.assertFalse(legacy.exists())
+            loaded = collector.load_forecast_archive(compressed, legacy)
+            self.assertEqual(loaded["records"], [record])
+            self.assertEqual(loaded["retention_days"], collector.RETENTION_DAYS)
+
+    def test_legacy_json_archive_is_read_before_migration(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            compressed = root / "reliability-forecasts.json.gz"
+            legacy = root / "reliability-forecasts.json"
+            legacy.write_text('{"version":1,"records":[{"city_id":"legacy"}]}', encoding="utf-8")
+            loaded = collector.load_forecast_archive(compressed, legacy)
+            self.assertEqual(loaded["records"], [{"city_id": "legacy"}])
+
+
 class ForecastRetentionTests(unittest.TestCase):
     def test_retention_keeps_recent_records_and_drops_old_or_invalid_records(self):
         now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
