@@ -91,6 +91,9 @@ class MainActivity : Activity() {
             }.getOrDefault(false)
             if (uri == null || !copied) {
                 runCatching { verifiedFile.delete() }
+                manager.remove(id)
+                prefs.edit().remove("update_download_id").remove("pending_update_uri")
+                    .remove("update_expected_sha256").remove("update_permission_prompted").apply()
                 android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible ou trop volumineux.", android.widget.Toast.LENGTH_LONG).show()
                 return
             }
