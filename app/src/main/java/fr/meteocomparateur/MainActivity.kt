@@ -65,6 +65,8 @@ class MainActivity : Activity() {
     private lateinit var providersContainer: LinearLayout
     private lateinit var reliabilityContainer: LinearLayout
     private lateinit var comparisonContainer: LinearLayout
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var mainScrollView: ScrollView
     private val navigationButtons = linkedMapOf<String, Button>()
     private val providerHourScrolls = mutableListOf<HorizontalScrollView>()
     private lateinit var refreshButton: Button
@@ -130,15 +132,15 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = if (isDarkMode) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         cleanupInstalledUpdateDownload()
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
-        val scroll = ScrollView(this)
+        rootLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
+        mainScrollView = ScrollView(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(24), dp(20), dp(28))
         }
-        scroll.addView(content)
-        root.addView(scroll)
-        setContentView(root)
+        mainScrollView.addView(content)
+        rootLayout.addView(mainScrollView)
+        setContentView(rootLayout)
         val updateFilter = android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(updateReceiver, updateFilter, Context.RECEIVER_NOT_EXPORTED)
@@ -250,7 +252,7 @@ class MainActivity : Activity() {
                 }
             }
             navigationButtons[caption] = button
-            quickNavigation.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
+            quickNavigation.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(4) })
         }
         quickAction("Résumé") { showSummary() }
         quickAction("Détail horaire") { showHourlyDetail() }
