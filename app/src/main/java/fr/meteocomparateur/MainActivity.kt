@@ -65,6 +65,7 @@ class MainActivity : Activity() {
     private lateinit var providersContainer: LinearLayout
     private lateinit var reliabilityContainer: LinearLayout
     private lateinit var comparisonContainer: LinearLayout
+    private val navigationButtons = linkedMapOf<String, Button>()
     private val providerHourScrolls = mutableListOf<HorizontalScrollView>()
     private lateinit var refreshButton: Button
     private var refreshInProgress = false
@@ -219,18 +220,25 @@ class MainActivity : Activity() {
             setPadding(0, dp(6), 0, dp(12))
         }
         fun quickAction(caption: String, action: () -> Unit) {
-            quickNavigation.addView(Button(this).apply {
+            val button = Button(this).apply {
                 text = caption
                 isAllCaps = false
-                textSize = 11f
-                setTextColor(blue)
-                background = rounded(surface, 12)
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(5) })
+                textSize = 12f
+                minHeight = 0
+                minimumHeight = 0
+                setPadding(dp(4), 0, dp(4), 0)
+                setOnClickListener {
+                    updateNavigationSelection(caption)
+                    action()
+                }
+            }
+            navigationButtons[caption] = button
+            quickNavigation.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
         }
         quickAction("Résumé") { showSummary() }
         quickAction("Détail horaire") { showHourlyDetail() }
         quickAction("Fiabilité") { showReliability() }
+        updateNavigationSelection("Résumé")
         content.addView(quickNavigation, LinearLayout.LayoutParams(-1, -2))
         comparisonContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(comparisonContainer)
@@ -289,19 +297,33 @@ class MainActivity : Activity() {
         menu.show()
     }
 
+    private fun updateNavigationSelection(selected: String) {
+        navigationButtons.forEach { (caption, button) ->
+            val active = caption == selected
+            button.setTextColor(if (active) Color.WHITE else blue)
+            button.background = rounded(if (active) blue else surface, 12)
+            button.isSelected = active
+            button.contentDescription = if (active) "$caption, sélectionné" else caption
+            button.elevation = if (active) dp(2).toFloat() else 0f
+        }
+    }
+
     private fun showSummary() {
         comparisonContainer.visibility = View.VISIBLE
         providersContainer.visibility = View.GONE
         reliabilityContainer.visibility = View.GONE
+        updateNavigationSelection("Résumé")
     }
 
     private fun showHourlyDetail() {
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
         reliabilityContainer.visibility = View.GONE
+        updateNavigationSelection("Détail horaire")
     }
 
     private fun showReliability() {
+        updateNavigationSelection("Fiabilité")
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.GONE
         reliabilityContainer.visibility = View.VISIBLE
