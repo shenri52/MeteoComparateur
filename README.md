@@ -4,7 +4,7 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 
 ## Application Android
 
-- Prévisions sur 24 heures avec quatre sources : Météo-France AROME HD via Open-Meteo, ICON EU via Open-Meteo, Infoclimat GFS et MET Norway.
+- Prévisions sur 24 heures avec cinq modèles : Météo-France AROME HD via Open-Meteo, ICON (DWD) via Open-Meteo, Infoclimat GFS, MET Norway et UKMO Global via Open-Meteo.
 - Résumé comparatif, graphique des températures et détail horaire par fournisseur.
 - Recherche de commune, sélection par toucher et localisation ponctuelle.
 - Actualisation à l'ouverture, à la reprise et par action manuelle ; aucun suivi GPS permanent.
@@ -23,9 +23,13 @@ Le workflow `.github/workflows/reliability-collection.yml` fonctionne toutes les
 5. compare les prévisions aux observations horaires Météo-France après un délai de 96 heures ;
 6. calcule MAE, biais et RMSE pour la température, le vent et les précipitations lorsque les observations et fenêtres horaires sont complètes.
 
-Les fichiers CSV départementaux sont téléchargés au plus une fois par département et par exécution, puis réutilisés pour les communes qui en ont besoin. Les fichiers téléchargés restent temporaires sur le runner GitHub. Les prévisions brutes sont conservées 14 jours ; les agrégats mensuels compacts sont conservés dans `data/reliability-aggregates.json`. Le résumé public lu par l'application est `data/reliability-summary.json`.
+Les fichiers CSV départementaux sont téléchargés au plus une fois par département et par exécution, puis réutilisés pour les communes qui en ont besoin. Les fichiers téléchargés restent temporaires sur le runner GitHub. Les prévisions brutes sont conservées 7 jours ; les agrégats mensuels compacts sont conservés dans `data/reliability-aggregates.json`. Le résumé public lu par l'application est `data/reliability-summary.json`.
 
 Les scores ne sont pas un classement fiable tant qu'ils ne disposent pas d'un échantillon suffisant et de plusieurs semaines de recul. Le seuil minimal actuel est de 24 observations valides par indicateur et par station.
+
+## Conditions d'utilisation des sources météo
+
+L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, ICON et UKMO) est soumis aux conditions de son API gratuite non commerciale ; les données AROME et ICON sont sous CC BY 4.0, tandis que UKMO est sous CC BY-SA 4.0 avec obligation de partage à l'identique des produits dérivés. Infoclimat impose un usage non commercial et des limites de fréquence. MET Norway impose attribution, identification du client et respect du cache. Les observations Météo-France de fiabilité sont sous Licence Ouverte 2.0. Voir [le détail des conditions et attributions](docs/FOURNISSEURS.md).
 
 ## Compilation et installation
 
