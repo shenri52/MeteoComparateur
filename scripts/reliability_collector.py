@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config/reliability-cities.json"
-ARCHIVE = ROOT / "data/reliability-forecasts.json"
+ARCHIVE = ROOT / "data/reliability-forecasts.json.gz"
+LEGACY_ARCHIVE = ROOT / "data/reliability-forecasts.json"
 SUMMARY = ROOT / "data/reliability-summary.json"
 METEOFRANCE_HOURLY_DATASET = "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires/"
 USER_AGENT = "MeteoComparateur-reliability/1.0 (https://github.com/shenri52/MeteoComparateur)"
@@ -50,6 +51,33 @@ def load_json(path: Path, default):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return default
+
+
+def load_forecast_archive(path=ARCHIVE, legacy_path=LEGACY_ARCHIVE):
+    """Read the compressed archive, migrating transparently from the legacy JSON file."""
+    if path.exists():
+        with gzip.open(path, "rt", encoding="utf-8") as stream:
+            archive = json.load(stream)
+    elif legacy_path.exists():
+        archive = load_json(legacy_path, {"version": 1, "records": []})
+    else:
+        archive = {"version": 1, "records": []}
+    if not isinstance(archive, dict) or not isinstance(archive.get("records"), list):
+        raise RuntimeError("Archive des prévisions invalide : structure JSON inattendue.")
+    return archive
+
+
+def write_forecast_archive(records, now, path=ARCHIVE, legacy_path=LEGACY_ARCHIVE):
+    """Persist compact gzip JSON and remove the uncompressed legacy file after migration."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "version": 1, "updated_at": now.isoformat(), "retention_days": RETENTION_DAYS,
+        "records": records,
+    }
+    encoded = (json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    path.write_bytes(gzip.compress(encoded, compresslevel=9, mtime=0))
+    if legacy_path.exists():
+        legacy_path.unlink()
 
 
 def prune_forecast_records(records, now, retention_days=RETENTION_DAYS):
@@ -703,7 +731,7 @@ def main():
 
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     issued_at = now.isoformat()
-    archive = load_json(ARCHIVE, {"version": 1, "records": []})
+    archive = load_forecast_archive()
     records = archive.get("records", [])
     city_status = []
     persisted = load_json(ROOT / "data/reliability-aggregates.json", {"version": 1, "monthly": {}})
@@ -811,11 +839,7 @@ def main():
         city_status.append(status)
 
     records = prune_forecast_records(records, now)
-    ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-    ARCHIVE.write_text(json.dumps({
-        "version": 1, "updated_at": now.isoformat(), "retention_days": RETENTION_DAYS,
-        "records": records,
-    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    write_forecast_archive(records, now)
 
     retained_keys = set()
     station_ids_by_city = {
