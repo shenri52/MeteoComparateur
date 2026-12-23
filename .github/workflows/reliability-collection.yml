@@ -40,12 +40,17 @@ jobs:
           set -euo pipefail
           git fetch origin reliability-data
           mkdir -p data
-          for file in \
-            data/reliability-forecasts.json \
-            data/reliability-summary.json \
-            data/reliability-aggregates.json; do
+          for file in data/reliability-summary.json data/reliability-aggregates.json; do
             git show "origin/reliability-data:$file" > "$file"
           done
+          if git cat-file -e origin/reliability-data:data/reliability-forecasts.json.gz 2>/dev/null; then
+            git show origin/reliability-data:data/reliability-forecasts.json.gz > data/reliability-forecasts.json.gz
+          elif git cat-file -e origin/reliability-data:data/reliability-forecasts.json 2>/dev/null; then
+            git show origin/reliability-data:data/reliability-forecasts.json > data/reliability-forecasts.json
+          else
+            echo "::error::Archive des prévisions absente de reliability-data."
+            exit 1
+          fi
 
       - name: Vérifier la syntaxe du collecteur
         run: python -m py_compile scripts/reliability_collector.py
@@ -60,17 +65,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="data/reliability-forecasts.json"
+          archive="data/reliability-forecasts.json.gz"
           aggregates="data/reliability-aggregates.json"
           archive_bytes=$(stat -c%s "$archive")
           aggregate_bytes=$(stat -c%s "$aggregates")
           echo "Archive prévisions : $((archive_bytes / 1024 / 1024)) Mio"
           echo "Agrégats : $((aggregate_bytes / 1024 / 1024)) Mio"
-          if (( archive_bytes >= 85 * 1024 * 1024 )); then
-            echo "::error::Archive des prévisions trop volumineuse (85 Mio ou plus). Vérifier la rétention avant publication."
+          if (( archive_bytes >= 40 * 1024 * 1024 )); then
+            echo "::error::Archive compressée des prévisions trop volumineuse (40 Mio ou plus). Vérifier la rétention avant publication."
             exit 1
-          elif (( archive_bytes >= 60 * 1024 * 1024 )); then
-            echo "::warning::Archive des prévisions supérieure à 60 Mio ; contrôler la rétention et le volume collecté."
+          elif (( archive_bytes >= 25 * 1024 * 1024 )); then
+            echo "::warning::Archive compressée des prévisions supérieure à 25 Mio ; contrôler la rétention et le volume collecté."
           fi
           if (( aggregate_bytes >= 15 * 1024 * 1024 )); then
             echo "::warning::Les agrégats dépassent 15 Mio ; contrôler leur compaction."
@@ -81,11 +86,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p "$RUNNER_TEMP/reliability-output/data"
-          cp data/reliability-forecasts.json data/reliability-summary.json data/reliability-aggregates.json "$RUNNER_TEMP/reliability-output/data/"
+          cp data/reliability-forecasts.json.gz data/reliability-summary.json data/reliability-aggregates.json "$RUNNER_TEMP/reliability-output/data/"
           git fetch origin reliability-data
           git checkout --force -B reliability-data origin/reliability-data
           cp "$RUNNER_TEMP"/reliability-output/data/*.json data/
-          git add data/reliability-forecasts.json data/reliability-summary.json data/reliability-aggregates.json
+          git add -A -- data/reliability-forecasts.json data/reliability-forecasts.json.gz data/reliability-summary.json data/reliability-aggregates.json
           if git diff --cached --quiet; then
             echo "Aucune donnée nouvelle à publier."
           else
