@@ -1,0 +1,56 @@
+name: Revue périodique dépendances et permissions
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-review
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit hebdomadaire en lecture seule
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Installer Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Installer Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Installer Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          gradle-version: "8.13"
+
+      - name: Vérifier les dépendances Android et Gradle
+        run: |
+          gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath --console=plain > dependency-report-runtime.txt
+          gradle --no-daemon buildEnvironment --console=plain > dependency-report-build.txt
+          python scripts/check_gradle_dependency_report.py dependency-report-runtime.txt dependency-report-build.txt
+
+      - name: Vérifier les permissions et le pinning des Actions
+        run: python scripts/audit_repo_maintenance.py
+
+      - name: Archiver le rapport de dépendances
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: maintenance-dependency-review
+          path: |
+            dependency-report-runtime.txt
+            dependency-report-build.txt
+          if-no-files-found: error
+          retention-days: 30
