@@ -261,10 +261,6 @@ def build_report(summary: dict, catalogue: dict, station_metadata: dict | None =
                 city_warnings.append(
                     f"Station {sid} de type 5 : données non expertisées ou expertise non garantie, disponibilité occasionnelle."
                 )
-            if station["station_type"] in {"3", "4"}:
-                city_warnings.append(
-                    f"Station {sid} de type {station['station_type']} : {station['station_type_label']}."
-                )
             if station["is_hourly"] is False:
                 city_warnings.append(f"Station {sid} non répertoriée comme productrice de mesures horaires.")
         if city.get("department_errors"):
