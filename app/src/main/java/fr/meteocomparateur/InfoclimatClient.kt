@@ -43,6 +43,12 @@ object InfoclimatClient {
         return fresh
     }
 
+    fun lastFetchedAt(context: Context, latitude: Double, longitude: Double): Long? {
+        val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
+        val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
+        return prefs.getLong(key + "_at", 0L).takeIf { it > 0L }
+    }
+
     private fun fetch(latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
         respectRateLimit()
         val ll = String.format(Locale.US, "%.5f,%.5f", latitude, longitude)
