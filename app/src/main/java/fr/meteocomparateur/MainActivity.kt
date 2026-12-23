@@ -643,50 +643,39 @@ class MainActivity : Activity() {
     }
 
     private fun showHelp() {
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-        }
-        fun centered(text: String, size: Float, color: Int, bold: Boolean = false) {
-            panel.addView(TextView(this).apply {
-                this.text = text; textSize = size; setTextColor(color)
-                gravity = Gravity.CENTER
-                if (bold) setTypeface(null, Typeface.BOLD)
-                setPadding(0, dp(4), 0, dp(6))
-            })
-        }
-        centered("À propos", 17f, blue, true)
-        centered("Météo Comparateur", 19f, blue, true)
-        panel.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_brand_logo)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Logo Météo Comparateur : soleil, vent et balance"
-        }, LinearLayout.LayoutParams(dp(124), dp(100)).apply {
-            gravity = Gravity.CENTER
-            bottomMargin = dp(4)
-        })
-        centered("Compare les prévisions de cinq modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink)
-        centered("Confidentialité : pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink)
-        centered("Samuel HENRI • développement IA", 12f, ink)
-        val repoLink = TextView(this).apply {
-            text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"
-            textSize = 12f; setTextColor(blue); gravity = Gravity.CENTER
-            setOnClickListener {
-                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://github.com/shenri52/MeteoComparateur")))
-            }
-        }
-        panel.addView(repoLink)
-        panel.addView(Button(this).apply {
-            text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 12f
-            setTextColor(blue); background = rounded(surface, 10)
-            minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
-            setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener { checkForUpdates() }
-        }, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(8) })
-        panel.addView(View(this).apply { setBackgroundColor(dividerColor) },
-            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
-
+        val aboutScroll = ScrollView(this)
+        val pageContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(28)) }
+        aboutScroll.addView(pageContent)
+        rootLayout.removeAllViews()
+        rootLayout.addView(aboutScroll)
+        val header = card().apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(10), dp(10)) }
+        header.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Icône Météo Comparateur" }, LinearLayout.LayoutParams(dp(48), dp(44)))
+        header.addView(title("Météo Comparateur", 15f).apply { setTextColor(blue); maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+        header.addView(TextView(this).apply { text = "‹"; textSize = 30f; setTextColor(blue); gravity = Gravity.CENTER; contentDescription = "Retour"; setOnClickListener { rootLayout.removeAllViews(); rootLayout.addView(mainScrollView) } }, LinearLayout.LayoutParams(dp(42), dp(44)))
+        pageContent.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        pageContent.addView(label("À propos", 22f, ink, true).apply { setPadding(0, 0, 0, dp(12)) })
+        val identity = card().apply { gravity = Gravity.CENTER_HORIZONTAL }
+        identity.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Logo Météo Comparateur" }, LinearLayout.LayoutParams(dp(92), dp(78)).apply { bottomMargin = dp(6) })
+        identity.addView(label("Météo Comparateur", 18f, blue, true).apply { gravity = Gravity.CENTER })
+        identity.addView(label("Compare les prévisions de cinq modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
+        pageContent.addView(identity, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        val privacy = card()
+        privacy.addView(title("Confidentialité", 15f).apply { setTextColor(blue) })
+        privacy.addView(label("Pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink))
+        pageContent.addView(privacy, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        val developer = card()
+        developer.addView(label("Développement", 15f, blue, true))
+        developer.addView(label("Samuel HENRI • développement IA", 12f, ink).apply { setPadding(0, dp(4), 0, dp(4)) })
+        developer.addView(TextView(this).apply { text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"; textSize = 12f; setTextColor(blue); setPadding(0, dp(4), 0, dp(4)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance(); setOnClickListener { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/shenri52/MeteoComparateur"))) } })
+        developer.addView(Button(this).apply { text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 12f; setTextColor(Color.WHITE); background = rounded(blue, 12); minHeight = 0; minimumHeight = 0; setPadding(dp(8), 0, dp(8), 0); setOnClickListener { checkForUpdates() } }, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(8) })
+        pageContent.addView(developer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
+        pageContent.addView(sectionTitle("Fournisseurs météo"))
+        val sourceTitle = TextView(this).apply { textSize = 14f; setTextColor(blue); setTypeface(null, Typeface.BOLD); setPadding(0, dp(8), 0, dp(4)) }
+        val sourceDescription = TextView(this).apply { textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance() }
+        val sourcePanel = card()
+        val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription)
+        pageContent.addView(sourcePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val sourceRows = listOf(
             listOf(
                 "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications. La Licence Ouverte 2.0 concerne les observations horaires Météo-France utilisées pour la fiabilité, pas cette prévision.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
@@ -700,42 +689,16 @@ class MainActivity : Activity() {
                 "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nUKMO n'est pas intégré à l'étude de fiabilité des modèles, afin de respecter les conditions de sa licence CC BY-SA 4.0.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
-        val sourceTitle = TextView(this).apply {
-            text = "Météo-France"; textSize = 14f; setTextColor(blue)
-            setTypeface(null, Typeface.BOLD); setPadding(0, dp(10), 0, dp(4))
-        }
-        val sourceDescription = TextView(this).apply {
-            text = sourceRows.first().first().second
-            textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8))
-            autoLinkMask = android.text.util.Linkify.WEB_URLS
-            linksClickable = true
-            setLinkTextColor(blue)
-            movementMethod = android.text.method.LinkMovementMethod.getInstance()
-        }
         sourceRows.forEach { row ->
-            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             row.forEach { (name, description) ->
-                line.addView(Button(this).apply {
-                    text = name; isAllCaps = false; textSize = 11f
-                    setTextColor(blue); background = rounded(surface, 10)
-                    minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
-                    setPadding(dp(5), 0, dp(5), 0)
-                    setOnClickListener {
-                        sourceTitle.text = name
-                        sourceDescription.text = description
-                    }
-                }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(36), if (row.size == 1) 0f else 1f).apply {
-                    if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(6)
-                    else leftMargin = dp(6)
-                })
+                line.addView(Button(this).apply { text = name; isAllCaps = false; textSize = 10f; setTextColor(blue); background = rounded(surfaceAlt, 9); minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0; setPadding(dp(3), 0, dp(3), 0); setOnClickListener { sourceTitle.text = name; sourceDescription.text = description } }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(32), if (row.size == 1) 0f else 1f).apply { if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(4) else leftMargin = dp(4) })
             }
-            panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+            sourceButtons.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
-        panel.addView(sourceTitle)
-        panel.addView(sourceDescription)
-        centered("Prévisions AROME et ICON via Open-Meteo : CC BY 4.0. UKMO : CC BY-SA 4.0 (partage à l'identique). Observations Météo-France de fiabilité : Licence Ouverte 2.0.", 11f, muted)
-        AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(panel) })
-            .setPositiveButton("Fermer", null).show()
+        sourceTitle.text = sourceRows.first().first().first
+        sourceDescription.text = sourceRows.first().first().second
+        pageContent.addView(label("AROME et ICON via Open-Meteo : CC BY 4.0. UKMO : CC BY-SA 4.0 (partage à l’identique). Observations Météo-France utilisées pour la fiabilité : Licence Ouverte 2.0.", 11f, muted).apply { setPadding(dp(2), dp(4), dp(2), dp(12)) })
     }
 
     private fun toggleCitySearch() {
