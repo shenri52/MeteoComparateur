@@ -1,0 +1,41 @@
+name: ARPEGE data check
+
+on:
+  push:
+    branches:
+      - docs/simplify-roadmap-remove-aifs
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check ARPEGE and AROME hourly data for a French location
+        shell: bash
+        run: |
+          set -euo pipefail
+          for model in meteofrance_arpege_europe meteofrance_arome_france_hd; do
+            echo "Checking $model"
+            response="$(curl --fail --silent --show-error --get 'https://api.open-meteo.com/v1/forecast' \
+              --data-urlencode 'latitude=49.303' \
+              --data-urlencode 'longitude=6.151' \
+              --data-urlencode "models=$model" \
+              --data-urlencode 'hourly=temperature_2m,precipitation,wind_speed_10m' \
+              --data-urlencode 'forecast_days=2' \
+              --data-urlencode 'timezone=UTC')"
+            echo "$response" | jq -e '
+              (.hourly.time | length) >= 24 and
+              (.hourly.temperature_2m | map(select(. != null)) | length) >= 12
+            ' >/dev/null
+            echo "$response" | jq '{
+              latitude, longitude, timezone,
+              hourly_points: (.hourly.time | length),
+              temperature_points: (.hourly.temperature_2m | map(select(. != null)) | length),
+              precipitation_points: (.hourly.precipitation | map(select(. != null)) | length),
+              wind_points: (.hourly.wind_speed_10m | map(select(. != null)) | length),
+              first_hours: (.hourly.time[0:3]),
+              first_temperatures: (.hourly.temperature_2m[0:3])
+            }'
+          done
