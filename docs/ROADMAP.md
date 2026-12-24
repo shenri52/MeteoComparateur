@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). PR #46 (remplacement de Fiabilité) et PR #48 (synthèse d'accueil) fusionnées. Build signé de confiance sur `main` en cours ; aucune Release n'est publiée.
+Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). PR #46 (remplacement de Fiabilité) et PR #48 (synthèse d'accueil) fusionnées. Build signé de confiance v0.16.6 sur `main` réussi ; artefact APK disponible ; aucune Release n'est publiée.
 
 ## Reste à faire
 
@@ -23,8 +23,8 @@ On ne réétudiera un ajout que si un modèle réellement complémentaire fourni
 - [ ] Faire une dernière revue du projet avec une autre IA après les modifications.
 
 ### 4. Validation finale
-- [ ] Confirmer le build signé final sur `main` après les dernières modifications.
-- [ ] Faire une seule installation et validation complète sur le HONOR, à la toute fin.
+- [x] Build signé v0.16.6 sur `main` confirmé ; artefact `MeteoComparateur-APK` disponible dans Actions.
+- [ ] Faire une seule installation et validation complète sur le HONOR, après les vérifications de sécurité et la revue finale.
 
 Aucun test sur le HONOR avant la fin de tous les travaux.
 
@@ -32,7 +32,7 @@ Aucun test sur le HONOR avant la fin de tous les travaux.
 
 **A — Assistant**
 1. Terminer l'audit de sécurité et la revue finale.
-2. Confirmer le build signé final sur `main`.
+2. Si ces vérifications entraînent une modification du code, refaire et confirmer le build signé sur `main`.
 
 **B — Toi**
 1. Ouvrir https://github.com/shenri52/MeteoComparateur/releases.
