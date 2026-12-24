@@ -44,7 +44,7 @@ Les réponses HTTP étaient lues avec `readText()` sans limite explicite. Une r�
 
 Correction préparée :
 - ajout de `BoundedIo`, qui refuse toute lecture dépassant la limite fixée ;
-- résumé de fiabilité et métadonnées GitHub : 2 Mio maximum ;
+- réponses JSON distantes et métadonnées GitHub : 2 Mio maximum ;
 - recherche de villes : 2 Mio maximum ;
 - réponses Open-Meteo, Infoclimat et MET Norway : 4 Mio maximum ;
 - copie de l'APK téléchargé : 150 Mio maximum ;
