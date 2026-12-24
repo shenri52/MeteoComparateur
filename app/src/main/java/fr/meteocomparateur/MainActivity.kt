@@ -1181,225 +1181,144 @@ class MainActivity : Activity() {
         }
         comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         comparisonContainer.addView(sectionTitle("Évolution des températures"))
-        val chart = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
-        chart.addView(TemperatureChartView(sources))
-        val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
-        fun addModelLegend(target: LinearLayout, modelIndexes: List<Int> = sources.indices.toList()) {
-            val legendRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            modelIndexes.forEach { index ->
-                val item = sources[index]
-                val shortName = when (item.first) {
-                    "Météo-France" -> "Météo-Fr."
-                    "DWD / ICON EU" -> "ICON"
-                    "Infoclimat" -> "Infoclimat"
-                    "UKMO Global" -> "UKMO"
-                    "MET Norway" -> "MET Norway"
-                    else -> item.first
-                }
-                legendRow.addView(label("● $shortName", 8f, colors[index], true).apply { gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false },
-                    LinearLayout.LayoutParams(0, -2, 1f))
-            }
-            target.addView(legendRow, LinearLayout.LayoutParams(-1, -2))
+        val matrixCard = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
+        val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+            .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        val matrixScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            clipToPadding = false
         }
-        fun addRainHeading(interval: String) {
-            val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(18), 0, dp(6)) }
-            heading.addView(title("Pluie annoncée", 18f), LinearLayout.LayoutParams(-2, -2))
-            heading.addView(label("($interval)", 12f, muted).apply { setPadding(dp(6), dp(7), 0, 0) })
-            comparisonContainer.addView(heading)
-        }
-        addModelLegend(chart)
-        comparisonContainer.addView(chart, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(4) })
-
-        val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE).getString("timezone", "Europe/Paris") ?: "Europe/Paris"
-
-        val hourlyModelIndexes = listOf(0, 1, 3, 4).filter { index ->
-            sources.getOrNull(index)?.first != "Infoclimat"
-        }
-
-        // GFS/Infoclimat fournit uniquement des cumuls sur 3 h, pas de valeur horaire.
-        addRainHeading("tranche 1 h")
-        comparisonContainer.addView(label("X/4 indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette heure. GFS (Infoclimat) n'est pas compté ici car il fournit uniquement des cumuls sur 3 h.", 10f, muted).apply {
-            setPadding(0, 0, 0, dp(6))
-        })
-        addModelLegend(comparisonContainer, hourlyModelIndexes)
-
-        val hourlyMaps = hourlyModelIndexes.associateWith { index ->
-            sources[index].second.mapNotNull { forecast ->
-                val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
-                val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
-                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
-                if (intervalStart != null && intervalEnd != null && amount != null &&
-                    intervalEnd.epochSecond - intervalStart.epochSecond == 3600L &&
-                    !intervalStart.isBefore(start) && !intervalEnd.isAfter(start.plusSeconds(24 * 3600L))
-                ) intervalStart to (amount >= 0.1) else null
-            }.toMap()
-        }
-        val hourlyInstants = hourlyMaps.values.flatMap { it.keys }.distinct().sorted()
-        val hourlyCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
-        if (hourlyInstants.isEmpty()) {
-            hourlyCard.addView(label("Aucune donnée de précipitation horaire disponible.", 11f, muted))
-        } else {
-            hourlyInstants.forEach { instant ->
-                val results = hourlyModelIndexes.map { index -> hourlyMaps[index]?.get(instant) }
-                val available = results.count { it != null }
-                val rainy = results.count { it == true }
-                val rainLabel = if (available == hourlyModelIndexes.size) "$rainy/${hourlyModelIndexes.size}" else "$rainy/$available dispo."
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                row.addView(label(formatHour(instant, zone), 10f, ink, true).apply {
-                    gravity = Gravity.CENTER
-                }, LinearLayout.LayoutParams(dp(48), -2))
-                val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                hourlyModelIndexes.forEachIndexed { modelPosition, index ->
-                    val isRain = results[modelPosition] == true
-                    val isAvailable = results[modelPosition] != null
-                    bar.addView(View(this@MainActivity).apply {
-                        setBackgroundColor(if (isRain) colors[index] else rainEmptyColor)
-                        alpha = if (isAvailable) 1f else 0.35f
-                    }, LinearLayout.LayoutParams(0, dp(12), 1f).apply { rightMargin = dp(3) })
-                }
-                row.addView(bar, LinearLayout.LayoutParams(0, dp(14), 1f).apply { leftMargin = dp(6); rightMargin = dp(6) })
-                row.addView(label(rainLabel, 10f, ink, true).apply { gravity = Gravity.CENTER },
-                    LinearLayout.LayoutParams(dp(48), -2))
-                hourlyCard.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
-            }
-        }
-        comparisonContainer.addView(hourlyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-
-        // Pluie horaire : même représentation par segments que la section 3 h.
-        addRainHeading("tranche 3 h")
-        comparisonContainer.addView(label("Le cumul porte sur trois heures : il peut donc annoncer de la pluie même si la tranche 1 h correspondante est à 0. La pluie peut tomber pendant une autre heure du bloc.", 11f, muted).apply { setPadding(0, 0, 0, dp(7)) })
-        addModelLegend(comparisonContainer)
-        val rainCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(10)) }
-        val firstCompleteRainWindow = sources.firstOrNull { it.first == "Infoclimat" }?.second
-            ?.mapNotNull { forecast ->
-                try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
-            }?.filter { !it.isBefore(start) }?.minOrNull() ?: start
-        for (block in 0 until 8) {
-            val from = firstCompleteRainWindow.plusSeconds(block * 10800L); val until = from.plusSeconds(10800)
-            val blockResults = sources.map { source ->
-                val requiredIntervals = if (source.first == "Infoclimat") listOf(from to until)
-                else (0 until 3).map { hour ->
-                    val intervalStart = from.plusSeconds(hour * 3600L)
-                    intervalStart to intervalStart.plusSeconds(3600L)
-                }
-                val amountsByInterval = source.second.mapNotNull { forecast ->
-                    val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
-                    val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
-                    val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
-                    if (intervalStart != null && intervalEnd != null && amount != null)
-                        (intervalStart to intervalEnd) to amount else null
-                }.toMap()
-                val amounts = requiredIntervals.mapNotNull { amountsByInterval[it] }
-                if (amounts.size != requiredIntervals.size) null else amounts.sum() >= 0.1
-            }
-            val available = blockResults.count { it != null }
-            val count = blockResults.count { it == true }
-            val rainLabel = if (available == sources.size) "$count/${sources.size}" else "$count/$available dispo."
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(label(formatHour(from, zone), 10f, ink, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48),-2))
-            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (i in sources.indices) bar.addView(View(this@MainActivity).apply {
-                setBackgroundColor(if (blockResults[i] == true) colors[i] else rainEmptyColor)
-                alpha = if (blockResults[i] != null) 1f else 0.35f
-            }, LinearLayout.LayoutParams(0,dp(12),1f).apply { rightMargin = dp(3) })
-            row.addView(bar, LinearLayout.LayoutParams(0,dp(14),1f).apply { leftMargin = dp(6); rightMargin = dp(6) })
-            row.addView(label(rainLabel,10f,ink,true).apply { gravity = Gravity.CENTER },LinearLayout.LayoutParams(dp(48),-2))
-            rainCard.addView(row,LinearLayout.LayoutParams(-1,dp(28)))
-        }
-        rainCard.addView(label("X/${sources.size} indique le nombre de modèles qui prévoient au moins 0,1 mm de pluie sur cette période de 3 h.",10f,muted))
-        comparisonContainer.addView(rainCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
+        matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
+        matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
+        matrixCard.addView(label(
+            "Couleur de fond : température. Point bleu : pluie prévue. Pour Infoclimat, le point correspond au cumul GFS sur 3 h, placé au début de l'intervalle ; il ne représente pas une pluie horaire.",
+            10f, muted
+        ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
+        comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
-    private inner class TemperatureChartView(private val sources: List<Pair<String,List<ForecastCardData>>>) : View(this@MainActivity) {
-        private val colors = listOf(Color.rgb(38,112,220), Color.rgb(225,126,40), Color.rgb(35,150,100), Color.rgb(145,90,190), Color.rgb(40,150,190))
+    private inner class TemperatureMatrixView(
+        private val sources: List<Pair<String, List<ForecastCardData>>>,
+        private val start: Instant,
+        private val timezone: String
+    ) : View(this@MainActivity) {
+        private val modelColors = listOf(
+            Color.rgb(38, 112, 220), Color.rgb(225, 126, 40), Color.rgb(35, 150, 100),
+            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190)
+        )
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), dp(228)) }
-        override fun onDraw(canvas: Canvas) {
-            val series = sources.map { source ->
-                source.second.mapNotNull { forecast ->
-                    val instant = try { Instant.parse(forecast.slotKey).epochSecond.toDouble() } catch (_: Exception) { null }
-                    val temperature = forecast.temperature?.takeIf { it.isFinite() }?.toFloat()
-                    if (instant != null && temperature != null) instant to temperature else null
-                }.sortedBy { it.first }
+        private val labelWidth = dp(68).toFloat()
+        private val cellWidth = dp(46).toFloat()
+        private val headerHeight = dp(30).toFloat()
+        private val rowHeight = dp(42).toFloat()
+        private val hours = (0 until 24).map { start.plusSeconds(it * 3600L) }
+        private val names = sources.map { (name, _) ->
+            when (name) {
+                "Météo-France" -> "AROME"
+                "DWD / ICON EU" -> "ICON"
+                "Infoclimat" -> "GFS"
+                "MET Norway" -> "MET"
+                "UKMO Global" -> "UKMO"
+                else -> name.take(8)
             }
-            val all = series.flatten()
-            if (all.size < 2) {
-                paint.color = muted; paint.textSize = dp(12).toFloat()
-                canvas.drawText("Données insuffisantes pour le graphique.", dp(4).toFloat(), dp(40).toFloat(), paint)
-                return
-            }
-            val minX = all.minOf { it.first }
-            val maxX = minX + 24.0 * 3600.0
-            val chartValues = all.filter { it.first <= maxX }
-            val minY = chartValues.minOf { it.second } - 1f
-            val maxY = chartValues.maxOf { it.second } + 1f
-            // Réduire la marge gauche extérieure (qui s'ajoute au padding de la carte)
-            // sans rapprocher les graduations de l'axe Y. Conserver 12 dp à droite.
-            paint.textSize = dp(9).toFloat()
-            paint.textAlign = Paint.Align.RIGHT
-            val yLabels = (0..4).map { tick ->
-                String.format(Locale.FRANCE, "%.0f°", minY + (maxY - minY) * tick / 4f)
-            }
-            val widestYLabel = yLabels.maxOf { paint.measureText(it) }
-            val leftOuterMargin = dp(4).toFloat()
-            val rightOuterMargin = dp(12).toFloat()
-            val left = leftOuterMargin + widestYLabel + dp(7).toFloat()
-            val right = width - rightOuterMargin
-            val top = dp(10).toFloat()
-            val bottom = height - dp(35).toFloat()
-            val plotWidth = (right - left).coerceAtLeast(dp(30).toFloat())
-            val plotHeight = (bottom - top).coerceAtLeast(dp(20).toFloat())
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = dp(1).toFloat()
-            for (tick in 0..4) {
-                val y = bottom - plotHeight * tick / 4f
-                paint.color = chartGridColor
-                canvas.drawLine(left, y, right, y, paint)
-            }
-            // Axe vertical et graduations de température sur la gauche.
-            paint.color = chartAxisColor
-            paint.strokeWidth = dp(1).toFloat()
-            canvas.drawLine(left, top, left, bottom, paint)
-            for (tick in 0..4) {
-                val y = bottom - plotHeight * tick / 4f
-                canvas.drawLine(left - dp(4), y, left, y, paint)
-                paint.style = Paint.Style.FILL
-                paint.color = muted
-                paint.textSize = dp(9).toFloat()
-                paint.textAlign = Paint.Align.RIGHT
-                canvas.drawText(yLabels[tick], left - dp(7), y + dp(3), paint)
-                paint.style = Paint.Style.STROKE
-                paint.color = chartAxisColor
-            }
-            val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
-                .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
-            for (tick in 0..4) {
-                val instant = minX + tick * 6.0 * 3600.0
-                val x = left + ((instant - minX) / (maxX - minX)).toFloat() * plotWidth
-                if (tick > 0) {
-                    paint.color = chartGridColor; paint.strokeWidth = dp(1).toFloat()
-                    canvas.drawLine(x, top, x, bottom, paint)
-                }
-                paint.style = Paint.Style.FILL; paint.color = muted; paint.textSize = dp(9).toFloat()
-                paint.textAlign = when (tick) { 0 -> Paint.Align.LEFT; 4 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
-                canvas.drawText(formatHour(Instant.ofEpochSecond(instant.toLong()), zone), x, bottom + dp(32), paint)
-            }
-            series.forEachIndexed { index, allPoints ->
-                val points = allPoints.filter { it.first <= maxX }
-                if (points.isEmpty()) return@forEachIndexed
-                paint.color = colors[index % colors.size]; paint.strokeWidth = dp(2).toFloat(); paint.style = Paint.Style.STROKE
-                val path = Path()
-                points.forEachIndexed { pointIndex, point ->
-                    val x = left + ((point.first - minX) / (maxX - minX)).toFloat() * plotWidth
-                    val y = bottom - ((point.second - minY) / (maxY - minY).coerceAtLeast(1f)) * plotHeight
-                    if (pointIndex == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                canvas.drawPath(path, paint)
-            }
+        }
+        private val temperatureValues = sources.map { (_, forecasts) ->
+            forecasts.mapNotNull { forecast ->
+                val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull() ?: return@mapNotNull null
+                val hour = ((instant.epochSecond - start.epochSecond) / 3600L).toInt()
+                val value = forecast.temperature?.takeIf { it.isFinite() }
+                if (hour in 0..23 && value != null) hour to value else null
+            }.toMap()
+        }
+        private val rainValues = sources.map { (name, forecasts) ->
+            forecasts.mapNotNull { forecast ->
+                val intervalEnd = runCatching {
+                    Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
+                }.getOrNull() ?: return@mapNotNull null
+                val intervalStart = runCatching {
+                    forecast.precipitationStartAt?.let(Instant::parse)
+                }.getOrNull() ?: return@mapNotNull null
+                val duration = intervalEnd.epochSecond - intervalStart.epochSecond
+                val isInfoclimat = name == "Infoclimat"
+                if (isInfoclimat && duration != 10800L) return@mapNotNull null
+                if (!isInfoclimat && duration != 3600L) return@mapNotNull null
+                val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
+                val rainy = (amount?.let { it >= 0.1 } == true) || (!isInfoclimat && probability?.let { it >= 40 } == true)
+                if (hour in 0..23 && (amount != null || probability != null)) hour to rainy else null
+            }.toMap()
+        }
+        private val allTemperatures = temperatureValues.flatMap { it.values }
+        private val minTemperature = allTemperatures.minOrNull() ?: 0.0
+        private val maxTemperature = allTemperatures.maxOrNull() ?: 1.0
 
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val desiredWidth = (labelWidth + cellWidth * 24).toInt()
+            val desiredHeight = (headerHeight + rowHeight * sources.size + dp(4)).toInt()
+            setMeasuredDimension(
+                resolveSize(desiredWidth, widthMeasureSpec).coerceAtLeast(desiredWidth),
+                resolveSize(desiredHeight, heightMeasureSpec)
+            )
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            paint.style = Paint.Style.FILL
+            paint.textSize = dp(9).toFloat()
+            paint.color = muted
+            paint.textAlign = Paint.Align.CENTER
+            hours.forEachIndexed { index, instant ->
+                val x = labelWidth + cellWidth * (index + 0.5f)
+                canvas.drawText(formatHour(instant, timezone), x, headerHeight - dp(9), paint)
+            }
+            sources.forEachIndexed { modelIndex, source ->
+                val top = headerHeight + rowHeight * modelIndex
+                paint.color = modelColors[modelIndex % modelColors.size]
+                paint.textSize = dp(10).toFloat()
+                paint.textAlign = Paint.Align.LEFT
+                canvas.drawText(names[modelIndex], dp(2).toFloat(), top + rowHeight * 0.58f, paint)
+                hours.forEachIndexed { hourIndex, _ ->
+                    val left = labelWidth + cellWidth * hourIndex + dp(2)
+                    val right = labelWidth + cellWidth * (hourIndex + 1) - dp(2)
+                    val cellTop = top + dp(3)
+                    val cellBottom = top + rowHeight - dp(3)
+                    val temperature = temperatureValues[modelIndex][hourIndex]
+                    if (temperature != null) {
+                        val range = (maxTemperature - minTemperature).coerceAtLeast(1.0)
+                        val normalized = ((temperature - minTemperature) / range).coerceIn(0.0, 1.0)
+                        val color = temperatureColor(normalized.toFloat())
+                        paint.color = color
+                        canvas.drawRoundRect(left, cellTop, right, cellBottom, dp(5).toFloat(), dp(5).toFloat(), paint)
+                        paint.color = Color.rgb(35, 35, 35)
+                        paint.textAlign = Paint.Align.CENTER
+                        paint.textSize = dp(10).toFloat()
+                        canvas.drawText(String.format(Locale.FRANCE, "%.0f°", temperature), (left + right) / 2f, cellTop + dp(15), paint)
+                    } else {
+                        paint.color = tableStripeColor
+                        canvas.drawRoundRect(left, cellTop, right, cellBottom, dp(5).toFloat(), dp(5).toFloat(), paint)
+                        paint.color = muted
+                        paint.textAlign = Paint.Align.CENTER
+                        paint.textSize = dp(9).toFloat()
+                        canvas.drawText("—", (left + right) / 2f, cellTop + dp(17), paint)
+                    }
+                    if (rainValues[modelIndex][hourIndex] == true) {
+                        paint.color = Color.rgb(15, 105, 220)
+                        canvas.drawCircle((left + right) / 2f, cellBottom - dp(6), dp(3).toFloat(), paint)
+                    }
+                }
+            }
+        }
+
+        private fun temperatureColor(value: Float): Int {
+            val cold = floatArrayOf(125f, 185f, 238f)
+            val mild = floatArrayOf(246f, 232f, 164f)
+            val hot = floatArrayOf(232f, 135f, 105f)
+            val from = if (value < 0.5f) cold else mild
+            val to = if (value < 0.5f) mild else hot
+            val amount = if (value < 0.5f) value * 2f else (value - 0.5f) * 2f
+            fun channel(index: Int) = (from[index] + (to[index] - from[index]) * amount).toInt().coerceIn(0, 255)
+            return Color.rgb(channel(0), channel(1), channel(2))
         }
     }
 
