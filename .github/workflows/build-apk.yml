@@ -71,7 +71,6 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64 repository secret}"
@@ -85,11 +84,10 @@ jobs:
           KEY_CERT=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
           EXPECTED_CERT="9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757"
           test "$KEY_CERT" = "$EXPECTED_CERT" || { echo "::error::Le certificat du secret ne correspond pas à l'empreinte attendue."; exit 1; }
+          # Only the non-secret path and alias cross the step boundary.
           {
             echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
             echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
           echo "Keystore de publication chargé et certificat attendu vérifié."
 
@@ -151,11 +149,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Build and verify APKs
+      - name: Run Kotlin unit tests and build APKs
         shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
           set -euo pipefail
-          gradle --no-daemon assembleDebug assembleRelease
+          gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MeteoComparateur.apk
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MeteoComparateur.apk
           DEBUG_APK="app/build/outputs/apk/debug/MeteoComparateur.apk"
@@ -163,22 +164,34 @@ jobs:
           KEY_CERT=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256: / {gsub(":", "", $2); print tolower($2); exit}')
           DEBUG_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest/ {gsub(":", "", $2); print tolower($2); exit}')
           RELEASE_CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RELEASE_APK" | awk -F': ' '/certificate SHA-256 digest/ {gsub(":", "", $2); print tolower($2); exit}')
-          DEBUG_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
-          RELEASE_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          DEBUG_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+          RELEASE_ID=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
           echo "Package Debug=$DEBUG_ID Release=$RELEASE_ID"
           echo "Certificat attendu=$KEY_CERT Debug=$DEBUG_CERT Release=$RELEASE_CERT"
-          test -n "$KEY_CERT" && test "$KEY_CERT" = "$DEBUG_CERT" && test "$KEY_CERT" = "$RELEASE_CERT"
+          test -n "$DEBUG_CERT" && test -n "$RELEASE_CERT"
+          test "$KEY_CERT" = "$RELEASE_CERT"
+          test "$DEBUG_CERT" != "$RELEASE_CERT"
           test -n "$DEBUG_ID" && test "$DEBUG_ID" = "$RELEASE_ID"
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" && "$GITHUB_REF" == "refs/heads/main" ]]; then
             EXPECTED_CERT="9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757"
             test "$KEY_CERT" = "$EXPECTED_CERT"
           fi
-          echo "OK : les deux APK sont signés avec le keystore chargé et ont le même identifiant Android."
+          echo "OK : APK debug signé avec une clé distincte ; APK release signé avec la clé attendue."
 
-      - name: Upload APK
+      - name: Upload trusted release APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'MeteoComparateur-APK-PR' || 'MeteoComparateur-APK' }}
+          name: MeteoComparateur-APK
+          path: app/build/outputs/apk/release/MeteoComparateur.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload pull request APKs
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: MeteoComparateur-APK-PR
           path: |
             app/build/outputs/apk/debug/MeteoComparateur.apk
             app/build/outputs/apk/release/MeteoComparateur.apk
