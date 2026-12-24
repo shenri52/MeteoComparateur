@@ -34,7 +34,7 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 - [x] PR #56 fusionnée : secrets de signature limités à l'étape de build, APK debug séparé de l'APK release, tests Kotlin ajoutés à la CI.
 - [x] PR #57 fusionnée : cache Infoclimat robuste, valeurs non finies filtrées, résumé pluie sur 6 h corrigé, anciennes prévisions écartées après changement de ville, vérification de signature APK adaptée à Android récent.
 - [x] CI PR #57 : compilation Android, tests Kotlin/Python et scan complet de l'historique réussis.
-- [ ] Confirmer le build signé sur main après la fusion de la PR #58 et la présence de l'APK de confiance.
+- [x] Build signé sur main après la PR #58 confirmé ; tests Kotlin/Python et scan de sécurité réussis ; artefact APK de confiance présent.
 
 ## Étapes de publication — à chaque nouvelle Release
 
