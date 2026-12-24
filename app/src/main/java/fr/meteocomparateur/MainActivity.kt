@@ -985,7 +985,7 @@ class MainActivity : Activity() {
                 val intervalEnd = runCatching {
                     Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
                 }.getOrNull() ?: return@mapNotNull null
-                if (!intervalStart.isBefore(horizonEnd) || !intervalEnd.isAfter(start)) return@mapNotNull null
+                if (intervalStart.isBefore(start) || !intervalStart.isBefore(horizonEnd) || !intervalEnd.isAfter(start)) return@mapNotNull null
 
                 val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
                 val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
