@@ -132,6 +132,8 @@ class MainActivity : Activity() {
         window.navigationBarColor = page
         window.decorView.systemUiVisibility = if (isDarkMode) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        // Supprime l'ancien historique local associé à l'écran Fiabilité.
+        deleteSharedPreferences("forecast_history")
         cleanupInstalledUpdateDownload()
         rootLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
         mainScrollView = ScrollView(this)
