@@ -91,10 +91,10 @@ object InfoclimatClient {
             val instant = parseDate(key, zone) ?: continue
             val row = json.optJSONObject(key) ?: continue
             val temperatureK = nestedNumber(row, "temperature", "2m")
-            val temperatureC = temperatureK?.minus(273.15)
-            val humidity = nestedNumber(row, "humidite", "2m")?.toInt()
-            val wind = nestedNumber(row, "vent_moyen", "10m")
-            val rain = numberValue(row.opt("pluie"))
+            val temperatureC = InfoclimatValueValidation.finite(temperatureK?.minus(273.15))
+            val humidity = InfoclimatValueValidation.percentage(nestedNumber(row, "humidite", "2m"))?.toInt()
+            val wind = InfoclimatValueValidation.nonNegative(nestedNumber(row, "vent_moyen", "10m"))
+            val rain = InfoclimatValueValidation.nonNegative(numberValue(row.opt("pluie")))
             output.add(InfoclimatHour(instant, temperatureC, humidity, wind, rain))
         }
         return output.sortedBy { it.validAt }
