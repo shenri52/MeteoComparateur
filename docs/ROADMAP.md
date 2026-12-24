@@ -9,7 +9,7 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 - [ ] Confirmer le fuseau horaire des dates Infoclimat selon le format réellement renvoyé par l'API.
 
 ### 2. Finaliser la mise à jour Android
-- [ ] Valider le déplacement de la copie et de la vérification des APK hors du fil principal (PR en cours).
+- [x] PR #58 fusionnée : copie et vérification des APK téléchargés déplacées hors du fil principal ; CI PR réussie.
 - [ ] Vérifier le parcours complet de téléchargement et d'installation sur une version Android récente.
 
 ### 3. Revue finale et validation
@@ -34,7 +34,7 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 - [x] PR #56 fusionnée : secrets de signature limités à l'étape de build, APK debug séparé de l'APK release, tests Kotlin ajoutés à la CI.
 - [x] PR #57 fusionnée : cache Infoclimat robuste, valeurs non finies filtrées, résumé pluie sur 6 h corrigé, anciennes prévisions écartées après changement de ville, vérification de signature APK adaptée à Android récent.
 - [x] CI PR #57 : compilation Android, tests Kotlin/Python et scan complet de l'historique réussis.
-- [ ] Confirmer un nouveau build signé sur main après les corrections fusionnées.
+- [ ] Confirmer le build signé sur main après la fusion de la PR #58 et la présence de l'APK de confiance.
 
 ## Étapes de publication — à chaque nouvelle Release
 
