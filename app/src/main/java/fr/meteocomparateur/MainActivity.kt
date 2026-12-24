@@ -552,12 +552,22 @@ class MainActivity : Activity() {
         val fileDigest = UpdateSecurity.sha256File(apkFile) ?: return false
         if (!UpdateSecurity.matchesSha256(fileDigest, expectedSha256)) return false
 
+        val signatureFlags = if (Build.VERSION.SDK_INT >= 28) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
+        }
         val archive = runCatching {
-            packageManager.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+            packageManager.getPackageArchiveInfo(apkFile.absolutePath, signatureFlags)
         }.getOrNull() ?: return false
         if (archive.packageName != packageName) return false
         @Suppress("DEPRECATION")
-        val signatures = archive.signatures ?: return false
+        val signatures = if (Build.VERSION.SDK_INT >= 28) {
+            archive.signingInfo?.apkContentsSigners
+        } else {
+            archive.signatures
+        } ?: return false
         val expectedCertificate = "9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757"
         return signatures.any { signature ->
             val digest = java.security.MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
@@ -758,6 +768,7 @@ class MainActivity : Activity() {
         val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
         val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
         val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        val requestedCity = prefs.getString("city", null)
         if (latitude == null || longitude == null) {
             weatherStatus.text = "Choisissez d’abord une ville avec la loupe."
             return
@@ -855,6 +866,17 @@ class MainActivity : Activity() {
 
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
+                val currentPrefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+                val cityChanged = currentPrefs.getString("city", null) != requestedCity ||
+                    currentPrefs.getString("latitude", null)?.toDoubleOrNull() != latitude ||
+                    currentPrefs.getString("longitude", null)?.toDoubleOrNull() != longitude ||
+                    (currentPrefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris") != timezone
+                if (cityChanged) {
+                    // Discard the old city result and refresh the currently selected city.
+                    refreshInProgress = false
+                    refreshWeather(forceRefresh = true)
+                    return@post
+                }
                 providerHourScrolls.clear()
                 val arome = align(aromeForecasts)
                 val icon = align(iconForecasts)
@@ -970,7 +992,8 @@ class MainActivity : Activity() {
                 val intervalEnd = runCatching {
                     Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
                 }.getOrNull() ?: return@rainForecast null
-                if (intervalStart.isBefore(start) || !intervalStart.isBefore(horizonEnd) || !intervalEnd.isAfter(start)) return@rainForecast null
+                // Count only complete precipitation windows contained in the six-hour summary.
+                if (intervalStart.isBefore(start) || intervalEnd.isAfter(horizonEnd) || !intervalStart.isBefore(intervalEnd)) return@rainForecast null
 
                 val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
                 val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
