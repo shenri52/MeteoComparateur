@@ -4,12 +4,12 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 
 ## Reste à faire
 
-### 1. Vérifier les données Infoclimat
-- [ ] Examiner une réponse JSON réelle pour confirmer le fuseau horaire des dates et si chaque cumul de pluie sur 3 h est horodaté au début ou à la fin du bloc.
-- [ ] Valider le découpage des blocs et le cumul GFS/Infoclimat sur 24 h à partir de cette convention.
+### 1. Finaliser la correction Infoclimat
+- [ ] Vérifier les tests Kotlin et la compilation Android sur la PR.
+- [ ] Fusionner la correction après validation, puis confirmer le build signé et le scan de sécurité sur main.
 
 ### 2. Validation finale sur le HONOR
-- [ ] Après les vérifications précédentes et la publication, tester l'accueil, les meilleurs créneaux, le détail horaire et le parcours complet de mise à jour.
+- [ ] Après validation de l'étape 1 et publication, tester l'accueil, les meilleurs créneaux, le détail horaire et le parcours complet de mise à jour.
 
 Aucune publication ni installation sur le HONOR avant la fin des vérifications de l'étape A.
 
@@ -24,6 +24,10 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 
 ## Vérifications déjà terminées
 
+- [x] Convention Infoclimat confirmée : les clés JSON sans fuseau sont en UTC ; chaque cumul pluie de 3 h est horodaté à la fin de son intervalle.
+- [x] Le code a été corrigé pour interpréter les dates Infoclimat en UTC, indépendamment du fuseau de la ville.
+- [x] Les anciennes entrées de cache utilisant les instants mal interprétés sont écartées grâce à une nouvelle clé de cache UTC.
+- [x] Tests unitaires ajoutés pour les dates UTC en hiver et en été.
 - [x] Relecture finale complète du code par l'assistant ; aucun autre avis IA sollicité.
 - [x] PR #63 fusionnée : le User-Agent MET Norway utilise désormais la version réellement installée.
 - [x] CI de la PR #63 : tests Python/Kotlin et compilation Android réussis.
