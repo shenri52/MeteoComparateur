@@ -8,7 +8,7 @@ import java.net.URLEncoder
 import java.net.URL
 import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -31,10 +31,10 @@ object InfoclimatClient {
         lastRequestAt = System.currentTimeMillis()
     }
 
-    fun fetchCached(context: Context, latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
+    fun fetchCached(context: Context, latitude: Double, longitude: Double): List<InfoclimatHour> {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
-        WeatherCachePruner.prune(prefs, "gfs_", "_at", CACHE_TTL_MS, maxEntries = 12)
-        val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
+        WeatherCachePruner.prune(prefs, "gfs_utc_", "_at", CACHE_TTL_MS, maxEntries = 12)
+        val key = "gfs_utc_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
@@ -43,18 +43,18 @@ object InfoclimatClient {
             // A malformed or incomplete cache must not prevent a fresh provider request.
             prefs.edit().remove(key).remove(key + "_at").apply()
         }
-        val fresh = fetch(latitude, longitude, timezone)
+        val fresh = fetch(latitude, longitude)
         prefs.edit().putString(key, encode(fresh).toString()).putLong(key + "_at", System.currentTimeMillis()).apply()
         return fresh
     }
 
     fun lastFetchedAt(context: Context, latitude: Double, longitude: Double): Long? {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
-        val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
+        val key = "gfs_utc_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         return prefs.getLong(key + "_at", 0L).takeIf { it > 0L }
     }
 
-    private fun fetch(latitude: Double, longitude: Double, timezone: String): List<InfoclimatHour> {
+    private fun fetch(latitude: Double, longitude: Double): List<InfoclimatHour> {
         respectRateLimit()
         val ll = String.format(Locale.US, "%.5f,%.5f", latitude, longitude)
         // _auth et _c sont des paramètres publics fournis avec le lien API GFS d’Infoclimat.
@@ -76,19 +76,18 @@ object InfoclimatClient {
             val json = JSONObject(body)
             val state = json.optInt("request_state", 200)
             if (state != 200) throw IllegalStateException("Infoclimat : état de requête $state.")
-            val hours = decodeForecast(json, timezone)
+            val hours = decodeForecast(json)
             if (hours.isEmpty()) throw IllegalStateException("Infoclimat n’a renvoyé aucune échéance exploitable.")
             return hours
         } finally { connection.disconnect() }
     }
 
-    private fun decodeForecast(json: JSONObject, timezone: String): List<InfoclimatHour> {
-        val zone = ZoneId.of(timezone)
+    private fun decodeForecast(json: JSONObject): List<InfoclimatHour> {
         val output = mutableListOf<InfoclimatHour>()
         val keys = json.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            val instant = parseDate(key, zone) ?: continue
+            val instant = InfoclimatTimestamp.parse(key) ?: continue
             val row = json.optJSONObject(key) ?: continue
             val temperatureK = nestedNumber(row, "temperature", "2m")
             val temperatureC = InfoclimatValueValidation.finite(temperatureK?.minus(273.15))
@@ -98,18 +97,6 @@ object InfoclimatClient {
             output.add(InfoclimatHour(instant, temperatureC, humidity, wind, rain))
         }
         return output.sortedBy { it.validAt }
-    }
-
-    private fun parseDate(value: String, zone: ZoneId): Instant? {
-        try { return Instant.parse(value) } catch (_: Exception) { }
-        val patterns = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm:ss")
-        for (pattern in patterns) {
-            try {
-                return LocalDateTime.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT))
-                    .atZone(zone).toInstant()
-            } catch (_: Exception) { }
-        }
-        return null
     }
 
     private fun nestedNumber(row: JSONObject, key: String, level: String): Double? {
@@ -154,4 +141,20 @@ object InfoclimatClient {
         }
     }
 
+}
+
+/** Infoclimat GFS date keys without an offset are UTC, not the selected city's timezone. */
+internal object InfoclimatTimestamp {
+    private val patterns = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm:ss")
+
+    fun parse(value: String): Instant? {
+        try { return Instant.parse(value) } catch (_: Exception) { }
+        for (pattern in patterns) {
+            try {
+                return LocalDateTime.parse(value, DateTimeFormatter.ofPattern(pattern, Locale.ROOT))
+                    .toInstant(ZoneOffset.UTC)
+            } catch (_: Exception) { }
+        }
+        return null
+    }
 }
