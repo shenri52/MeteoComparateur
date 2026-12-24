@@ -1,13 +1,13 @@
 # Fournisseurs météo — état actuel
 
-Dernière vérification des conditions : 23/12/2026. Ce document décrit les cinq modèles affichés par l'application et les données d'observation utilisées pour la fiabilité. Les conditions des services peuvent évoluer.
+Dernière vérification des conditions : 23/12/2026. Ce document décrit les cinq modèles affichés par l'application. Les conditions des services peuvent évoluer.
 
 ## Météo-France — AROME HD via Open-Meteo
 
 - L'application interroge l'API Open-Meteo avec le modèle AROME France HD ; aucun compte ni jeton Météo-France n'est requis.
 - Les données de prévision fournies par l'API Open-Meteo sont sous **CC BY 4.0**. L'application doit créditer Open-Meteo, fournir un lien vers la licence et signaler les éventuelles modifications.
 - Le modèle source est produit par Météo-France ; conserver cette attribution.
-- La Licence Ouverte 2.0 mentionnée plus bas concerne les observations horaires Météo-France utilisées par le collecteur de fiabilité, pas les prévisions AROME récupérées via Open-Meteo.
+- 
 - Références : https://open-meteo.com/en/license et https://open-meteo.com/en/docs/meteofrance-api.
 
 ## ICON — DWD via Open-Meteo
@@ -44,14 +44,6 @@ Dernière vérification des conditions : 23/12/2026. Ce document décrit les cin
 - Les données UKMO ont un retard de publication d'environ quatre heures ; le modèle Global est actualisé toutes les six heures.
 - Attribution : UK Met Office et Open-Meteo ; ne pas laisser penser que le Met Office approuve l'application et ne pas utiliser ses logos.
 - Références : https://open-meteo.com/en/docs/ukmo-api et https://creativecommons.org/licenses/by-sa/4.0/.
-
-## Observations de fiabilité — Météo-France / data.gouv.fr
-
-- Le collecteur utilise les « Données climatologiques de base - horaires » publiées sur data.gouv.fr.
-- Licence : **Licence Ouverte / Open Licence 2.0** ; source à citer : Météo-France.
-- Les CSV horaires sont téléchargés temporairement pendant les Actions GitHub et ne sont pas ajoutés au dépôt.
-- Les indicateurs qualité des observations sont vérifiés avant le calcul des scores.
-- Références : https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires et https://www.data.gouv.fr/datasets/informations-sur-les-stations-meteo-france.
 
 ## Bilan de conformité pour l'application actuelle
 

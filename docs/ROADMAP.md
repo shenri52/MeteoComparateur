@@ -1,43 +1,42 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 23 décembre 2026. Version préparée : 0.16.5 (build signé de confiance réussi ; Release non publiée).
+Mise à jour : 24 décembre 2026. Version préparée sur la branche de travail : 0.16.6 (versionCode 33). La PR et le build de validation restent à effectuer ; aucune Release n'est publiée.
 
 ## Reste à faire
 
-### Application
-- [ ] Étudier ultérieurement la recommandation automatique du meilleur modèle (volontairement mise en attente).
+### 1. Interface et usage quotidien
+- [x] Remplacer l'accès « Fiabilité » par « Meilleurs créneaux » et baser le repérage sur les prévisions horaires existantes (dans la branche de travail).
+- [ ] Rendre l'accueil plus immédiatement compréhensible : synthèse courte des prochaines heures, pluie, vent, température et accord/désaccord entre modèles.
+- [ ] Vérifier la cohérence générale des écrans après les modifications.
 
-### Fiabilité météo
-- [x] Première collecte après migration : terminée avec succès ; résumé au schéma 2 publié.
-- [x] Migration de l'archive brute vers gzip : terminée ; archive compressée d'environ 1,8 Mo, ancien fichier JSON absent.
-- [x] Contrôle de taille : exécuté avec succès lors de cette collecte.
-- [ ] Laisser mûrir les données : premier bilan général après 96 h et au moins 24 observations pour température/vent ; pluie : au moins 12 cas d'événement par horizon CSI.
-- [ ] Vérifier sur plusieurs collectes que la rétention de 7 jours purge bien les prévisions brutes et que la taille reste sous les seuils d'alerte.
-- [ ] Vérifier les premiers scores et la conservation des agrégats lorsqu'ils commenceront à être calculés (le fichier d'agrégats existe, mais il est encore vide : aucun score n'a atteint le délai de maturation).
+### 2. Modèles météo
+- [ ] Étudier ECMWF IFS comme éventuel sixième modèle gratuit et vérifier qu'il apporte une information complémentaire. Ne l'ajouter que si son intérêt est démontré.
 
-### Sécurité finale
-- [ ] En toute dernière étape, lancer un scan complet de l'historique Git avec Gitleaks ou TruffleHog.
-- [ ] Vérifier si GitHub Secret Scanning est activé et traiter tout résultat éventuel.
-- [x] Bilan général avec une autre IA (interface, sécurité et fonctionnement) : terminé.
+### 3. Sécurité et revue finale
+- [ ] Effectuer un scan complet de l'historique Git avec Gitleaks ou TruffleHog.
+- [ ] Vérifier l'état de GitHub Secret Scanning et traiter les éventuelles alertes.
+- [ ] Faire une dernière revue du projet avec une autre IA après les modifications.
 
-La revue périodique des dépendances et des permissions reste automatisée chaque semaine. Aucun test de nouvelle APK sur le HONOR avant la fin de tous les points ci-dessus.
+### 4. Validation technique
+- [ ] Terminer les contrôles de la PR, fusionner sur `main` et confirmer le build signé de confiance avec l'APK en artefact.
 
-## Étapes de publication — à effectuer seulement quand le reste est terminé
+Aucun test sur le HONOR avant la fin de ces étapes.
+
+## Étapes de publication — après validation complète
 
 **A — Assistant**
-1. Terminer les développements et contrôles.
-2. Vérifier la maturation des données, les scores, la rétention et les archives.
-3. Effectuer l'audit final de sécurité.
-4. Confirmer le build signé de confiance sur `main`.
+1. Terminer les améliorations et vérifications.
+2. Effectuer l'audit de sécurité et la revue finale.
+3. Fusionner la PR et confirmer le build signé de confiance sur `main`.
 
 **B — Toi**
 1. Ouvrir https://github.com/shenri52/MeteoComparateur/releases.
-2. Créer la Release `v0.16.5` sur `main`, titre `MeteoComparateur v0.16.5`.
-3. Publier sans téléverser manuellement l'APK : GitHub Actions ajoute `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+2. Créer la Release `v0.16.6` sur `main`, titre `MeteoComparateur v0.16.6`.
+3. Ne pas téléverser manuellement l'APK : GitHub Actions ajoute `MeteoComparateur.apk` et `SHA256SUMS.txt`.
 
 **C — Toi, une seule fois à la fin**
 1. Installer la version publiée sur le HONOR.
-2. Vérifier l'interface et le mécanisme de mise à jour.
+2. Vérifier l'accueil, les meilleurs créneaux, le détail horaire et le mécanisme de mise à jour.
 3. Confirmer le nettoyage des fichiers temporaires après installation.
 
 Ne pas publier ni installer avant validation complète de l'étape A.

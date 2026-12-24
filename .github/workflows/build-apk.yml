@@ -18,7 +18,6 @@ on:
       - "settings.gradle"
       - "settings.gradle.kts"
       - ".github/workflows/build-apk.yml"
-      - ".github/workflows/reliability-collection.yml"
   pull_request:
     branches:
       - main
@@ -34,7 +33,6 @@ on:
       - "settings.gradle"
       - "settings.gradle.kts"
       - ".github/workflows/build-apk.yml"
-      - ".github/workflows/reliability-collection.yml"
   workflow_dispatch:
 
 permissions:
@@ -57,10 +55,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test reliability collector
-        run: |
-          python -m py_compile scripts/reliability_collector.py
-          python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Run Python unit tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6

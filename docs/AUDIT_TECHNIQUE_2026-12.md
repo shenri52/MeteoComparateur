@@ -40,7 +40,7 @@ Les actions tierces restent épinglées sur des SHA complets. La clé de signatu
 
 ## 4. Réponses réseau bornées
 
-Les réponses HTTP étaient lues avec `readText()` sans limite explicite. Une réponse anormalement volumineuse pouvait épuiser la mémoire, notamment pour le résumé public de fiabilité.
+Les réponses HTTP étaient lues avec `readText()` sans limite explicite. Une réponse anormalement volumineuse pouvait épuiser la mémoire, notamment pour les réponses d'API.
 
 Correction préparée :
 - ajout de `BoundedIo`, qui refuse toute lecture dépassant la limite fixée ;
@@ -83,5 +83,4 @@ Le propriétaire a décidé de ne publier aucune licence générale de réutilis
 
 - CI de la PR 0.16.2 : compilation Android et revue périodique des dépendances/permissions réussies sur le commit contrôlé.
 - Test sur HONOR : mise à jour intégrée, autorisation Android, lecture de l'APK vérifié et suppression des fichiers après installation réussie.
-- Vérification des collectes et de la purge des archives de fiabilité.
 - Scan complet de l'historique Git uniquement à la fin de la feuille de route.

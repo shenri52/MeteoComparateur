@@ -5,7 +5,7 @@ Dernière révision : 23 décembre 2026.
 ## Identité de l'application
 
 - Identifiant Android : `fr.meteocomparateur.debug`.
-- Version préparée : `0.16.5` (versionCode 32 ; build signé de confiance validé, Release à publier après les contrôles finaux).
+- Version préparée : `0.16.6` (versionCode 33 ; build signé de confiance validé, Release à publier après les contrôles finaux).
 - Nom de l'APK de Release : `MeteoComparateur.apk`.
 - Certificat de signature attendu : SHA-256 `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
 
