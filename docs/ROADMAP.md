@@ -15,7 +15,6 @@ ECMWF AIFS reste écarté pour l'instant : ses échéances natives de 6 heures n
 ## Décisions et vérifications terminées
 
 - [x] ARPEGE Europe intégré comme sixième modèle ; son intérêt réel dans l'application reste à évaluer.
-- [x] Étude d'ICON-D2 terminée : sa zone est centrée sur l'Europe centrale. Sa couverture ne convient pas à une comparaison homogène pour les communes françaises ; le modèle n'est donc pas retenu pour l'application.
 - [x] ECMWF AIFS examiné : non retenu pour le moment en raison de ses échéances natives espacées de 6 heures.
 - [x] Matrice horaire intégrée : couleur pour la température et point bleu pour la pluie ; le cas particulier du cumul Infoclimat sur 3 h est expliqué.
 - [x] Corrections de navigation, des cartes horaires et de la localisation « Ma position » intégrées ; le fonctionnement réel de la localisation reste à confirmer sur le HONOR.
