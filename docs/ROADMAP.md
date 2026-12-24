@@ -4,27 +4,24 @@ Mise à jour : 24 décembre 2026.
 
 ## Reste à faire
 
-### 1. Modèles météo
-- [ ] Évaluer ARPEGE Europe dans l'application : vérifier la disponibilité effective des données et son apport par rapport à AROME dans « En bref », « Meilleurs créneaux » et la matrice.
-
-ECMWF AIFS reste écarté pour l'instant : ses échéances natives de 6 heures ne conviennent pas à la comparaison horaire sur 24 heures.
+### 1. Évaluation d'ARPEGE Europe
+- [ ] Vérifier que les données ARPEGE arrivent correctement et évaluer leur intérêt par rapport à AROME dans « En bref », « Meilleurs créneaux » et la matrice.
 
 ### 2. Validation finale sur le HONOR
-- [ ] Après la fin des développements et la Release finale, vérifier la localisation « Ma position », l'accueil, la matrice (lisibilité et défilement sur 24 h), les points de pluie Infoclimat (un cumul GFS de 3 h réparti sur les trois heures concernées), les détails horaires, les meilleurs créneaux et le parcours de mise à jour.
+- [ ] Après la dernière Release, vérifier la localisation « Ma position », l'accueil, la matrice (lisibilité et défilement sur 24 h), les points de pluie Infoclimat (cumul GFS de 3 h), les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
 
-## Décisions et vérifications terminées
+## Terminé
 
-- [x] ARPEGE Europe intégré comme sixième modèle ; son intérêt réel dans l'application reste à évaluer.
-- [x] ECMWF AIFS examiné : non retenu pour le moment en raison de ses échéances natives espacées de 6 heures.
+- [x] ARPEGE Europe intégré comme sixième modèle ; données horaires reçues et validées par un contrôle direct de l'API Open-Meteo pour une position française.
 - [x] Matrice horaire intégrée : couleur pour la température et point bleu pour la pluie ; le cas particulier du cumul Infoclimat sur 3 h est expliqué.
 - [x] Corrections de navigation, des cartes horaires et de la localisation « Ma position » intégrées ; le fonctionnement réel de la localisation reste à confirmer sur le HONOR.
 - [x] Décalage horaire Infoclimat corrigé : les horodatages JSON sans fuseau sont interprétés en UTC et l'ancien cache est écarté.
 - [x] Cache météo, validation des données, User-Agent MET Norway et vérification des mises à jour renforcés.
 - [x] Build Android signé et artefact APK disponibles sur main après l'intégration d'ARPEGE.
 - [x] Scan complet de l'historique Git avec Gitleaks réussi ; aucune alerte GitHub Secret Scanning, confirmé par l'utilisateur.
-- [x] Relecture complète du code par l'assistant ; aucun autre avis IA sollicité.
+- [x] Relecture complète du code par l'assistant.
 
-## Étapes de publication — à chaque nouvelle Release
+## Étapes à suivre à chaque nouvelle Release
 
 **A — Assistant**
 1. Terminer les développements et corrections.
