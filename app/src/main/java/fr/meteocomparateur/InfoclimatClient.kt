@@ -50,7 +50,7 @@ object InfoclimatClient {
 
     fun lastFetchedAt(context: Context, latitude: Double, longitude: Double): Long? {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
-        val key = "gfs_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
+        val key = "gfs_utc_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         return prefs.getLong(key + "_at", 0L).takeIf { it > 0L }
     }
 
