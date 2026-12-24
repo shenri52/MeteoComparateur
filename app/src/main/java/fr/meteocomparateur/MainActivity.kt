@@ -426,12 +426,11 @@ class MainActivity : Activity() {
                 val periodLabel = if (sameDay) "${formatHour(startAt, timezone)} – ${formatHour(endAt, timezone)}"
                     else "${formatDateTime(startAt, timezone)} – ${formatDateTime(endAt, timezone)}"
                 val minimumDry = group.minOf { it.dryModels }
-                val minimumAvailable = group.minOf { it.rainAvailable }
                 val maximumWind = group.mapNotNull { it.maxWindKmh }.maxOrNull()
                 val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
                 val panel = card()
                 panel.addView(title(periodLabel, 16f).apply { setTextColor(blue) })
-                panel.addView(label("Sans pluie : au moins $minimumDry/$minimumAvailable modèles", 12f, ink, true))
+                panel.addView(label("Modèles sans pluie : au moins $minimumDry par heure", 12f, ink, true))
                 panel.addView(label("Vent maximal prévu : ${maximumWind?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "indisponible"}", 12f, ink))
                 averageTemperature?.let {
                     panel.addView(label("Température moyenne indicative : ${String.format(Locale.FRANCE, "%.1f°", it)}", 12f, ink))
