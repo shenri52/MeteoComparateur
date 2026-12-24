@@ -332,10 +332,16 @@ class MainActivity : Activity() {
         navigationButtons.forEach { (caption, button) ->
             val active = caption == selected
             button.setTextColor(if (active) Color.WHITE else blue)
-            button.background = rounded(if (active) blue else surface, 12)
+            button.backgroundTintList = null
+            button.background = GradientDrawable().apply {
+                setColor(if (active) blue else surface)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (active) blue else chartAxisColor)
+            }
             button.isSelected = active
             button.contentDescription = if (active) "$caption, sélectionné" else caption
-            button.elevation = if (active) dp(2).toFloat() else 0f
+            button.stateListAnimator = null
+            button.elevation = 0f
         }
     }
 
@@ -690,36 +696,62 @@ class MainActivity : Activity() {
         developer.addView(TextView(this).apply { text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"; textSize = 12f; setTextColor(blue); setPadding(0, dp(4), 0, dp(4)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance(); setOnClickListener { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/shenri52/MeteoComparateur"))) } })
         developer.addView(Button(this).apply { text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 12f; setTextColor(Color.WHITE); background = rounded(blue, 12); minHeight = 0; minimumHeight = 0; setPadding(dp(8), 0, dp(8), 0); setOnClickListener { checkForUpdates() } }, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(8) })
         pageContent.addView(developer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
-        pageContent.addView(sectionTitle("Fournisseurs météo"))
+        pageContent.addView(sectionTitle("Fournisseurs météo et licences"))
         val sourceTitle = TextView(this).apply { textSize = 14f; setTextColor(blue); setTypeface(null, Typeface.BOLD); setPadding(0, dp(8), 0, dp(4)) }
         val sourceDescription = TextView(this).apply { textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance() }
         val sourcePanel = card()
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription)
         pageContent.addView(sourcePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        val sourceModelButtons = mutableListOf<Pair<Button, String>>()
         val sourceRows = listOf(
             listOf(
                 "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
                 "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs"
             ),
             listOf(
-                "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont des cumuls sur 3 heures ; elles ne sont donc pas directement équivalentes aux cumuls horaires des autres modèles.\n\nConditions : usage raisonnable et non commercial ; moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels et conserve les réponses en cache.\n\nAPI : infoclimat.fr/api-previsions-meteo.html",
+                "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont fournies sous forme de cumuls sur 3 heures, horodatés à la fin de chaque intervalle. Ils ne sont pas directement comparables aux cumuls horaires des autres modèles.\n\nConditions d'accès : usage raisonnable et non commercial, moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels, conserve les réponses en cache et identifie Infoclimat comme fournisseur des prévisions.\n\nAPI et conditions : infoclimat.fr/api-previsions-meteo.html",
                 "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService"
             ),
             listOf(
                 "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
+        fun selectSource(selectedName: String) {
+            sourceModelButtons.forEach { (button, name) ->
+                val active = name == selectedName
+                button.backgroundTintList = null
+                button.background = GradientDrawable().apply {
+                    setColor(if (active) blue else surfaceAlt)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), if (active) blue else chartAxisColor)
+                }
+                button.setTextColor(if (active) Color.WHITE else blue)
+                button.isSelected = active
+                button.stateListAnimator = null
+            }
+        }
         sourceRows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             row.forEach { (name, description) ->
-                line.addView(Button(this).apply { text = name; isAllCaps = false; textSize = 10f; setTextColor(blue); background = rounded(surfaceAlt, 9); minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0; setPadding(dp(3), 0, dp(3), 0); setOnClickListener { sourceTitle.text = name; sourceDescription.text = description } }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(32), if (row.size == 1) 0f else 1f).apply { if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(4) else leftMargin = dp(4) })
+                val modelButton = Button(this).apply {
+                    text = name; isAllCaps = false; textSize = 10f
+                    minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+                    setPadding(dp(3), 0, dp(3), 0)
+                    setOnClickListener {
+                        sourceTitle.text = name
+                        sourceDescription.text = description
+                        selectSource(name)
+                    }
+                }
+                sourceModelButtons.add(modelButton to name)
+                line.addView(modelButton, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(34), if (row.size == 1) 0f else 1f).apply { if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(4) else leftMargin = dp(4) })
             }
             sourceButtons.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
         sourceTitle.text = sourceRows.first().first().first
         sourceDescription.text = sourceRows.first().first().second
-        pageContent.addView(label("AROME et ICON via Open-Meteo : CC BY 4.0. UKMO : CC BY-SA 4.0 (partage à l’identique).", 11f, muted).apply { setPadding(dp(2), dp(4), dp(2), dp(12)) })
+        selectSource(sourceRows.first().first().first)
     }
 
     private fun toggleCitySearch() {
@@ -910,11 +942,11 @@ class MainActivity : Activity() {
                 renderComparison(periodStart, comparisonSources)
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 renderProviderGrid(listOf(
-                    ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
-                    ProviderSection("ICON", "Modèle DWD via Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
+                    ProviderSection("Météo-France", "AROME HD · Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
+                    ProviderSection("ICON", "Modèle DWD · Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
-                    ProviderSection("UKMO · Met Office", "Modèle global 10 km via Open-Meteo · données retardées d'environ 4 h", ukmoDetail, ukmoStatus, ukmoUpdatedAt),
-                    ProviderSection("MET Norway", "", metDetail, metNorwayStatus, metNorwayUpdatedAt)
+                    ProviderSection("UKMO · Met Office", "Modèle global 10 km · retard ~4 h", ukmoDetail, ukmoStatus, ukmoUpdatedAt),
+                    ProviderSection("MET Norway", "Modèle global ECMWF HRES", metDetail, metNorwayStatus, metNorwayUpdatedAt)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
                 weatherStatus.visibility = if (allInstants.isEmpty()) View.VISIBLE else View.GONE
@@ -937,13 +969,18 @@ class MainActivity : Activity() {
 
     private fun providerCard(item: ProviderSection): LinearLayout {
         val section = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
-        section.addView(title(item.name, 13f))
-        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heading.addView(title(item.name, 13f), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(label(
+            item.lastUpdatedAt?.let { "Actualisé le ${formatSourceUpdate(it)}" } ?: "Actualisation inconnue",
+            9f, muted
+        ).apply { gravity = Gravity.END; maxLines = 1 })
+        section.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
-        section.addView(label(
-            item.lastUpdatedAt?.let { "Dernière récupération : ${formatSourceUpdate(it)}" } ?: "Dernière récupération : inconnue",
-            10f, muted
-        ))
         if (item.forecasts.isEmpty()) {
             section.addView(label("Aucune donnée horaire.", 11f, muted))
         } else {
@@ -956,7 +993,7 @@ class MainActivity : Activity() {
             }
             providerHourScrolls.add(horizontal)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), -2).apply { rightMargin = dp(5) }) }
+            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), dp(140)).apply { rightMargin = dp(5) }) }
             horizontal.addView(row)
             section.addView(horizontal)
         }
@@ -980,7 +1017,15 @@ class MainActivity : Activity() {
         item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
         if (!compact) item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
         item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
-        data.description?.let { item.addView(label(it, 10f, muted)) }
+        data.description?.let {
+            item.addView(label(it, 10f, muted).apply {
+                if (compact) {
+                    minLines = 2
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+            })
+        }
         return item
     }
 
@@ -1363,23 +1408,87 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 4102)
             return
         }
+
         val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val provider = LocationManager.NETWORK_PROVIDER.takeIf {
-            try { manager.isProviderEnabled(it) } catch (_: Exception) { false }
+        val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .filter { provider ->
+                try { manager.isProviderEnabled(provider) } catch (_: Exception) { false }
+            }
+        if (providers.isEmpty()) {
+            weatherStatus.text = "Activez la localisation Android pour utiliser Ma position."
+            return
         }
-        if(provider==null){weatherStatus.text="Activez la localisation pour utiliser Ma position.";return}
-        weatherStatus.text="Localisation ponctuelle en cours…"
-        val listener=object:LocationListener{
-            override fun onLocationChanged(location:Location){manager.removeUpdates(this);saveCurrentLocation(location)}
-            override fun onProviderEnabled(provider:String) {}
-            override fun onProviderDisabled(provider:String) {}
-            @Suppress("DEPRECATION")
-            override fun onStatusChanged(provider:String?, status:Int, extras:android.os.Bundle?) {}
+
+        weatherStatus.text = "Localisation ponctuelle en cours…"
+        var completed = false
+        var activeListener: LocationListener? = null
+
+        fun finishWith(location: Location?) {
+            if (completed) return
+            completed = true
+            activeListener?.let { runCatching { manager.removeUpdates(it) } }
+            if (location != null) {
+                saveCurrentLocation(location)
+            } else {
+                val fallback = providers.asSequence()
+                    .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+                    .filter { System.currentTimeMillis() - it.time <= 30 * 60 * 1000L }
+                    .maxByOrNull { it.time }
+                if (fallback != null) saveCurrentLocation(fallback)
+                else weatherStatus.text = "Position indisponible. Vérifiez la localisation Android et réessayez."
+            }
         }
-        try{
-            if(Build.VERSION.SDK_INT>=30)manager.getCurrentLocation(provider,null,mainExecutor){loc->if(loc!=null)saveCurrentLocation(loc)else weatherStatus.text="Position indisponible. Réessayez."}
-            else manager.requestSingleUpdate(provider,listener,Looper.getMainLooper())
-        }catch(_:SecurityException){weatherStatus.text="Autorisation de localisation refusée."}
+
+        // A recent cached position avoids a needless wait when Android already knows the location.
+        val recentLocation = providers.asSequence()
+            .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time in 0..10 * 60 * 1000L }
+            .maxByOrNull { it.time }
+        if (recentLocation != null) {
+            finishWith(recentLocation)
+            return
+        }
+
+        // Some devices do not return a result from NETWORK_PROVIDER. Try all coarse-location
+        // providers and fall back to a recent cached position instead of leaving the button stuck.
+        mainHandler.postDelayed({ finishWith(null) }, 20_000L)
+        if (Build.VERSION.SDK_INT >= 30) {
+            fun requestProvider(index: Int) {
+                if (completed) return
+                if (index >= providers.size) {
+                    finishWith(null)
+                    return
+                }
+                try {
+                    manager.getCurrentLocation(providers[index], null, mainExecutor) { location ->
+                        if (location != null) finishWith(location) else requestProvider(index + 1)
+                    }
+                } catch (_: SecurityException) {
+                    finishWith(null)
+                } catch (_: IllegalArgumentException) {
+                    requestProvider(index + 1)
+                }
+            }
+            requestProvider(0)
+        } else {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) = finishWith(location)
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+                @Suppress("DEPRECATION")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+            }
+            activeListener = listener
+            try {
+                providers.forEach { provider ->
+                    manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+                }
+            } catch (_: SecurityException) {
+                finishWith(null)
+            } catch (_: IllegalArgumentException) {
+                finishWith(null)
+            }
+        }
     }
 
     private fun saveCurrentLocation(location:Location) {
