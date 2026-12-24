@@ -1191,7 +1191,7 @@ class MainActivity : Activity() {
         matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
         matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
         matrixCard.addView(label(
-            "Couleur de fond : température. Point bleu : pluie prévue. Pour Infoclimat, le point correspond au cumul GFS sur 3 h, placé au début de l'intervalle ; il ne représente pas une pluie horaire.",
+            "Couleur de fond : température. Point bleu : pluie prévue. Pour Infoclimat, les points couvrent les 3 heures concernées par le cumul GFS ; ils ne représentent pas trois cumuls horaires distincts.",
             10f, muted
         ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
         comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
