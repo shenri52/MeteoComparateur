@@ -4,11 +4,10 @@ Mise à jour : 24 décembre 2026.
 
 ## Reste à faire
 
-### 1. Modèles météo à étudier
-- [ ] ARPEGE : intérêt complémentaire par rapport à AROME.
-- [ ] ICON-D2 2,2 km : couverture des villes suivies et intérêt de sa résolution.
-- [ ] Éventuellement ECMWF AIFS.
-- [ ] N'intégrer un modèle que s'il apporte une information utile à « En bref », « Meilleurs créneaux » et à la matrice.
+### 1. Modèles météo
+- [ ] Évaluer ARPEGE Europe désormais intégré : qualité des données et apport réel par rapport à AROME dans « En bref », « Meilleurs créneaux » et la matrice.
+- [ ] Étudier ICON-D2 2,1 km : vérifier la couverture des communes françaises suivies avant toute intégration.
+- [ ] Éventuellement ECMWF AIFS, seulement si son apport justifie une ligne supplémentaire.
 
 ### 2. Validation finale sur le HONOR
 - [ ] Après les développements et la Release finale, vérifier la localisation « Ma position », l'accueil, la matrice (lisibilité et défilement horizontal sur 24 h), les points de pluie dont le cumul Infoclimat sur 3 h, les détails horaires, les meilleurs créneaux et le parcours de mise à jour.
@@ -16,6 +15,7 @@ Mise à jour : 24 décembre 2026.
 ## Vérifications déjà terminées
 
 - [x] PR #68 fusionnée : matrice horaire en place ; couleur pour la température et point bleu pour la pluie.
+- [x] ARPEGE Europe ajouté comme sixième modèle pour évaluation (résolution ~11 km, échéances horaires, actualisation toutes les 6 h).
 - [x] Cas Infoclimat expliqué : trois points couvrent les trois heures d'un seul cumul GFS de 3 h, et ne représentent pas trois cumuls horaires.
 - [x] Compilation Android, tests et build signé réussis sur main après la PR #68 ; artefact APK disponible.
 - [x] Scan complet de sécurité réussi sur main après la PR #68.

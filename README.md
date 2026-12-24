@@ -4,9 +4,9 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 
 ## Application Android
 
-- Prévisions sur 24 heures avec cinq modèles : Météo-France AROME HD via Open-Meteo, ICON (DWD) via Open-Meteo, Infoclimat GFS, MET Norway et UKMO Global via Open-Meteo.
+- Prévisions sur 24 heures avec six modèles : Météo-France AROME HD et ARPEGE Europe via Open-Meteo, ICON (DWD) via Open-Meteo, Infoclimat GFS, MET Norway et UKMO Global via Open-Meteo.
 - Accueil avec une synthèse des six prochaines heures (pluie signalée, plage de température, vent maximal et écart entre les températures annoncées par les modèles), puis résumé comparatif, matrice horaire colorée (température par couleur, pluie par point) et détail horaire par fournisseur. Pour Infoclimat, les points de pluie couvrent les trois heures concernées par le cumul GFS ; ils ne représentent pas trois cumuls horaires distincts. L'heure de dernière récupération des données en cache est affichée pour chaque source.
-- Écran « Meilleurs créneaux » : repérage de périodes d'au moins deux heures avec peu de pluie annoncée et un vent modéré, à partir des quatre sources horaires (Météo-France AROME, ICON, MET Norway et UKMO). Infoclimat GFS, qui fournit des cumuls sur trois heures, reste visible dans la comparaison détaillée mais n'est pas utilisé pour ce calcul horaire.
+- Écran « Meilleurs créneaux » : repérage de périodes d'au moins deux heures avec peu de pluie annoncée et un vent modéré, à partir des cinq sources horaires (Météo-France AROME, ARPEGE, ICON, MET Norway et UKMO). Infoclimat GFS, qui fournit des cumuls sur trois heures, reste visible dans la comparaison détaillée mais n'est pas utilisé pour ce calcul horaire.
 - Recherche de commune, sélection par toucher et localisation ponctuelle.
 - Actualisation à l'ouverture, à la reprise et par action manuelle ; aucun suivi GPS permanent.
 - Vérification automatique des nouvelles versions au lancement (au plus une fois par semaine), avec contrôle manuel depuis À propos ; téléchargement de l'APK et installation guidée par Android.
@@ -15,7 +15,7 @@ Les créneaux proposés sont indicatifs : ils reposent sur les prévisions dispo
 
 ## Conditions d'utilisation des sources météo
 
-L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, ICON et UKMO) est soumis aux conditions de son API gratuite non commerciale ; AROME et ICON sont sous CC BY 4.0, tandis que UKMO est sous CC BY-SA 4.0 avec obligation de partage à l'identique pour les données et adaptations redistribuées. Infoclimat impose un usage non commercial et des limites de fréquence. MET Norway impose attribution, identification du client et respect du cache. Les attributions et liens de licence sont présentés dans À propos. Voir [le détail des conditions et attributions](docs/FOURNISSEURS.md).
+L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, ARPEGE, ICON et UKMO) est soumis aux conditions de son API gratuite non commerciale ; AROME et ICON sont sous CC BY 4.0, tandis que UKMO est sous CC BY-SA 4.0 avec obligation de partage à l'identique pour les données et adaptations redistribuées. Infoclimat impose un usage non commercial et des limites de fréquence. MET Norway impose attribution, identification du client et respect du cache. Les attributions et liens de licence sont présentés dans À propos. Voir [le détail des conditions et attributions](docs/FOURNISSEURS.md).
 
 ## Compilation et installation
 

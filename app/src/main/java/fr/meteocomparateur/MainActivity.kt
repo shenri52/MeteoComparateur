@@ -684,11 +684,11 @@ class MainActivity : Activity() {
         val identity = card().apply { gravity = Gravity.CENTER_HORIZONTAL }
         identity.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Logo Météo Comparateur" }, LinearLayout.LayoutParams(dp(92), dp(78)).apply { bottomMargin = dp(6) })
         identity.addView(label("Météo Comparateur", 18f, blue, true).apply { gravity = Gravity.CENTER })
-        identity.addView(label("Compare les prévisions de cinq modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
+        identity.addView(label("Compare les prévisions de six modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
         pageContent.addView(identity, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val privacy = card()
         privacy.addView(title("Confidentialité", 15f).apply { setTextColor(blue) })
-        privacy.addView(label("Pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink))
+        privacy.addView(label("Pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ARPEGE, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink))
         pageContent.addView(privacy, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val developer = card()
         developer.addView(label("Développement", 15f, blue, true))
@@ -708,6 +708,9 @@ class MainActivity : Activity() {
             listOf(
                 "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
                 "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs"
+            ),
+            listOf(
+                "ARPEGE Europe" to "Modèle ARPEGE Europe de Météo-France, distribué par Open-Meteo. Résolution d'environ 11 km, prévisions horaires jusqu'à 4 jours et actualisation toutes les 6 heures. Il complète AROME HD (environ 1,5 km) par une vision à échelle européenne. Aucune clé ni aucun compte à créer.\n\nAttribution : Météo-France et Open-Meteo. Données sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api"
             ),
             listOf(
                 "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont fournies sous forme de cumuls sur 3 heures, horodatés à la fin de chaque intervalle. Ils ne sont pas directement comparables aux cumuls horaires des autres modèles.\n\nConditions d'accès : usage raisonnable et non commercial, moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels, conserve les réponses en cache et identifie Infoclimat comme fournisseur des prévisions.\n\nAPI et conditions : infoclimat.fr/api-previsions-meteo.html",
@@ -832,11 +835,13 @@ class MainActivity : Activity() {
             val periodEnd = periodStart.plusSeconds(24 * 3600)
             var infoclimatForecasts = emptyList<ForecastCardData>()
             var aromeForecasts = emptyList<ForecastCardData>()
+            var arpegeForecasts = emptyList<ForecastCardData>()
             var iconForecasts = emptyList<ForecastCardData>()
             var metNorwayForecasts = emptyList<ForecastCardData>()
             var ukmoForecasts = emptyList<ForecastCardData>()
             var infoclimatStatus = ""
             var aromeStatus = ""
+            var arpegeStatus = ""
             var iconStatus = ""
             var metNorwayStatus = ""
             var ukmoStatus = ""
@@ -860,6 +865,16 @@ class MainActivity : Activity() {
                 if (aromeForecasts.isEmpty()) aromeStatus = "Aucune échéance horaire disponible."
             } catch (error: Exception) {
                 aromeStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
+            }
+
+            try {
+                val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arpege_europe", forceRefresh)
+                arpegeForecasts = weather.hourly.map {
+                    ForecastCardData(it.time, it.temperature, it.humidityPercent, it.windKmh, it.precipitationMm, it.precipitationProbability, it.feelsLike, it.weatherCode?.let { code -> OpenMeteoClient.description(code) }, it.validAt.toString(), it.gustKmh, it.validAt.toString(), it.validAt.minusSeconds(3600).toString())
+                }
+                if (arpegeForecasts.isEmpty()) arpegeStatus = "Aucune échéance horaire disponible."
+            } catch (error: Exception) {
+                arpegeStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
             try {
@@ -894,7 +909,7 @@ class MainActivity : Activity() {
 
             // Les comparaisons utilisent l'instant exact, pas seulement HH:mm :
             // cela évite de confondre deux échéances de dates différentes.
-            val allInstants = (infoclimatForecasts + aromeForecasts + iconForecasts + ukmoForecasts + metNorwayForecasts)
+            val allInstants = (infoclimatForecasts + aromeForecasts + arpegeForecasts + iconForecasts + ukmoForecasts + metNorwayForecasts)
                 .mapNotNull { forecast -> try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } }
                 .distinct()
                 .sorted()
@@ -908,6 +923,7 @@ class MainActivity : Activity() {
 
             val infoclimatUpdatedAt = InfoclimatClient.lastFetchedAt(this, latitude, longitude)
             val aromeUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "meteofrance_arome_france_hd")
+            val arpegeUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "meteofrance_arpege_europe")
             val iconUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "icon_eu")
             val ukmoUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "ukmo_global_deterministic_10km")
             val metNorwayUpdatedAt = MetNorwayClient.lastFetchedAt(this, latitude, longitude)
@@ -927,22 +943,25 @@ class MainActivity : Activity() {
                 }
                 providerHourScrolls.clear()
                 val arome = align(aromeForecasts)
+                val arpege = align(arpegeForecasts)
                 val icon = align(iconForecasts)
                 val info = align(infoclimatForecasts)
                 val met = align(metNorwayForecasts)
                 val ukmo = align(ukmoForecasts)
                 val detailInstants = allInstants.filter { it.isBefore(periodEnd) }
                 val aromeDetail = align(aromeForecasts, detailInstants)
+                val arpegeDetail = align(arpegeForecasts, detailInstants)
                 val iconDetail = align(iconForecasts, detailInstants)
                 val infoDetail = align(infoclimatForecasts, detailInstants)
                 val metDetail = align(metNorwayForecasts, detailInstants)
                 val ukmoDetail = align(ukmoForecasts, detailInstants)
-                val comparisonSources = listOf("Météo-France" to arome, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met)
+                val comparisonSources = listOf("Météo-France" to arome, "ARPEGE" to arpege, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met)
                 latestForecastSources = comparisonSources
                 renderComparison(periodStart, comparisonSources)
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "AROME HD · Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
+                    ProviderSection("ARPEGE Europe", "Modèle Météo-France · 11 km · Open-Meteo", arpegeDetail, arpegeStatus, arpegeUpdatedAt),
                     ProviderSection("ICON", "Modèle DWD · Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
                     ProviderSection("UKMO · Met Office", "Modèle global 10 km · retard ~4 h", ukmoDetail, ukmoStatus, ukmoUpdatedAt),
@@ -1174,6 +1193,7 @@ class MainActivity : Activity() {
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
             val shortName = when (name) {
                 "Météo-France" -> "Météo-France"
+                "ARPEGE" -> "ARPEGE"
                 "DWD / ICON EU" -> "ICON"
                 else -> name
             }
@@ -1204,7 +1224,7 @@ class MainActivity : Activity() {
     ) : View(this@MainActivity) {
         private val modelColors = listOf(
             Color.rgb(38, 112, 220), Color.rgb(225, 126, 40), Color.rgb(35, 150, 100),
-            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190)
+            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190), Color.rgb(190, 105, 150)
         )
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val labelWidth = dp(68).toFloat()
@@ -1215,6 +1235,7 @@ class MainActivity : Activity() {
         private val names = sources.map { (name, _) ->
             when (name) {
                 "Météo-France" -> "AROME"
+                "ARPEGE" -> "ARPEGE"
                 "DWD / ICON EU" -> "ICON"
                 "Infoclimat" -> "GFS"
                 "MET Norway" -> "MET"

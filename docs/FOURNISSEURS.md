@@ -1,6 +1,6 @@
 # Fournisseurs météo — état actuel
 
-Dernière vérification des conditions : 23/12/2026. Ce document décrit les cinq modèles affichés par l'application. Les conditions des services peuvent évoluer.
+Dernière vérification des conditions : 23/12/2026. Ce document décrit les six modèles affichés par l'application. Les conditions des services peuvent évoluer.
 
 ## Météo-France — AROME HD via Open-Meteo
 
@@ -9,6 +9,14 @@ Dernière vérification des conditions : 23/12/2026. Ce document décrit les cin
 - Le modèle source est produit par Météo-France ; conserver cette attribution.
 - 
 - Références : https://open-meteo.com/en/license et https://open-meteo.com/en/docs/meteofrance-api.
+
+## ARPEGE Europe — Météo-France via Open-Meteo
+
+- L'application interroge le modèle distinct `meteofrance_arpege_europe` ; il ne s'agit pas de l'AROME HD déjà présent.
+- Résolution d'environ 11 km, échéances horaires, prévisions jusqu'à quatre jours et actualisation toutes les six heures selon la documentation Open-Meteo.
+- Ce modèle à maille plus large complète AROME HD (environ 1,5 km) en apportant une comparaison à échelle européenne. L'application utilise les prochaines 24 heures.
+- Données de l'API Open-Meteo sous **CC BY 4.0** : créditer Open-Meteo et Météo-France, lier la licence et signaler les modifications.
+- Référence : https://open-meteo.com/en/docs/meteofrance-api et https://open-meteo.com/en/license.
 
 ## ICON — DWD via Open-Meteo
 
@@ -47,7 +55,7 @@ Dernière vérification des conditions : 23/12/2026. Ce document décrit les cin
 
 ## Bilan de conformité pour l'application actuelle
 
-L'application est distribuée gratuitement, sans publicité ni abonnement, pour un usage personnel. Les cinq sources sont donc compatibles avec ce cadre, sous réserve de respecter les obligations ci-dessus.
+L'application est distribuée gratuitement, sans publicité ni abonnement, pour un usage personnel. Les six sources sont donc compatibles avec ce cadre, sous réserve de respecter les obligations ci-dessus.
 
 Points de vigilance :
 1. conserver les crédits et liens de licence dans À propos ;
