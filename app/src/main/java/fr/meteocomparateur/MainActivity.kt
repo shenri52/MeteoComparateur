@@ -959,21 +959,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
-        comparisonContainer.removeAllViews()
-        val availableSources = sources.count { (_, forecasts) ->
-            forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMm != null || it.humidityPercent != null }
-        }
-        comparisonContainer.addView(label(
-            "Sources disponibles : ${availableSources}/${sources.size}",
-            12f, if (availableSources == sources.size) Color.rgb(35, 130, 85) else muted, true
-        ).apply { setPadding(0, 0, 0, dp(8)) })
-        if (availableSources == 0) {
-            comparisonContainer.addView(card().apply {
-                addView(label("Aucune prévision exploitable pour le moment. Utilisez « Actualiser » pour réessayer.", 13f, muted))
-            })
-            return
-        }
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         val horizonEnd = start.plusSeconds(6L * 3600L)
 
@@ -1049,6 +1034,22 @@ class MainActivity : Activity() {
         comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
+
+    private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
+        comparisonContainer.removeAllViews()
+        val availableSources = sources.count { (_, forecasts) ->
+            forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMm != null || it.humidityPercent != null }
+        }
+        comparisonContainer.addView(label(
+            "Sources disponibles : ${availableSources}/${sources.size}",
+            12f, if (availableSources == sources.size) Color.rgb(35, 130, 85) else muted, true
+        ).apply { setPadding(0, 0, 0, dp(8)) })
+        if (availableSources == 0) {
+            comparisonContainer.addView(card().apply {
+                addView(label("Aucune prévision exploitable pour le moment. Utilisez « Actualiser » pour réessayer.", 13f, muted))
+            })
+            return
+        }
         renderHomeSummary(start, sources)
         val table = card()
         fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
