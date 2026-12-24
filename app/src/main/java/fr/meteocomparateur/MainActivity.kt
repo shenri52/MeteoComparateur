@@ -978,18 +978,18 @@ class MainActivity : Activity() {
         val horizonEnd = start.plusSeconds(6L * 3600L)
 
         val rainAvailability = sources.mapNotNull { (name, forecasts) ->
-            val rainData = forecasts.mapNotNull { forecast ->
+            val rainData = forecasts.mapNotNull rainForecast@{ forecast ->
                 val intervalStart = runCatching {
                     Instant.parse(forecast.precipitationStartAt ?: forecast.slotKey)
-                }.getOrNull() ?: return@mapNotNull null
+                }.getOrNull() ?: return@rainForecast null
                 val intervalEnd = runCatching {
                     Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
-                }.getOrNull() ?: return@mapNotNull null
-                if (intervalStart.isBefore(start) || !intervalStart.isBefore(horizonEnd) || !intervalEnd.isAfter(start)) return@mapNotNull null
+                }.getOrNull() ?: return@rainForecast null
+                if (intervalStart.isBefore(start) || !intervalStart.isBefore(horizonEnd) || !intervalEnd.isAfter(start)) return@rainForecast null
 
                 val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
                 val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
-                if (amount == null && probability == null) return@mapNotNull null
+                if (amount == null && probability == null) return@rainForecast null
                 (amount?.let { it >= 0.1 } == true) || (probability?.let { it >= 40 } == true)
             }
             if (rainData.isEmpty()) null else name to rainData.any { it }
