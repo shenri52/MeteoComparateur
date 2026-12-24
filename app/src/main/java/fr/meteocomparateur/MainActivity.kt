@@ -810,7 +810,7 @@ class MainActivity : Activity() {
             var ukmoStatus = ""
 
             try {
-                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, timezone)
+                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude)
                     .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd.plusSeconds(3 * 3600L)) }
                     .map {
                         ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString(), it.validAt.minusSeconds(10800).toString())
