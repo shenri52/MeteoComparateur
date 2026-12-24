@@ -9,7 +9,7 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 - [ ] Confirmer le fuseau horaire des dates Infoclimat selon le format réellement renvoyé par l'API.
 
 ### 2. Finaliser la mise à jour Android
-- [ ] Déplacer la copie et la vérification des APK téléchargés hors du fil principal.
+- [ ] Valider le déplacement de la copie et de la vérification des APK hors du fil principal (PR en cours).
 - [ ] Vérifier le parcours complet de téléchargement et d'installation sur une version Android récente.
 
 ### 3. Revue finale et validation
@@ -27,16 +27,14 @@ Aucun test sur le HONOR et aucune publication avant la fin des vérifications de
 
 Un modèle ne sera ajouté que s'il apporte une information réellement complémentaire, exploitable et utile dans l'interface existante.
 
-## Vérifications et corrections terminées
+## Vérifications déjà terminées
 
 - [x] Scan de l'ensemble de l'historique Git avec Gitleaks réussi sur main.
 - [x] GitHub Secret Scanning : aucune alerte, confirmé par l'utilisateur.
 - [x] PR #56 fusionnée : secrets de signature limités à l'étape de build, APK debug séparé de l'APK release, tests Kotlin ajoutés à la CI.
-- [x] Correction du cache Infoclimat : cache malformé rejeté, valeurs non finies ou invalides ignorées.
-- [x] Correction du résumé pluie sur 6 h : seules les fenêtres de précipitations complètes comprises dans la période sont comptées.
-- [x] Protection contre l'affichage des prévisions d'une ancienne ville après un changement pendant l'actualisation.
-- [x] Vérification de signature APK adaptée aux API Android récentes, avec compatibilité pour les anciennes versions.
-- [ ] Refaire et confirmer le build signé sur main après ces dernières corrections.
+- [x] PR #57 fusionnée : cache Infoclimat robuste, valeurs non finies filtrées, résumé pluie sur 6 h corrigé, anciennes prévisions écartées après changement de ville, vérification de signature APK adaptée à Android récent.
+- [x] CI PR #57 : compilation Android, tests Kotlin/Python et scan complet de l'historique réussis.
+- [ ] Confirmer un nouveau build signé sur main après les corrections fusionnées.
 
 ## Étapes de publication — à chaque nouvelle Release
 
