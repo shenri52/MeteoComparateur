@@ -9,13 +9,13 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 - [x] Ajouter à l'accueil une synthèse des six prochaines heures : pluie signalée, plage de température, vent maximal et écart de température entre modèles.
 - [ ] Vérifier la cohérence générale des écrans lors du test final sur le HONOR.
 
-### 2. Modèles météo
-Aucun sixième modèle n'est retenu pour le moment :
-- ECMWF IFS HRES n'apporterait pas une source indépendante en France : MET Norway utilise déjà ECMWF HRES pour ses prévisions hors régions nordiques.
-- JMA GSM global est trop grossier pour notre usage local (environ 55 km et pas de sorties natives horaires).
-- GEM Global est moins réactif pour les prochaines heures (environ 15 km, sorties natives toutes les 3 h, mises à jour toutes les 12 h).
+### 2. Modèles à étudier
+Aucun ajout n'est prévu dans la version actuelle. Garder ces pistes pour une étude ultérieure, sans alourdir l'application :
+- **ARPEGE** : comparer son apport par rapport à AROME, notamment pour les tendances à plus longue échéance.
+- **ICON-D2 2,2 km** : vérifier la couverture réelle des villes suivies et l'intérêt de sa résolution locale.
+- **ECMWF AIFS** (éventuellement) : évaluer l'intérêt d'une comparaison entre prévisions par IA et modèles physiques, en tenant compte de sa résolution et de ses échéances natives.
 
-On ne réétudiera un ajout que si un modèle réellement complémentaire fournit des données horaires utiles. Références : [MET Norway — sources des prévisions](https://docs.api.met.no/doc/locationforecast/datamodel), [Open-Meteo — ECMWF](https://open-meteo.com/en/docs/ecmwf-api), [JMA](https://open-meteo.com/en/docs/jma-api), [GEM](https://open-meteo.com/en/docs/gem-api).
+Un modèle ne sera ajouté que s'il apporte une information réellement complémentaire, exploitable et utile dans l'interface existante.
 
 ### 3. Sécurité et revue finale
 - [ ] Effectuer un scan complet de l'historique Git avec Gitleaks ou TruffleHog.
