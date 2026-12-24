@@ -19,8 +19,6 @@ ECMWF AIFS est écarté pour l'instant : ses échéances natives sont espacées 
 - [x] ARPEGE Europe ajouté comme sixième modèle pour évaluation (résolution ~11 km, échéances horaires, actualisation toutes les 6 h).
 - [x] Build Android signé et scan de sécurité réussis sur main après l'intégration d'ARPEGE (PR #70) ; artefact APK disponible.
 - [x] Cas Infoclimat expliqué : trois points couvrent les trois heures d'un seul cumul GFS de 3 h, et ne représentent pas trois cumuls horaires.
-- [x] Compilation Android, tests et build signé réussis sur main après la PR #68 ; artefact APK disponible.
-- [x] Scan complet de sécurité réussi sur main après la PR #68.
 - [x] Corrections des boutons de navigation et de sélection, des cartes horaires et des intitulés fournisseurs (PR #67).
 - [x] Bouton « Ma position » renforcé avec plusieurs fournisseurs Android et une position récente en secours ; vérification réelle sur le HONOR encore à faire.
 - [x] Convention Infoclimat confirmée : les clés JSON sans fuseau sont en UTC ; les cumuls pluie de 3 h sont horodatés à la fin de leur intervalle.
