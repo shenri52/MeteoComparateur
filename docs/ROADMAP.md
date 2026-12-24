@@ -4,14 +4,10 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 
 ## Reste à faire
 
-### 1. Finaliser la correction Infoclimat
-- [ ] Vérifier les tests Kotlin et la compilation Android sur la PR.
-- [ ] Fusionner la correction après validation, puis confirmer le build signé et le scan de sécurité sur main.
+### Validation finale sur le HONOR
+- [ ] Après publication, tester l'accueil, les meilleurs créneaux, le détail horaire et le parcours complet de mise à jour.
 
-### 2. Validation finale sur le HONOR
-- [ ] Après validation de l'étape 1 et publication, tester l'accueil, les meilleurs créneaux, le détail horaire et le parcours complet de mise à jour.
-
-Aucune publication ni installation sur le HONOR avant la fin des vérifications de l'étape A.
+Aucune installation sur le HONOR avant la publication et la fin des vérifications de préparation.
 
 ## Modèles à étudier
 
@@ -25,14 +21,12 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 ## Vérifications déjà terminées
 
 - [x] Convention Infoclimat confirmée : les clés JSON sans fuseau sont en UTC ; chaque cumul pluie de 3 h est horodaté à la fin de son intervalle.
-- [x] Le code a été corrigé pour interpréter les dates Infoclimat en UTC, indépendamment du fuseau de la ville.
-- [x] Les anciennes entrées de cache utilisant les instants mal interprétés sont écartées grâce à une nouvelle clé de cache UTC.
-- [x] Tests unitaires ajoutés pour les dates UTC en hiver et en été.
+- [x] Correction Infoclimat UTC fusionnée dans main (PR #65) ; ancien cache écarté et tests unitaires hiver/été ajoutés.
+- [x] Tests Kotlin et compilation Android réussis sur la PR #65.
+- [x] Build Android signé réussi sur main après la PR #65 ; artefact MeteoComparateur-APK disponible.
+- [x] Scan complet de l'historique Git avec Gitleaks réussi sur main après la PR #65.
 - [x] Relecture finale complète du code par l'assistant ; aucun autre avis IA sollicité.
 - [x] PR #63 fusionnée : le User-Agent MET Norway utilise désormais la version réellement installée.
-- [x] CI de la PR #63 : tests Python/Kotlin et compilation Android réussis.
-- [x] Build signé sur main après la PR #63 : tests réussis et APK de confiance disponible.
-- [x] Scan complet de l'historique Git avec Gitleaks réussi sur main.
 - [x] GitHub Secret Scanning : aucune alerte, confirmé par l'utilisateur.
 - [x] PR #56 : secrets de signature limités à l'étape de build, APK debug séparé de l'APK release, tests Kotlin ajoutés à la CI.
 - [x] PR #57 : cache Infoclimat robuste, valeurs non finies filtrées, résumé pluie sur 6 h corrigé, anciennes prévisions écartées après changement de ville, vérification de signature APK adaptée à Android récent.
@@ -42,8 +36,10 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 ## Étapes de publication — à chaque nouvelle Release
 
 **A — Assistant**
-1. Terminer les corrections, tests, vérifications de sécurité et relecture finale.
-2. Confirmer le build signé sur main et la disponibilité de l'APK.
+1. Terminer les corrections et les tests.
+2. Effectuer la relecture complète du code.
+3. Vérifier la sécurité.
+4. Confirmer le build signé sur main et la disponibilité de l'APK.
 
 **B — Utilisateur**
 1. Créer la Release sur GitHub avec le tag et le titre correspondant à la version préparée.
@@ -54,4 +50,3 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 2. Vérifier l'accueil, les meilleurs créneaux, le détail horaire et le mécanisme de mise à jour.
 
 Pour la version actuellement préparée : Release v0.16.6, titre MeteoComparateur v0.16.6.
-Ne pas publier ni installer avant validation complète de l'étape A.
