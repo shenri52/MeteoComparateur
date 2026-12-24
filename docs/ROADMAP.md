@@ -4,15 +4,12 @@ Mise à jour : 24 décembre 2026.
 
 ## Reste à faire
 
-### 1. Évaluer l'apport d'ARPEGE Europe
-- [ ] Comparer son intérêt réel à celui d'AROME dans « En bref », « Meilleurs créneaux » et la matrice.
-
-### 2. Validation finale sur le HONOR
+### Validation finale sur le HONOR
 - [ ] Après la dernière Release, vérifier la localisation « Ma position », l'accueil, la matrice (lisibilité et défilement sur 24 h), les points de pluie Infoclimat (cumul GFS de 3 h), les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
 
 ## Terminé
 
-- [x] ARPEGE Europe intégré comme sixième modèle ; données horaires reçues et validées par un contrôle direct de l'API Open-Meteo pour une position française.
+- [x] ARPEGE Europe intégré comme sixième modèle ; contrôle réel de l'API Open-Meteo réussi sur une position française : 48 échéances horaires et 48 valeurs disponibles pour la température, la pluie et le vent. Les températures diffèrent de celles d'AROME ; ARPEGE fournit donc un point de comparaison distinct.
 - [x] Matrice horaire intégrée : couleur pour la température et point bleu pour la pluie ; le cas particulier du cumul Infoclimat sur 3 h est expliqué.
 - [x] Corrections de navigation, des cartes horaires et de la localisation « Ma position » intégrées ; le fonctionnement réel de la localisation reste à confirmer sur le HONOR.
 - [x] Décalage horaire Infoclimat corrigé : les horodatages JSON sans fuseau sont interprétés en UTC et l'ancien cache est écarté.
