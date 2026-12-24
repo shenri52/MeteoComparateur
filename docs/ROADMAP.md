@@ -4,15 +4,14 @@ Mise à jour : 24 décembre 2026.
 
 ## Reste à faire
 
-### 1. Interface
-- [ ] Corriger le contour et l'état visuel des boutons de navigation dès l'ouverture.
-- [ ] Harmoniser le comportement et le contour des boutons de sélection des modèles dans « À propos ».
-- [ ] Uniformiser la hauteur des cartes horaires.
-- [ ] Simplifier les intitulés des modèles, afficher « Actualisé le… » à droite du titre et ajouter le modèle utilisé par MET Norway.
-- [ ] Clarifier la présentation des fournisseurs et des licences dans « À propos ». 
-- [ ] Réparer et vérifier le bouton « Ma position » sur Android/HONOR.
+### 1. Validation de l'interface
+- [ ] Vérifier sur le HONOR le bouton « Ma position » et l'affichage des cartes horaires après publication.
 
-### 2. Présentation du graphique
+### 2. Matrice horaire
+- [ ] Vérifier la lisibilité de la matrice sur petit écran et le défilement horizontal sur 24 h.
+- [ ] Vérifier les repères de pluie horaire et le cumul Infoclimat sur 3 h, placé au début de son intervalle.
+
+
 - [ ] Étudier une représentation alternative en matrice horaire / mosaïque : une ligne par modèle, une colonne par heure, avec une couleur pour la température et un repère distinct pour la pluie.
 - [ ] Comparer sa lisibilité avec le graphique actuel avant de décider d'un remplacement. Ne pas multiplier les courbes si cela surcharge la lecture.
 
@@ -20,7 +19,7 @@ Mise à jour : 24 décembre 2026.
 - [ ] Étudier ARPEGE et son apport par rapport à AROME.
 - [ ] Étudier ICON-D2 2,2 km et vérifier la couverture des villes suivies.
 - [ ] Étudier éventuellement ECMWF AIFS.
-- [ ] N'intégrer un modèle que s'il apporte une information complémentaire exploitable. Vérifier alors son intérêt pour « En bref », « Meilleurs créneaux », « Pluie annoncée » et adapter le graphique si nécessaire.
+- [ ] N'intégrer un modèle que s'il apporte une information complémentaire exploitable. Vérifier alors son intérêt pour « En bref », « Meilleurs créneaux » et la matrice horaire si nécessaire.
 
 ### 4. Validation finale
 - [ ] Après les corrections et la publication correspondante, effectuer le test final sur le HONOR : accueil, détail horaire, meilleurs créneaux et parcours complet de mise à jour.
