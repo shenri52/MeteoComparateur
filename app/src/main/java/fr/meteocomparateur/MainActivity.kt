@@ -1408,23 +1408,87 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 4102)
             return
         }
+
         val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val provider = LocationManager.NETWORK_PROVIDER.takeIf {
-            try { manager.isProviderEnabled(it) } catch (_: Exception) { false }
+        val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .filter { provider ->
+                try { manager.isProviderEnabled(provider) } catch (_: Exception) { false }
+            }
+        if (providers.isEmpty()) {
+            weatherStatus.text = "Activez la localisation Android pour utiliser Ma position."
+            return
         }
-        if(provider==null){weatherStatus.text="Activez la localisation pour utiliser Ma position.";return}
-        weatherStatus.text="Localisation ponctuelle en cours…"
-        val listener=object:LocationListener{
-            override fun onLocationChanged(location:Location){manager.removeUpdates(this);saveCurrentLocation(location)}
-            override fun onProviderEnabled(provider:String) {}
-            override fun onProviderDisabled(provider:String) {}
-            @Suppress("DEPRECATION")
-            override fun onStatusChanged(provider:String?, status:Int, extras:android.os.Bundle?) {}
+
+        weatherStatus.text = "Localisation ponctuelle en cours…"
+        var completed = false
+        var activeListener: LocationListener? = null
+
+        fun finishWith(location: Location?) {
+            if (completed) return
+            completed = true
+            activeListener?.let { runCatching { manager.removeUpdates(it) } }
+            if (location != null) {
+                saveCurrentLocation(location)
+            } else {
+                val fallback = providers.asSequence()
+                    .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+                    .filter { System.currentTimeMillis() - it.time <= 30 * 60 * 1000L }
+                    .maxByOrNull { it.time }
+                if (fallback != null) saveCurrentLocation(fallback)
+                else weatherStatus.text = "Position indisponible. Vérifiez la localisation Android et réessayez."
+            }
         }
-        try{
-            if(Build.VERSION.SDK_INT>=30)manager.getCurrentLocation(provider,null,mainExecutor){loc->if(loc!=null)saveCurrentLocation(loc)else weatherStatus.text="Position indisponible. Réessayez."}
-            else manager.requestSingleUpdate(provider,listener,Looper.getMainLooper())
-        }catch(_:SecurityException){weatherStatus.text="Autorisation de localisation refusée."}
+
+        // A recent cached position avoids a needless wait when Android already knows the location.
+        val recentLocation = providers.asSequence()
+            .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time in 0..10 * 60 * 1000L }
+            .maxByOrNull { it.time }
+        if (recentLocation != null) {
+            finishWith(recentLocation)
+            return
+        }
+
+        // Some devices do not return a result from NETWORK_PROVIDER. Try all coarse-location
+        // providers and fall back to a recent cached position instead of leaving the button stuck.
+        mainHandler.postDelayed({ finishWith(null) }, 20_000L)
+        if (Build.VERSION.SDK_INT >= 30) {
+            fun requestProvider(index: Int) {
+                if (completed) return
+                if (index >= providers.size) {
+                    finishWith(null)
+                    return
+                }
+                try {
+                    manager.getCurrentLocation(providers[index], null, mainExecutor) { location ->
+                        if (location != null) finishWith(location) else requestProvider(index + 1)
+                    }
+                } catch (_: SecurityException) {
+                    finishWith(null)
+                } catch (_: IllegalArgumentException) {
+                    requestProvider(index + 1)
+                }
+            }
+            requestProvider(0)
+        } else {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) = finishWith(location)
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+                @Suppress("DEPRECATION")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+            }
+            activeListener = listener
+            try {
+                providers.forEach { provider ->
+                    manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+                }
+            } catch (_: SecurityException) {
+                finishWith(null)
+            } catch (_: IllegalArgumentException) {
+                finishWith(null)
+            }
+        }
     }
 
     private fun saveCurrentLocation(location:Location) {
