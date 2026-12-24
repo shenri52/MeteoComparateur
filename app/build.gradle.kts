@@ -34,7 +34,7 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("ci")
+            // Keep the standard Android debug key; never sign debug APKs with the publication key.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
