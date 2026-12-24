@@ -9,7 +9,8 @@ Mise à jour : 24 décembre 2026.
 - [ ] Harmoniser le comportement et le contour des boutons de sélection des modèles dans « À propos ».
 - [ ] Uniformiser la hauteur des cartes horaires.
 - [ ] Simplifier les intitulés des modèles, afficher « Actualisé le… » à droite du titre et ajouter le modèle utilisé par MET Norway.
-- [ ] Clarifier la présentation des fournisseurs et des licences dans « À propos ».
+- [ ] Clarifier la présentation des fournisseurs et des licences dans « À propos ». 
+- [ ] Réparer et vérifier le bouton « Ma position » sur Android/HONOR.
 
 ### 2. Présentation du graphique
 - [ ] Étudier une représentation alternative en matrice horaire / mosaïque : une ligne par modèle, une colonne par heure, avec une couleur pour la température et un repère distinct pour la pluie.
