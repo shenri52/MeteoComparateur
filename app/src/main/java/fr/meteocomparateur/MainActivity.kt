@@ -80,47 +80,63 @@ class MainActivity : Activity() {
             val id = intent.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
             val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
             if (id < 0 || id != prefs.getLong("update_download_id", -2L)) return
-            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-            val uri = manager.getUriForDownloadedFile(id)
-            val verifiedFile = java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk")
-            val copied = uri != null && runCatching {
-                verifiedFile.parentFile?.mkdirs()
-                contentResolver.openInputStream(uri)?.use { input ->
-                    verifiedFile.outputStream().use { output ->
-                        BoundedIo.copy(input, output, 150L * 1024L * 1024L)
+
+            // Le broadcast est reçu sur le fil principal : copie et vérifications sur le worker.
+            val pendingResult = goAsync()
+            worker.execute {
+                val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                val verifiedFile = java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk")
+                var verifiedUri: android.net.Uri? = null
+                var failureMessage: String? = null
+                try {
+                    val uri = manager.getUriForDownloadedFile(id)
+                    if (uri == null) {
+                        failureMessage = "Téléchargement de la mise à jour impossible ou trop volumineux."
+                    } else {
+                        verifiedFile.parentFile?.mkdirs()
+                        val copied = contentResolver.openInputStream(uri)?.use { input ->
+                            verifiedFile.outputStream().use { output ->
+                                BoundedIo.copy(input, output, 150L * 1024L * 1024L)
+                            }
+                        } ?: 0L
+                        if (copied <= 0L) {
+                            failureMessage = "Téléchargement de la mise à jour impossible ou trop volumineux."
+                        } else if (!verifyDownloadedUpdate(verifiedFile, prefs.getString("update_expected_sha256", null))) {
+                            failureMessage = "Mise à jour refusée : empreinte ou signature Android non reconnue."
+                        } else {
+                            verifiedUri = androidx.core.content.FileProvider.getUriForFile(
+                                this@MainActivity,
+                                "$packageName.fileprovider",
+                                verifiedFile
+                            )
+                            prefs.edit().putString("pending_update_uri", verifiedUri.toString())
+                                .putBoolean("update_permission_prompted", false).apply()
+                        }
                     }
-                } ?: return@runCatching false
-                true
-            }.getOrDefault(false)
-            if (uri == null || !copied) {
-                runCatching { verifiedFile.delete() }
-                manager.remove(id)
-                prefs.edit().remove("update_download_id").remove("pending_update_uri")
-                    .remove("update_expected_sha256").remove("update_permission_prompted").apply()
-                android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la mise à jour impossible ou trop volumineux.", android.widget.Toast.LENGTH_LONG).show()
-                return
+                } catch (_: Exception) {
+                    failureMessage = "Impossible de préparer l'installation sécurisée."
+                } finally {
+                    if (failureMessage != null) {
+                        runCatching { verifiedFile.delete() }
+                        manager.remove(id)
+                        prefs.edit().remove("update_download_id").remove("pending_update_uri")
+                            .remove("update_expected_sha256").remove("update_permission_prompted").apply()
+                    }
+                }
+
+                mainHandler.post {
+                    try {
+                        if (isFinishing || isDestroyed) return@post
+                        if (failureMessage != null) {
+                            android.widget.Toast.makeText(this@MainActivity, failureMessage, android.widget.Toast.LENGTH_LONG).show()
+                        } else if (verifiedUri != null) {
+                            installPendingUpdateIfAllowed()
+                        }
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
             }
-            val verified = verifyDownloadedUpdate(verifiedFile, prefs.getString("update_expected_sha256", null))
-            if (!verified) {
-                runCatching { verifiedFile.delete() }
-                manager.remove(id)
-                prefs.edit().remove("update_download_id").remove("pending_update_uri").remove("update_expected_sha256").apply()
-                android.widget.Toast.makeText(this@MainActivity, "Mise à jour refusée : empreinte ou signature Android non reconnue.", android.widget.Toast.LENGTH_LONG).show()
-                return
-            }
-            val verifiedUri = runCatching {
-                androidx.core.content.FileProvider.getUriForFile(
-                    this@MainActivity,
-                    "$packageName.fileprovider",
-                    verifiedFile
-                )
-            }.getOrElse {
-                runCatching { verifiedFile.delete() }
-                android.widget.Toast.makeText(this@MainActivity, "Impossible de préparer l'installation sécurisée.", android.widget.Toast.LENGTH_LONG).show()
-                return
-            }
-            prefs.edit().putString("pending_update_uri", verifiedUri.toString()).putBoolean("update_permission_prompted", false).apply()
-            installPendingUpdateIfAllowed()
         }
     }
 
@@ -134,7 +150,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
         // Supprime l'ancien historique local associé à l'écran Fiabilité.
         deleteSharedPreferences("forecast_history")
-        cleanupInstalledUpdateDownload()
+        worker.execute { cleanupInstalledUpdateDownload() }
         rootLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
         mainScrollView = ScrollView(this)
         val content = LinearLayout(this).apply {
