@@ -4,8 +4,8 @@ Mise à jour : 24 décembre 2026.
 
 ## Reste à faire
 
-### 1. Évaluation d'ARPEGE Europe
-- [ ] Vérifier que les données ARPEGE arrivent correctement et évaluer leur intérêt par rapport à AROME dans « En bref », « Meilleurs créneaux » et la matrice.
+### 1. Évaluer l'apport d'ARPEGE Europe
+- [ ] Comparer son intérêt réel à celui d'AROME dans « En bref », « Meilleurs créneaux » et la matrice.
 
 ### 2. Validation finale sur le HONOR
 - [ ] Après la dernière Release, vérifier la localisation « Ma position », l'accueil, la matrice (lisibilité et défilement sur 24 h), les points de pluie Infoclimat (cumul GFS de 3 h), les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
