@@ -332,10 +332,16 @@ class MainActivity : Activity() {
         navigationButtons.forEach { (caption, button) ->
             val active = caption == selected
             button.setTextColor(if (active) Color.WHITE else blue)
-            button.background = rounded(if (active) blue else surface, 12)
+            button.backgroundTintList = null
+            button.background = GradientDrawable().apply {
+                setColor(if (active) blue else surface)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (active) blue else chartAxisColor)
+            }
             button.isSelected = active
             button.contentDescription = if (active) "$caption, sélectionné" else caption
-            button.elevation = if (active) dp(2).toFloat() else 0f
+            button.stateListAnimator = null
+            button.elevation = 0f
         }
     }
 
@@ -697,6 +703,7 @@ class MainActivity : Activity() {
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription)
         pageContent.addView(sourcePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        val sourceModelButtons = mutableListOf<Pair<Button, String>>()
         val sourceRows = listOf(
             listOf(
                 "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
@@ -710,16 +717,41 @@ class MainActivity : Activity() {
                 "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
+        fun selectSource(selectedName: String) {
+            sourceModelButtons.forEach { (button, name) ->
+                val active = name == selectedName
+                button.backgroundTintList = null
+                button.background = GradientDrawable().apply {
+                    setColor(if (active) blue else surfaceAlt)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), if (active) blue else chartAxisColor)
+                }
+                button.setTextColor(if (active) Color.WHITE else blue)
+                button.isSelected = active
+                button.stateListAnimator = null
+            }
+        }
         sourceRows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             row.forEach { (name, description) ->
-                line.addView(Button(this).apply { text = name; isAllCaps = false; textSize = 10f; setTextColor(blue); background = rounded(surfaceAlt, 9); minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0; setPadding(dp(3), 0, dp(3), 0); setOnClickListener { sourceTitle.text = name; sourceDescription.text = description } }, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(32), if (row.size == 1) 0f else 1f).apply { if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(4) else leftMargin = dp(4) })
+                val modelButton = Button(this).apply {
+                    text = name; isAllCaps = false; textSize = 10f
+                    minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+                    setPadding(dp(3), 0, dp(3), 0)
+                    setOnClickListener {
+                        sourceTitle.text = name
+                        sourceDescription.text = description
+                        selectSource(name)
+                    }
+                }
+                sourceModelButtons.add(modelButton to name)
+                line.addView(modelButton, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(34), if (row.size == 1) 0f else 1f).apply { if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(4) else leftMargin = dp(4) })
             }
             sourceButtons.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
         sourceTitle.text = sourceRows.first().first().first
         sourceDescription.text = sourceRows.first().first().second
-        pageContent.addView(label("AROME et ICON via Open-Meteo : CC BY 4.0. UKMO : CC BY-SA 4.0 (partage à l’identique).", 11f, muted).apply { setPadding(dp(2), dp(4), dp(2), dp(12)) })
+        selectSource(sourceRows.first().first().first)
     }
 
     private fun toggleCitySearch() {
@@ -910,11 +942,11 @@ class MainActivity : Activity() {
                 renderComparison(periodStart, comparisonSources)
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 renderProviderGrid(listOf(
-                    ProviderSection("Météo-France", "AROME HD via Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
-                    ProviderSection("ICON", "Modèle DWD via Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
+                    ProviderSection("Météo-France", "AROME HD · Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
+                    ProviderSection("ICON", "Modèle DWD · Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
-                    ProviderSection("UKMO · Met Office", "Modèle global 10 km via Open-Meteo · données retardées d'environ 4 h", ukmoDetail, ukmoStatus, ukmoUpdatedAt),
-                    ProviderSection("MET Norway", "", metDetail, metNorwayStatus, metNorwayUpdatedAt)
+                    ProviderSection("UKMO · Met Office", "Modèle global 10 km · retard ~4 h", ukmoDetail, ukmoStatus, ukmoUpdatedAt),
+                    ProviderSection("MET Norway", "Modèle global ECMWF HRES", metDetail, metNorwayStatus, metNorwayUpdatedAt)
                 ))
                 weatherStatus.text = if (allInstants.isEmpty()) "Aucune échéance horaire reçue" else ""
                 weatherStatus.visibility = if (allInstants.isEmpty()) View.VISIBLE else View.GONE
@@ -937,13 +969,18 @@ class MainActivity : Activity() {
 
     private fun providerCard(item: ProviderSection): LinearLayout {
         val section = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
-        section.addView(title(item.name, 13f))
-        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heading.addView(title(item.name, 13f), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(label(
+            item.lastUpdatedAt?.let { "Actualisé le ${formatSourceUpdate(it)}" } ?: "Actualisation inconnue",
+            9f, muted
+        ).apply { gravity = Gravity.END; maxLines = 1 })
+        section.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        if (item.subtitle.isNotBlank()) section.addView(label(item.subtitle, 10f, muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         if (item.status.isNotBlank()) section.addView(label(item.status, 10f, muted))
-        section.addView(label(
-            item.lastUpdatedAt?.let { "Dernière récupération : ${formatSourceUpdate(it)}" } ?: "Dernière récupération : inconnue",
-            10f, muted
-        ))
         if (item.forecasts.isEmpty()) {
             section.addView(label("Aucune donnée horaire.", 11f, muted))
         } else {
@@ -956,7 +993,7 @@ class MainActivity : Activity() {
             }
             providerHourScrolls.add(horizontal)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), -2).apply { rightMargin = dp(5) }) }
+            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), dp(128)).apply { rightMargin = dp(5) }) }
             horizontal.addView(row)
             section.addView(horizontal)
         }
@@ -980,7 +1017,15 @@ class MainActivity : Activity() {
         item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
         if (!compact) item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
         item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
-        data.description?.let { item.addView(label(it, 10f, muted)) }
+        data.description?.let {
+            item.addView(label(it, 10f, muted).apply {
+                if (compact) {
+                    minLines = 2
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+            })
+        }
         return item
     }
 
