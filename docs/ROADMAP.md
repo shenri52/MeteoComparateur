@@ -18,7 +18,7 @@ Aucun ajout n'est prévu dans la version actuelle. Garder ces pistes pour une é
 Un modèle ne sera ajouté que s'il apporte une information réellement complémentaire, exploitable et utile dans l'interface existante.
 
 ### 3. Sécurité et revue finale
-- [ ] Effectuer un scan complet de l'historique Git avec Gitleaks ou TruffleHog.
+- [x] Scanner l'ensemble de l'historique Git avec Gitleaks : exécution complète sur `main` réussie (24/12/2026).
 - [ ] Vérifier l'état de GitHub Secret Scanning et traiter les éventuelles alertes.
 - [ ] Faire une dernière revue du projet avec une autre IA après les modifications.
 
@@ -31,7 +31,7 @@ Aucun test sur le HONOR avant la fin de tous les travaux.
 ## Étapes de publication — après validation complète
 
 **A — Assistant**
-1. Terminer l'audit de sécurité et la revue finale.
+1. Terminer la vérification GitHub Secret Scanning et la revue finale.
 2. Si ces vérifications entraînent une modification du code, refaire et confirmer le build signé sur `main`.
 
 **B — Toi**
