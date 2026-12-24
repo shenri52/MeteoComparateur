@@ -9,7 +9,7 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 - [ ] Confirmer le fuseau horaire des dates Infoclimat selon le format réellement renvoyé par l'API.
 
 ### 2. Revue finale et validation
-- [ ] Faire une dernière relecture indépendante après les corrections.
+- [ ] Effectuer la relecture finale complète du code par l’assistant après les corrections (sans solliciter une autre IA).
 - [ ] Effectuer la validation finale sur le HONOR : accueil, meilleurs créneaux, détail horaire et parcours complet de mise à jour.
 
 Aucun test sur le HONOR et aucune publication avant la fin des vérifications de l'étape A.
