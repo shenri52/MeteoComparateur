@@ -1242,12 +1242,19 @@ class MainActivity : Activity() {
                 val isInfoclimat = name == "Infoclimat"
                 if (isInfoclimat && duration != 10800L) return@mapNotNull null
                 if (!isInfoclimat && duration != 3600L) return@mapNotNull null
-                val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
+                val firstHour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
                 val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
                 val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
                 val rainy = (amount?.let { it >= 0.1 } == true) || (!isInfoclimat && probability?.let { it >= 40 } == true)
-                if (hour in 0..23 && (amount != null || probability != null)) hour to rainy else null
-            }.toMap()
+                if (amount == null && probability == null) {
+                    emptyList()
+                } else {
+                    val coveredHours = if (isInfoclimat) 3 else 1
+                    (firstHour until firstHour + coveredHours)
+                        .filter { it in 0..23 }
+                        .map { it to rainy }
+                }
+            }.flatten().toMap()
         }
         private val allTemperatures = temperatureValues.flatMap { it.values }
         private val minTemperature = allTemperatures.minOrNull() ?: 0.0
