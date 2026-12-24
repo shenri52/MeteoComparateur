@@ -4,8 +4,13 @@ Mise à jour : 24 décembre 2026.
 
 ## Reste à faire
 
+### Préparer et valider la Release
+- [ ] Corriger la version Android après l'échec de v0.17.0 : versionName 0.17.1 et versionCode 34.
+- [ ] Exécuter les tests, la relecture complète et le scan de sécurité ; confirmer le build signé sur main.
+- [ ] Publier v0.17.1 et vérifier que l'APK et SHA256SUMS.txt sont joints automatiquement.
+
 ### Validation finale sur le HONOR
-- [ ] Après la dernière Release, vérifier la localisation « Ma position », l'accueil, la matrice (lisibilité et défilement sur 24 h), les points de pluie Infoclimat (cumul GFS de 3 h), les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
+- [ ] Après la Release, vérifier la localisation « Ma position », l'accueil, la matrice sur 24 h, les points de pluie Infoclimat (cumul GFS de 3 h), les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
 
 ## Terminé
 
@@ -14,9 +19,8 @@ Mise à jour : 24 décembre 2026.
 - [x] Corrections de navigation, des cartes horaires et de la localisation « Ma position » intégrées ; le fonctionnement réel de la localisation reste à confirmer sur le HONOR.
 - [x] Décalage horaire Infoclimat corrigé : les horodatages JSON sans fuseau sont interprétés en UTC et l'ancien cache est écarté.
 - [x] Cache météo, validation des données, User-Agent MET Norway et vérification des mises à jour renforcés.
-- [x] Build Android signé et artefact APK disponibles sur main après l'intégration d'ARPEGE.
 - [x] Scan complet de l'historique Git avec Gitleaks réussi ; aucune alerte GitHub Secret Scanning, confirmé par l'utilisateur.
-- [x] Relecture complète du code par l'assistant.
+- [x] Relecture complète du code par l'assistant pour les changements déjà intégrés.
 
 ## Étapes à suivre à chaque nouvelle Release
 
@@ -24,7 +28,7 @@ Mise à jour : 24 décembre 2026.
 1. Terminer les développements et corrections.
 2. Exécuter les tests et effectuer la relecture complète du code.
 3. Vérifier le scan de sécurité.
-4. Confirmer le build signé sur main et la disponibilité de l'APK.
+4. Confirmer le build signé sur main et vérifier que versionName correspond au tag et que versionCode augmente.
 
 **B — Utilisateur**
 1. Créer la Release GitHub avec le tag et le titre préparés.

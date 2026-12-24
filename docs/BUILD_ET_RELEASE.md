@@ -1,11 +1,12 @@
 # Compilation, signature et publication Android
 
-Dernière révision : 23 décembre 2026.
+Dernière révision : 24 décembre 2026.
 
 ## Identité de l'application
 
 - Identifiant Android : `fr.meteocomparateur.debug`.
-- Version préparée : `0.16.6` (versionCode 33 ; build signé de confiance validé, Release à publier après les contrôles finaux).
+- Version préparée : `0.17.1` (versionCode 34 ; correction du décalage constaté lors de la tentative de publication de v0.17.0).
+- Tag de Release prévu : `v0.17.1`.
 - Nom de l'APK de Release : `MeteoComparateur.apk`.
 - Certificat de signature attendu : SHA-256 `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
 
@@ -15,7 +16,7 @@ La clé de signature dédiée est conservée dans les Secrets GitHub et sauvegar
 
 - `.github/workflows/build-apk.yml` compile les variantes Debug et Release, exécute les tests Kotlin et Python et vérifie l'identifiant de paquet et le certificat.
 - Les Pull Requests utilisent une clé temporaire et ne reçoivent pas les secrets de signature.
-- `.github/workflows/release-apk.yml` ne se déclenche que sur un tag `v*`. Il vérifie que le commit du tag appartient à l'historique de `main`, compile l'APK signé, contrôle son paquet et son certificat, calcule le SHA-256 et publie l'APK et `SHA256SUMS.txt`.
+- `.github/workflows/release-apk.yml` ne se déclenche que sur un tag `v*`. Il vérifie que le commit du tag appartient à l'historique de `main`, que le tag correspond à `versionName` et que `versionCode` est supérieur à celui de la Release précédente. Il compile ensuite l'APK signé, contrôle son paquet et son certificat, calcule le SHA-256 et publie l'APK et `SHA256SUMS.txt`.
 - Les actions tierces des workflows sont épinglées sur des SHA complets.
 
 ## Protection des secrets de signature
@@ -39,11 +40,12 @@ FileProvider est non exporté et n'accorde l'accès en lecture qu'à l'URI trans
 
 La publication intervient uniquement après fusion de la PR et validation du build de confiance sur `main`.
 
-1. Créer une Release GitHub à partir de `main`, avec un tag `vX.Y.Z`.
-2. Nommer la Release `MeteoComparateur vX.Y.Z`.
-3. Publier la Release sans téléverser manuellement d'APK.
-4. Le workflow ajoute automatiquement `MeteoComparateur.apk` et `SHA256SUMS.txt`.
-5. Vérifier la présence des deux assets, puis installer et tester la mise à jour sur le téléphone.
+1. Vérifier que `versionName` dans `app/build.gradle.kts` correspond exactement au tag sans le préfixe `v`, et que `versionCode` est supérieur à celui de la Release précédente.
+2. Créer une Release GitHub à partir de `main`, avec le tag préparé `vX.Y.Z`.
+3. Nommer la Release `MeteoComparateur vX.Y.Z`.
+4. Publier la Release sans téléverser manuellement d'APK.
+5. Le workflow ajoute automatiquement `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+6. Vérifier la présence des deux assets, puis installer et tester la mise à jour sur le téléphone.
 
 Les anciens workflows versionnés ont été retirés. Les anciennes Releases et leurs assets restent conservés.
 
