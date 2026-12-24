@@ -6,7 +6,7 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 
 ### 1. Interface et usage quotidien
 - [x] Remplacer l'accès « Fiabilité » par « Meilleurs créneaux » ; l'écran utilise les quatre modèles horaires et affiche ses critères.
-- [ ] Rendre l'accueil plus immédiatement compréhensible : synthèse courte des prochaines heures, pluie, vent, température et accord/désaccord entre modèles.
+- [x] Ajouter à l'accueil une synthèse des six prochaines heures : pluie signalée, plage de température, vent maximal et accord/écart entre modèles.
 - [ ] Vérifier la cohérence générale des écrans lors du test final sur le HONOR.
 
 ### 2. Modèles météo
@@ -17,11 +17,7 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 - [ ] Vérifier l'état de GitHub Secret Scanning et traiter les éventuelles alertes.
 - [ ] Faire une dernière revue du projet avec une autre IA après les modifications.
 
-### 4. Nettoyage GitHub
-- [x] Supprimer les trois fichiers d'archives de la branche `reliability-data` ; aucun workflow ne l'alimente désormais.
-- [ ] Supprimer le pointeur de branche historique `reliability-data` dans GitHub (la branche est maintenant vide et inactive).
-
-### 5. Validation finale
+### 4. Validation finale
 - [x] Build signé de confiance sur `main` : réussi ; artefact `MeteoComparateur-APK` disponible dans Actions.
 - [ ] Après les dernières améliorations, refaire le build signé final et confirmer l'artefact.
 - [ ] Faire une seule installation et validation complète sur le HONOR, à la toute fin.
@@ -31,7 +27,7 @@ Aucun test sur le HONOR avant la fin de tous les travaux.
 ## Étapes de publication — après validation complète
 
 **A — Assistant**
-1. Terminer l'amélioration de l'accueil et l'étude d'IFS.
+1. Étudier l'intérêt d'ECMWF IFS comme modèle gratuit complémentaire.
 2. Effectuer l'audit de sécurité et la revue finale.
 3. Fusionner les dernières modifications et confirmer le build signé final sur `main`.
 

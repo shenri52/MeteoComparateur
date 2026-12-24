@@ -5,8 +5,8 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 ## Application Android
 
 - Prévisions sur 24 heures avec cinq modèles : Météo-France AROME HD via Open-Meteo, ICON (DWD) via Open-Meteo, Infoclimat GFS, MET Norway et UKMO Global via Open-Meteo.
-- Résumé comparatif, graphique des températures et détail horaire par fournisseur, avec l'heure de dernière récupération des données en cache pour chaque source.
-- Écran « Meilleurs créneaux » : repérage de périodes d'au moins deux heures avec peu de pluie annoncée et un vent modéré, à partir des quatre modèles horaires. Infoclimat GFS, qui fournit des cumuls sur trois heures, reste visible dans la comparaison détaillée mais n'est pas utilisé pour ce calcul horaire.
+- Accueil avec une synthèse des six prochaines heures (pluie signalée, plage de température, vent maximal et accord ou écart entre modèles), puis résumé comparatif, graphique des températures et détail horaire par fournisseur. L'heure de dernière récupération des données en cache est affichée pour chaque source.
+- Écran « Meilleurs créneaux » : repérage de périodes d'au moins deux heures avec peu de pluie annoncée et un vent modéré, à partir des quatre sources horaires (Météo-France AROME, ICON, MET Norway et UKMO). Infoclimat GFS, qui fournit des cumuls sur trois heures, reste visible dans la comparaison détaillée mais n'est pas utilisé pour ce calcul horaire.
 - Recherche de commune, sélection par toucher et localisation ponctuelle.
 - Actualisation à l'ouverture, à la reprise et par action manuelle ; aucun suivi GPS permanent.
 - Vérification automatique des nouvelles versions au lancement (au plus une fois par semaine), avec contrôle manuel depuis À propos ; téléchargement de l'APK et installation guidée par Android.
