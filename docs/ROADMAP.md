@@ -1,46 +1,56 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). PR #46 (remplacement de Fiabilité) et PR #48 (synthèse d'accueil) fusionnées. Build signé de confiance v0.16.6 sur `main` réussi ; artefact APK disponible ; aucune Release n'est publiée.
+Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). La Release 0.16.6 n'est pas encore publiée.
 
 ## Reste à faire
 
-### 1. Interface et usage quotidien
-- [x] Remplacer l'accès « Fiabilité » par « Meilleurs créneaux ».
-- [x] Ajouter à l'accueil une synthèse des six prochaines heures : pluie signalée, plage de température, vent maximal et écart de température entre modèles.
-- [ ] Vérifier la cohérence générale des écrans lors du test final sur le HONOR.
+### 1. Vérifier les données météo
+- [ ] Valider avec des données réelles le cumul GFS/Infoclimat sur 24 h et les blocs de pluie de 3 h.
+- [ ] Confirmer le fuseau horaire des dates Infoclimat selon le format réellement renvoyé par l'API.
 
-### 2. Modèles à étudier
-Aucun ajout n'est prévu dans la version actuelle. Garder ces pistes pour une étude ultérieure, sans alourdir l'application :
+### 2. Finaliser la mise à jour Android
+- [ ] Déplacer la copie et la vérification des APK téléchargés hors du fil principal.
+- [ ] Vérifier le parcours complet de téléchargement et d'installation sur une version Android récente.
+
+### 3. Revue finale et validation
+- [ ] Faire une dernière relecture indépendante après les corrections.
+- [ ] Faire une seule installation et validation complète sur le HONOR : accueil, meilleurs créneaux, détail horaire et mise à jour.
+
+Aucun test sur le HONOR et aucune publication avant la fin des vérifications de l'étape A.
+
+## Modèles à étudier
+
+À conserver comme pistes futures, sans ajout dans la version actuelle :
 - **ARPEGE** : comparer son apport par rapport à AROME, notamment pour les tendances à plus longue échéance.
 - **ICON-D2 2,2 km** : vérifier la couverture réelle des villes suivies et l'intérêt de sa résolution locale.
-- **ECMWF AIFS** (éventuellement) : évaluer l'intérêt d'une comparaison entre prévisions par IA et modèles physiques, en tenant compte de sa résolution et de ses échéances natives.
+- **ECMWF AIFS** (éventuellement) : évaluer l'intérêt d'une comparaison entre prévisions par IA et modèles physiques, compte tenu de sa résolution et de ses échéances natives.
 
 Un modèle ne sera ajouté que s'il apporte une information réellement complémentaire, exploitable et utile dans l'interface existante.
 
-### 3. Sécurité et revue finale
-- [x] Scanner l'ensemble de l'historique Git avec Gitleaks : exécution complète sur `main` réussie (24/12/2026).
-- [ ] Vérifier l'état de GitHub Secret Scanning et traiter les éventuelles alertes.
-- [ ] Faire une dernière revue du projet avec une autre IA après les modifications.
+## Vérifications et corrections terminées
 
-### 4. Validation finale
-- [x] Build signé v0.16.6 sur `main` confirmé ; artefact `MeteoComparateur-APK` disponible dans Actions.
-- [ ] Faire une seule installation et validation complète sur le HONOR, après les vérifications de sécurité et la revue finale.
+- [x] Scan de l'ensemble de l'historique Git avec Gitleaks réussi sur main.
+- [x] GitHub Secret Scanning : aucune alerte, confirmé par l'utilisateur.
+- [x] PR #56 fusionnée : secrets de signature limités à l'étape de build, APK debug séparé de l'APK release, tests Kotlin ajoutés à la CI.
+- [x] Correction du cache Infoclimat : cache malformé rejeté, valeurs non finies ou invalides ignorées.
+- [x] Correction du résumé pluie sur 6 h : seules les fenêtres de précipitations complètes comprises dans la période sont comptées.
+- [x] Protection contre l'affichage des prévisions d'une ancienne ville après un changement pendant l'actualisation.
+- [x] Vérification de signature APK adaptée aux API Android récentes, avec compatibilité pour les anciennes versions.
+- [ ] Refaire et confirmer le build signé sur main après ces dernières corrections.
 
-Aucun test sur le HONOR avant la fin de tous les travaux.
-
-## Étapes de publication — après validation complète
+## Étapes de publication — à chaque nouvelle Release
 
 **A — Assistant**
-1. Terminer la vérification GitHub Secret Scanning et la revue finale.
-2. Si ces vérifications entraînent une modification du code, refaire et confirmer le build signé sur `main`.
+1. Terminer les corrections, tests, vérifications de sécurité et revue finale.
+2. Confirmer le build signé sur main et la disponibilité de l'APK.
 
-**B — Toi**
-1. Ouvrir https://github.com/shenri52/MeteoComparateur/releases.
-2. Créer la Release `v0.16.6` sur `main`, titre `MeteoComparateur v0.16.6`.
-3. Ne pas téléverser manuellement l'APK : GitHub Actions ajoute `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+**B — Utilisateur**
+1. Créer la Release sur GitHub avec le tag et le titre correspondant à la version préparée.
+2. Ne pas téléverser manuellement l'APK : GitHub Actions ajoute l'APK et SHA256SUMS.txt.
 
-**C — Toi, une seule fois à la fin**
+**C — Utilisateur — une seule fois à la fin**
 1. Installer la version publiée sur le HONOR.
 2. Vérifier l'accueil, les meilleurs créneaux, le détail horaire et le mécanisme de mise à jour.
 
+Pour la version actuellement préparée : Release v0.16.6, titre MeteoComparateur v0.16.6.
 Ne pas publier ni installer avant validation complète de l'étape A.
