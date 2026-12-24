@@ -974,6 +974,82 @@ class MainActivity : Activity() {
             })
             return
         }
+    private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
+        val horizonEnd = start.plusSeconds(6L * 3600L)
+
+        val rainAvailability = sources.mapNotNull { (name, forecasts) ->
+            val rainData = forecasts.mapNotNull { forecast ->
+                val intervalStart = runCatching {
+                    Instant.parse(forecast.precipitationStartAt ?: forecast.slotKey)
+                }.getOrNull() ?: return@mapNotNull null
+                val intervalEnd = runCatching {
+                    Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
+                }.getOrNull() ?: return@mapNotNull null
+                if (!intervalStart.isBefore(horizonEnd) || !intervalEnd.isAfter(start)) return@mapNotNull null
+
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
+                if (amount == null && probability == null) return@mapNotNull null
+                (amount?.let { it >= 0.1 } == true) || (probability?.let { it >= 40 } == true)
+            }
+            if (rainData.isEmpty()) null else name to rainData.any { it }
+        }
+        val rainCount = rainAvailability.count { it.second }
+        val rainSummary = when {
+            rainAvailability.isEmpty() -> "Pluie : données insuffisantes pour les prochaines heures."
+            rainCount == 0 -> "Aucune pluie significative signalée par les modèles renseignés."
+            rainCount == rainAvailability.size -> "Pluie signalée par tous les modèles renseignés (\${rainCount}/\${rainAvailability.size})."
+            else -> "Pluie signalée par \${rainCount}/\${rainAvailability.size} modèles renseignés."
+        }
+
+        val temperaturesByHour = sources.flatMap { (_, forecasts) ->
+            forecasts.mapNotNull { forecast ->
+                val validAt = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
+                    ?: return@mapNotNull null
+                val temperature = forecast.temperature?.takeIf { it.isFinite() }
+                    ?: return@mapNotNull null
+                if (validAt.isBefore(start) || !validAt.isBefore(horizonEnd)) return@mapNotNull null
+                validAt to temperature
+            }
+        }.groupBy({ it.first }, { it.second })
+        val temperatureValues = temperaturesByHour.values.flatten()
+        val temperatureSummary = if (temperatureValues.isEmpty()) {
+            "Température : données insuffisantes."
+        } else {
+            "Température prévue : \${String.format(Locale.FRANCE, "%.1f", temperatureValues.minOrNull())} à \${String.format(Locale.FRANCE, "%.1f", temperatureValues.maxOrNull())} °C."
+        }
+        val maximumModelSpread = temperaturesByHour.values
+            .filter { it.size >= 2 }
+            .map { values -> (values.maxOrNull() ?: 0.0) - (values.minOrNull() ?: 0.0) }
+            .maxOrNull()
+        val agreementSummary = when {
+            maximumModelSpread == null -> "Accord entre modèles : pas assez de valeurs communes pour comparer."
+            maximumModelSpread <= 2.0 -> "Les modèles sont assez proches sur la température (écart maximal \${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
+            else -> "Les températures divergent selon les modèles (écart maximal \${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
+        }
+
+        val windValues = sources.flatMap { (_, forecasts) ->
+            forecasts.mapNotNull { forecast ->
+                val validAt = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
+                    ?: return@mapNotNull null
+                if (validAt.isBefore(start) || !validAt.isBefore(horizonEnd)) return@mapNotNull null
+                forecast.windKmh?.takeIf { it.isFinite() && it >= 0.0 }
+            }
+        }
+        val windSummary = windValues.maxOrNull()?.let {
+            "Vent maximal prévu : \${String.format(Locale.FRANCE, "%.0f", it)} km/h."
+        } ?: "Vent : données insuffisantes."
+
+        val panel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        panel.addView(title("En bref · prochaines 6 heures", 15f).apply { setTextColor(blue) })
+        panel.addView(label(rainSummary, 12f, ink, true))
+        panel.addView(label(temperatureSummary, 12f, ink))
+        panel.addView(label(windSummary, 12f, ink))
+        panel.addView(label(agreementSummary, 11f, muted))
+        comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+        renderHomeSummary(start, sources)
         val table = card()
         fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
             val row = LinearLayout(this).apply {
