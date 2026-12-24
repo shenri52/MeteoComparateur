@@ -993,7 +993,7 @@ class MainActivity : Activity() {
             }
             providerHourScrolls.add(horizontal)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), dp(128)).apply { rightMargin = dp(5) }) }
+            item.forecasts.forEach { forecast -> row.addView(hourCard(forecast, compact = true), LinearLayout.LayoutParams(dp(116), dp(140)).apply { rightMargin = dp(5) }) }
             horizontal.addView(row)
             section.addView(horizontal)
         }
