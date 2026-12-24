@@ -8,13 +8,9 @@ Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). 
 - [ ] Valider avec des données réelles le cumul GFS/Infoclimat sur 24 h et les blocs de pluie de 3 h.
 - [ ] Confirmer le fuseau horaire des dates Infoclimat selon le format réellement renvoyé par l'API.
 
-### 2. Finaliser la mise à jour Android
-- [x] PR #58 fusionnée : copie et vérification des APK téléchargés déplacées hors du fil principal ; CI PR réussie.
-- [ ] Vérifier le parcours complet de téléchargement et d'installation sur une version Android récente.
-
-### 3. Revue finale et validation
+### 2. Revue finale et validation
 - [ ] Faire une dernière relecture indépendante après les corrections.
-- [ ] Faire une seule installation et validation complète sur le HONOR : accueil, meilleurs créneaux, détail horaire et mise à jour.
+- [ ] Effectuer la validation finale sur le HONOR : accueil, meilleurs créneaux, détail horaire et parcours complet de mise à jour.
 
 Aucun test sur le HONOR et aucune publication avant la fin des vérifications de l'étape A.
 
@@ -34,6 +30,7 @@ Un modèle ne sera ajouté que s'il apporte une information réellement complém
 - [x] PR #56 fusionnée : secrets de signature limités à l'étape de build, APK debug séparé de l'APK release, tests Kotlin ajoutés à la CI.
 - [x] PR #57 fusionnée : cache Infoclimat robuste, valeurs non finies filtrées, résumé pluie sur 6 h corrigé, anciennes prévisions écartées après changement de ville, vérification de signature APK adaptée à Android récent.
 - [x] CI PR #57 : compilation Android, tests Kotlin/Python et scan complet de l'historique réussis.
+- [x] PR #58 fusionnée : copie et vérification des APK téléchargés déplacées hors du fil principal ; CI PR réussie.
 - [x] Build signé sur main après la PR #58 confirmé ; tests Kotlin/Python et scan de sécurité réussis ; artefact APK de confiance présent.
 
 ## Étapes de publication — à chaque nouvelle Release
