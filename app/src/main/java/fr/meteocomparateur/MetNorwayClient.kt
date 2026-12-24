@@ -42,7 +42,7 @@ object MetNorwayClient {
         if (cachedJson != null && System.currentTimeMillis() < cachedUntil) {
             return fromJson(JSONObject(cachedJson))
         }
-        val (fresh, cacheUntil) = fetch(latitude, longitude)
+        val (fresh, cacheUntil) = fetch(latitude, longitude, appVersion(context))
         val now = System.currentTimeMillis()
         prefs.edit()
             .putString(locationKey, toJson(fresh).toString())
@@ -110,14 +110,19 @@ object MetNorwayClient {
         )
     }
 
-    private fun fetch(latitude: Double, longitude: Double): Pair<ProviderCurrent, Long> {
+    @Suppress("DEPRECATION")
+    private fun appVersion(context: Context): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "unknown"
+
+    private fun fetch(latitude: Double, longitude: Double, appVersion: String): Pair<ProviderCurrent, Long> {
         val address = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
             "?lat=${String.format(Locale.US, "%.4f", latitude)}" +
             "&lon=${String.format(Locale.US, "%.4f", longitude)}"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 15000; readTimeout = 15000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoComparateur/0.16.2 (https://github.com/shenri52/MeteoComparateur)")
+            setRequestProperty("User-Agent", "MeteoComparateur/$appVersion (https://github.com/shenri52/MeteoComparateur)")
         }
         try {
             val status = connection.responseCode
