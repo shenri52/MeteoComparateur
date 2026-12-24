@@ -998,8 +998,8 @@ class MainActivity : Activity() {
         val rainSummary = when {
             rainAvailability.isEmpty() -> "Pluie : données insuffisantes pour les prochaines heures."
             rainCount == 0 -> "Aucune pluie significative signalée par les modèles renseignés."
-            rainCount == rainAvailability.size -> "Pluie signalée par tous les modèles renseignés (\${rainCount}/\${rainAvailability.size})."
-            else -> "Pluie signalée par \${rainCount}/\${rainAvailability.size} modèles renseignés."
+            rainCount == rainAvailability.size -> "Pluie signalée par tous les modèles renseignés (${rainCount}/${rainAvailability.size})."
+            else -> "Pluie signalée par ${rainCount}/${rainAvailability.size} modèles renseignés."
         }
 
         val temperaturesByHour = sources.flatMap { (_, forecasts) ->
@@ -1016,7 +1016,7 @@ class MainActivity : Activity() {
         val temperatureSummary = if (temperatureValues.isEmpty()) {
             "Température : données insuffisantes."
         } else {
-            "Température prévue : \${String.format(Locale.FRANCE, "%.1f", temperatureValues.minOrNull())} à \${String.format(Locale.FRANCE, "%.1f", temperatureValues.maxOrNull())} °C."
+            "Température prévue : ${String.format(Locale.FRANCE, "%.1f", temperatureValues.minOrNull())} à ${String.format(Locale.FRANCE, "%.1f", temperatureValues.maxOrNull())} °C."
         }
         val maximumModelSpread = temperaturesByHour.values
             .filter { it.size >= 2 }
@@ -1024,8 +1024,8 @@ class MainActivity : Activity() {
             .maxOrNull()
         val agreementSummary = when {
             maximumModelSpread == null -> "Accord entre modèles : pas assez de valeurs communes pour comparer."
-            maximumModelSpread <= 2.0 -> "Les modèles sont assez proches sur la température (écart maximal \${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
-            else -> "Les températures divergent selon les modèles (écart maximal \${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
+            maximumModelSpread <= 2.0 -> "Les modèles sont assez proches sur la température (écart maximal ${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
+            else -> "Les températures divergent selon les modèles (écart maximal ${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
         }
 
         val windValues = sources.flatMap { (_, forecasts) ->
@@ -1037,7 +1037,7 @@ class MainActivity : Activity() {
             }
         }
         val windSummary = windValues.maxOrNull()?.let {
-            "Vent maximal prévu : \${String.format(Locale.FRANCE, "%.0f", it)} km/h."
+            "Vent maximal prévu : ${String.format(Locale.FRANCE, "%.0f", it)} km/h."
         } ?: "Vent : données insuffisantes."
 
         val panel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
