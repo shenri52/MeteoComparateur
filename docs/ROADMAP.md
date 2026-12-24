@@ -1,6 +1,6 @@
 # Feuille de route — Météo Comparateur
 
-Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). PR #46 fusionnée ; build signé de confiance sur `main` réussi et artefact APK disponible. Aucune Release n'est encore publiée.
+Mise à jour : 24 décembre 2026. Version préparée : 0.16.6 (versionCode 33). PR #46 fusionnée ; PR #48 prépare la synthèse d'accueil. Build signé de confiance v0.16.6 disponible sur `main`. Aucune Release n'est encore publiée.
 
 ## Reste à faire
 
