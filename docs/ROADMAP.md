@@ -16,8 +16,8 @@ La Release de transition v0.18.0 (versionCode 39) est publiée. Le workflow de p
 - Tag : `v0.18.0`
 
 ### Renommage en MeteoVerif
-- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview (classes 9 et 42), ainsi que les domaines `meteoverif.fr` et `meteoverif.com`.
-- [ ] Après validation de la transition et des vérifications officielles, renommer le dépôt GitHub et actualiser toutes les références à l'ancien nom (application, documentation, workflows, liens, artefacts, APK et Releases lorsque possible).
+- [ ] Faire une vérification publique simple des usages existants de « MeteoVerif » et « Meteo Verif » pour éviter une confusion manifeste. Aucun dépôt de marque ni démarche d'enregistrement n'est prévu.
+- [ ] Renommer le dépôt GitHub et actualiser toutes les références à l'ancien nom (application, documentation, workflows, liens, artefacts, APK et Releases lorsque possible).
 - [ ] Préserver l'identifiant Android effectif, la clé de signature, les tags et l'historique des Releases.
 - [ ] Vérifier les mises à jour automatiques, les liens, les workflows et la compilation sous le nouveau nom.
 - [ ] À la toute fin : inventorier les branches restantes, te présenter la liste et supprimer les branches inutiles.
