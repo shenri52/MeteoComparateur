@@ -32,22 +32,26 @@ data class ProviderCurrent(
 object MetNorwayClient {
     private const val CACHE_TTL_MS = 3 * 60 * 60 * 1000L
 
-    fun fetchCached(context: Context, latitude: Double, longitude: Double): ProviderCurrent {
+    fun fetchCached(context: Context, latitude: Double, longitude: Double, forceRefresh: Boolean = false): ProviderCurrent {
         val prefs = context.getSharedPreferences("met_norway_cache", Context.MODE_PRIVATE)
         WeatherCachePruner.prune(prefs, "forecast_", "_fetched_at", CACHE_TTL_MS, maxEntries = 12, expirySuffix = "_cache_until")
         val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
         val fetchedAt = prefs.getLong("${locationKey}_fetched_at", 0L)
         val cachedJson = prefs.getString(locationKey, null)
         val cachedUntil = prefs.getLong("${locationKey}_cache_until", fetchedAt + CACHE_TTL_MS)
-        if (cachedJson != null && System.currentTimeMillis() < cachedUntil) {
-            return fromJson(JSONObject(cachedJson))
+        if (!forceRefresh && cachedJson != null && System.currentTimeMillis() < cachedUntil) {
+            val decoded = runCatching { fromJson(JSONObject(cachedJson)) }.getOrNull()
+            if (decoded != null && decoded.hourly.isNotEmpty()) return decoded
+            // A malformed or unusable cache must not block a fresh provider request.
+            prefs.edit().remove(locationKey).remove("${locationKey}_fetched_at")
+                .remove("${locationKey}_cache_until").apply()
         }
         val (fresh, cacheUntil) = fetch(latitude, longitude, appVersion(context))
         val now = System.currentTimeMillis()
         prefs.edit()
             .putString(locationKey, toJson(fresh).toString())
             .putLong("${locationKey}_fetched_at", now)
-            .putLong("${locationKey}_cache_until", maxOf(now + CACHE_TTL_MS, cacheUntil))
+            .putLong("${locationKey}_cache_until", cacheUntil.takeIf { it > now } ?: now + CACHE_TTL_MS)
             .apply()
         return fresh
     }
