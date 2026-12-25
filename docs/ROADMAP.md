@@ -9,9 +9,10 @@ Mise à jour : 25 décembre 2026.
 - [ ] Matrice : placer sur une même ligne la température, la goutte, puis la quantité en mm.
 - [ ] À propos : conserver la justification et vérifier que tous les textes fournisseurs sont entièrement visibles, sans rognage.
 
-### Validation de la v0.17.3
+### Prochaine version corrective et validation HONOR
 - [x] Release GitHub v0.17.3 publiée avec le tag `v0.17.3` ; APK et `SHA256SUMS.txt` présents et vérifiés.
-- [ ] Tester la v0.17.3 sur le HONOR après les corrections : résumé, matrice 24 h, détails horaires, meilleurs créneaux, localisation et mise à jour.
+- [ ] Recevoir et traiter tous les retours, puis préparer et publier la prochaine version corrective.
+- [ ] Tester cette nouvelle version sur le HONOR : résumé, matrice 24 h, détails horaires, meilleurs créneaux, localisation et mise à jour.
 
 ### Trouver un nouveau nom — priorité suivante
 - [ ] Continuer la recherche d'un nom réellement distinctif, de préférence inventé. Première évaluation : « MaMeteo » est trop générique et déjà employé dans l'univers météo ; « Meteodiff » est abandonné ; « Met'Infos » reste à écarter provisoirement, car il est descriptif et proche de « METinfos » ; « Mltitemps » est à examiner avec prudence, car il évoque fortement « MultiTemps », déjà utilisé pour un service de feuilles de temps et un outil/nom de jeu ; « AvisTemps » n'a pas fait ressortir d'occurrence exacte notable dans les premières recherches, mais reste assez descriptif et sa disponibilité n'est pas établie. Ces deux dernières pistes ne sont donc ni validées ni déclarées disponibles. Vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques pour tout candidat ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
