@@ -5,10 +5,11 @@ Mise à jour : 25 décembre 2026.
 ## Reste à faire
 
 ### Validation de la v0.17.3
+- [ ] Créer et publier la Release GitHub v0.17.3 avec le tag `v0.17.3`, puis vérifier la présence de l'APK et de `SHA256SUMS.txt`.
 - [ ] Après publication, installer la Release sur le HONOR et contrôler le résumé, la matrice 24 h, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
 
-### Changement de nom — priorité suivante
-- [ ] Terminer les vérifications ciblées sur « Meteodiff » : applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques ; ne pas considérer le nom comme juridiquement disponible sans recherche de similitudes.
+### Trouver un nouveau nom — priorité suivante
+- [ ] Trouver un nom réellement distinctif, de préférence inventé, et vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques. Écarter les noms trop génériques ou proches de services existants ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
 - [ ] Après validation du nom, renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature.
 - [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags et l'historique autant que possible.
 - [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.
@@ -20,12 +21,13 @@ Mise à jour : 25 décembre 2026.
 
 ## Terminé
 - [x] Release v0.17.2 publiée avec l'APK et le fichier `SHA256SUMS.txt`.
+- [x] PR #84 fusionnée : version Android 0.17.3 (versionCode 36) préparée ; tests Python/Kotlin, compilation Android, audit des dépendances/permissions et scan de secrets réussis.
+- [x] Build signé de la branche `main` pour la v0.17.3 réussi ; APK `MeteoComparateur-APK` généré et vérifié dans GitHub Actions (25 décembre 2026).
 - [x] PR #83 fusionnée : formulation du signal de pluie au singulier/pluriel, noms harmonisés, goutte et quantité centrées, textes explicatifs justifiés et boutons À propos réalignés.
 - [x] README : clarification du caractère personnel et indépendant du projet, des noms de services cités et de l'absence de licence générale de réutilisation.
 - [x] PR #79 : résumé des six prochaines heures, matrice horaire et page À propos ajustés.
 - [x] Meilleurs créneaux : seuil minimal explicite de 2 h, critères en liste et algorithme des périodes continues conservé.
 - [x] Version Android 0.17.2 (versionCode 35), contrôles CI et build signé sur `main`.
-- [x] Tests Python/Kotlin, compilation Android et scans de sécurité réussis lors des précédentes étapes.
 - [x] Vérification des sources, cache météo, validation des données et mécanisme de mise à jour renforcés.
 - [x] Nettoyage des branches effectué après les précédents travaux.
 
