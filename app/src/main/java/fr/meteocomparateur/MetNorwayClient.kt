@@ -148,7 +148,7 @@ object MetNorwayClient {
             // Cache-Control takes precedence over Expires. Explicit no-cache/no-store
             // and max-age=0 must not be replaced by the local fallback TTL.
             val headerExpiry = when {
-                Regex("""\\b(no-cache|no-store)\\b""", RegexOption.IGNORE_CASE).containsMatchIn(cacheControl) -> fetchedAt
+                Regex("""\b(no-cache|no-store)\b""", RegexOption.IGNORE_CASE).containsMatchIn(cacheControl) -> fetchedAt
                 maxAgeSeconds != null -> fetchedAt + maxAgeSeconds * 1000L
                 expiresHeader >= 0L -> expiresHeader
                 else -> null
