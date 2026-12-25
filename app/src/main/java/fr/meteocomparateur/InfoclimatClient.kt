@@ -31,13 +31,13 @@ object InfoclimatClient {
         lastRequestAt = System.currentTimeMillis()
     }
 
-    fun fetchCached(context: Context, latitude: Double, longitude: Double): List<InfoclimatHour> {
+    fun fetchCached(context: Context, latitude: Double, longitude: Double, forceRefresh: Boolean = false): List<InfoclimatHour> {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
         WeatherCachePruner.prune(prefs, "gfs_utc_", "_at", CACHE_TTL_MS, maxEntries = 12)
         val key = "gfs_utc_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
-        if (cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
+        if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
             val decoded = runCatching { decodeCached(JSONObject(cached)) }.getOrNull()
             if (!decoded.isNullOrEmpty()) return decoded
             // A malformed or incomplete cache must not prevent a fresh provider request.
