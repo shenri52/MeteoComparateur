@@ -444,9 +444,8 @@ class MainActivity : Activity() {
             windows.forEach { group ->
                 val startAt = group.first().instant
                 val endAt = group.last().instant.plusSeconds(3600L)
-                val sameDay = startAt.atZone(zone).toLocalDate() == endAt.minusSeconds(1).atZone(zone).toLocalDate()
-                val periodLabel = if (sameDay) "${formatHour(startAt, timezone)} – ${formatHour(endAt, timezone)}"
-                    else "${formatDateTime(startAt, timezone)} – ${formatDateTime(endAt, timezone)}"
+                // Toujours afficher la date, même lorsque le créneau reste dans la même journée.
+                val periodLabel = "${formatDateTime(startAt, timezone)} – ${formatDateTime(endAt, timezone)}"
                 val minimumDry = group.minOf { it.dryModels }
                 val maximumWind = group.mapNotNull { it.maxWindKmh }.maxOrNull()
                 val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
