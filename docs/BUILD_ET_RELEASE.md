@@ -1,13 +1,13 @@
 # Compilation, signature et publication Android
 
-Dernière révision : 24 décembre 2026.
+Dernière révision : 25 décembre 2026.
 
 ## Identité de l'application
 
 - Identifiant Android : `fr.meteocomparateur.debug`.
-- Version préparée : `0.17.1` (versionCode 34 ; correction du décalage constaté lors de la tentative de publication de v0.17.0).
-- Tag de Release prévu : `v0.17.1`.
-- Nom de l'APK de Release : `MeteoComparateur.apk`.
+- Dernière version publiée : `0.18.0` (versionCode 39).
+- Dernier tag publié : `v0.18.0`.
+- Nom de l'APK de Release : `MeteoVerif.apk`.
 - Certificat de signature attendu : SHA-256 `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
 
 La clé de signature dédiée est conservée dans les Secrets GitHub et sauvegardée hors ligne par le propriétaire. Ne jamais supprimer, régénérer ou remplacer cette clé : Android refuserait les mises à jour des installations existantes.
@@ -42,9 +42,9 @@ La publication intervient uniquement après fusion de la PR et validation du bui
 
 1. Vérifier que `versionName` dans `app/build.gradle.kts` correspond exactement au tag sans le préfixe `v`, et que `versionCode` est supérieur à celui de la Release précédente.
 2. Créer une Release GitHub à partir de `main`, avec le tag préparé `vX.Y.Z`.
-3. Nommer la Release `MeteoComparateur vX.Y.Z`.
+3. Nommer la Release `MeteoVerif vX.Y.Z`.
 4. Publier la Release sans téléverser manuellement d'APK.
-5. Le workflow ajoute automatiquement `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+5. Le workflow ajoute automatiquement `MeteoVerif.apk` et `SHA256SUMS.txt`.
 6. Vérifier la présence des deux assets, puis installer et tester la mise à jour sur le téléphone.
 
 Les anciens workflows versionnés ont été retirés. Les anciennes Releases et leurs assets restent conservés.

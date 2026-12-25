@@ -1,4 +1,4 @@
-# Cahier des charges — Météo Comparateur
+# Cahier des charges — MeteoVerif
 
 ## 1. Objectif
 
