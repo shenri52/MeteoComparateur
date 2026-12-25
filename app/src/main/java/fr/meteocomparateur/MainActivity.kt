@@ -1422,7 +1422,7 @@ class MainActivity : Activity() {
                     val temperatureSize = dp(9).toFloat()
                     val amountSize = dp(7).toFloat()
                     val gap = dp(2).toFloat()
-                    val dropWidth = dp(7).toFloat()
+                    val dropWidth = dp(8).toFloat()
                     paint.textSize = temperatureSize
                     val temperatureWidth = temperatureText?.let { paint.measureText(it) } ?: 0f
                     paint.textSize = amountSize
