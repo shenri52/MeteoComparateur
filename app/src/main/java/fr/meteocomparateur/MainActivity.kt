@@ -1387,7 +1387,7 @@ class MainActivity : Activity() {
                     ?: return@mapNotNull null
                 val expectedDuration = if (isInfoclimat) 10800L else 3600L
                 if (forecast.precipitationIntervalSeconds != expectedDuration) return@mapNotNull null
-                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbability?.let { it in 0..100 } != true) {
+                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbabilityForDisplay == null) {
                     return@mapNotNull null
                 }
                 val firstHour = ((displayInstant.epochSecond - start.epochSecond) / 3600L).toInt()
