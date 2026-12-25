@@ -15,7 +15,8 @@ Mise à jour : 25 décembre 2026.
 - [ ] Installer la prochaine Release et vérifier le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et le mécanisme de mise à jour.
 
 ## À étudier ultérieurement — ne pas traiter pour le moment
-- [ ] Étudier l'ajout des trois fournisseurs précédemment retirés dans le détail horaire uniquement, sans les intégrer au résumé.
+- [ ] Étudier ultérieurement ICON-D2 et éventuellement ECMWF AIFS, sans élargir le résumé tant que leur intérêt n'est pas confirmé.
+- [ ] Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, sans les intégrer au résumé.
 - [ ] Étudier l'ajout des horaires de marées, uniquement si les données sont librement accessibles et peuvent être reliées à la ville sélectionnée.
 - [ ] Étudier un historique météo : données journalières pour le mois en cours, récapitulatif mensuel des trois derniers mois pour la ville sélectionnée et recherche par date et ville.
 - [ ] Trouver un nom distinctif pour l'application, puis renommer l'application Android et le dépôt GitHub ensemble.
