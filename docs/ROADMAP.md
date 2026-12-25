@@ -6,7 +6,7 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 
 ## Reste à faire — MeteoVerif
 
-- Créer et publier la Release `MeteoVerif v0.18.2` (tag `v0.18.2`).
+- Créer et publier la Release `MeteoVerif v0.18.3` (tag `v0.18.3`).
 - Vérifier l'APK publié et son empreinte SHA-256.
 - Effectuer le test final sur le téléphone HONOR après validation de l'APK.
 
