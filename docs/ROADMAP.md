@@ -5,9 +5,8 @@ Mise à jour : 25 décembre 2026.
 ## Reste à faire
 
 ### Corrections après installation de la v0.17.1
-- [ ] Finaliser les ajustements de l'écran Résumé : cumul de pluie sur 6 h, écarts lisibles entre modèles et noms harmonisés.
-- [ ] Finaliser la matrice « Évolution du temps sur 24 heures » : gouttes de pluie, quantités en mm et légende aérée.
-- [ ] Finaliser l'écran Meilleurs créneaux après clarification de la présentation des périodes contiguës.
+- [ ] Finaliser les ajustements de l'écran Résumé : cumul de pluie sur 6 h, écart entre modèles et indication en gras du nombre de modèles signalant de la pluie.
+- [ ] Finaliser la matrice « Évolution du temps sur 24 heures » : gouttes décalées avec quantité en mm, centrées sans quantité, et légende aérée.
 - [ ] Finaliser la mise en page de À propos : confidentialité et fournisseurs.
 - [ ] Relire le code, compléter les tests et vérifier la sécurité.
 - [ ] Préparer et publier la prochaine version (v0.17.2, sous réserve de validation du numéro de version).
@@ -19,7 +18,7 @@ Mise à jour : 25 décembre 2026.
 - [ ] Étudier l'ajout des trois fournisseurs précédemment retirés dans le détail horaire uniquement, sans les intégrer au résumé.
 - [ ] Étudier l'ajout des horaires de marées, uniquement si les données sont librement accessibles et peuvent être reliées à la ville sélectionnée.
 - [ ] Étudier un historique météo : données journalières pour le mois en cours, récapitulatif mensuel des trois derniers mois pour la ville sélectionnée et recherche par date et ville.
-- [ ] Étudier un éventuel changement de nom de l'application en « Météo Compare », après vérification des risques de confusion et des droits antérieurs.
+- [ ] Trouver un nom distinctif pour l'application, puis renommer l'application Android et le dépôt GitHub ensemble.
 
 ## Terminé
 - [x] Release v0.17.1 publiée avec l'APK et le fichier SHA256SUMS.
