@@ -9,16 +9,19 @@ Mise à jour : 25 décembre 2026.
 - [x] Version 0.17.4 préparée et PR #89 fusionnée (versionCode 37).
 - [x] Build signé sur `main` réussi ; APK et rapport de dépendances générés.
 - [x] Scan des secrets sur `main` réussi.
-- [ ] Corriger durablement l'affichage des descriptions fournisseurs dans « À propos » : paragraphes sans URL longues et liens séparés (PR #92 en cours).
-- [ ] Terminer la revue du code et vérifier tous les contrôles CI de la PR #92 avant fusion.
-- [ ] Après fusion, vérifier le build signé sur `main`, puis publier la Release v0.17.4 avec APK et `SHA256SUMS.txt`.
+- [ ] Corriger durablement l'affichage des descriptions fournisseurs dans « À propos » : paragraphes sans URL longues et liens séparés (PR #93 en cours).
+- [x] Revue du diff de la correction effectuée ; la PR précédente (#92) a passé les tests Python, la compilation Android et le scan des secrets.
+- [ ] Vérifier les contrôles CI propres à la PR #93 avant fusion.
+- [ ] Fusionner la PR #93 après revue et contrôles réussis, puis vérifier le build signé sur `main`.
+- [ ] Publier la Release v0.17.4 avec APK et `SHA256SUMS.txt`.
 - [ ] Vérifier sur le HONOR que les six descriptions ne sont plus rognées et que la matrice est lisible.
 
 ### Nouveau nom du projet
 - [x] Écarter « AvisTemps » et « Cielivio » : pistes abandonnées, notamment en raison de risques de proximité signalés.
-- [x] Retenir « MeteoVerif » comme candidat prioritaire. Le nom exprime ici la comparaison et la vérification croisée des prévisions de plusieurs modèles ; il ne signifie pas que l'application certifie la météo réelle ou valide un modèle.
+- [x] Retenir « MeteoVerif » comme nom du projet, sous réserve des vérifications officielles d'antériorité. Le nom exprime la comparaison et la vérification croisée des prévisions de plusieurs modèles ; il ne signifie pas que l'application certifie la météo réelle ou valide un modèle.
+- [x] Documenter l'absence de lien avec le projet Verif (WFRT), outil distinct d'évaluation de prévisions à partir d'observations. L'analyse fournie distingue également les descriptions de services MeteoIQ/meteoblue d'un nom de produit et relève MeteoCompare comme application concurrente au nom suffisamment éloigné.
 - [x] Sous-titre proposé : « Comparaison de modèles météo ».
-- [ ] Terminer les vérifications d'antériorité : recherche officielle à l'identique et de similarités dans les bases INPI (France, UE et international), puis vérification des domaines `.fr` et `.com` auprès des registres concernés. Les recherches Web et GitHub préliminaires n'ont pas fait ressortir d'usage exact notable, mais ne remplacent pas ces vérifications.
+- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview, notamment les classes 9 et 42, puis vérifier `meteoverif.fr` et `meteoverif.com`. Les recherches Web, GitHub, Google Play et PyPI restent des contrôles préliminaires et ne remplacent pas ces vérifications.
 - [ ] Après validation et accord explicite, renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
 - [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant les tags et l'historique.
 - [ ] Vérifier les liens, workflows, compilation et publication sous le nouveau nom.
