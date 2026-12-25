@@ -19,11 +19,6 @@ Aucune tâche active. L'application est utilisée telle quelle en attendant que 
 **Vérification historique de la Release v0.18.0 :**
 - Empreinte SHA-256 de l'APK vérifiée avec le fichier `SHA256SUMS.txt`.
 
-## Évolutions potentielles — à étudier uniquement si tu le souhaites
-
-- **Historique météo :** étudier une intégration à partir de l'API climatologique Météo-France, selon les choix et limites déjà examinés. Ne pas lancer ce chantier sans demande explicite.
-- D'autres besoins prioritaires pourront être ajoutés après utilisation de l'application.
-
 ## Les étapes à suivre à chaque nouvelle Release
 
 **A — Assistant**
