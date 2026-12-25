@@ -6,8 +6,7 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 
 ## Reste à faire — MeteoVerif
 
-1. Vérifier le contenu de `SHA256SUMS.txt` de la Release `v0.18.0` et le comparer à l'empreinte SHA-256 de l'APK.
-2. À la toute fin : inventorier les branches restantes, présenter la liste et supprimer uniquement les branches devenues inutiles.
+1. À la toute fin : inventorier les branches restantes, présenter la liste et supprimer uniquement les branches devenues inutiles.
 
 **Dernière Release publiée et testée :**
 - Titre : `MeteoVerif v0.18.1`
@@ -16,6 +15,10 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 - Installation sur le téléphone HONOR confirmée.
 - Mise à jour déclenchée depuis « Vérifier les mises à jour » dans l'application : fonctionnement confirmé après le renommage du dépôt.
 - [Consulter la Release](https://github.com/shenri52/MeteoVerif/releases/tag/v0.18.1)
+
+**Vérification historique de la Release v0.18.0 :**
+- L'empreinte SHA-256 de l'APK correspond à celle inscrite dans `SHA256SUMS.txt`.
+- Vérification confirmée en comparant l'empreinte GitHub du fichier de sommes (102 octets) à celle du contenu attendu généré par `sha256sum`.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
 
