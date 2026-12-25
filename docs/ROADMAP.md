@@ -10,7 +10,12 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 - Vérifier l'APK publié et son empreinte SHA-256.
 - Effectuer le test final sur le téléphone HONOR après validation de l'APK.
 
-**Dernière Release publiée et testée :**
+**Dernière Release publiée :**
+- Titre : `MeteoVerif v0.18.2`
+- Tag : `v0.18.2`
+- [Consulter la Release](https://github.com/shenri52/MeteoVerif/releases/tag/v0.18.2)
+
+**Dernière version testée sur le téléphone HONOR :**
 - Titre : `MeteoVerif v0.18.1`
 - Tag : `v0.18.1`
 - Version Android : `0.18.1` — `versionCode 40`
