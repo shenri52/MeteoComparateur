@@ -6,7 +6,10 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 
 ## Reste à faire — MeteoVerif
 
-Aucune tâche active. L'application est utilisée telle quelle en attendant que de nouveaux besoins prioritaires émergent.
+- Corriger et valider l'alignement horaire des quantités de pluie entre le résumé et le détail.
+- Vérifier les tests, la compilation et les contrôles de sécurité avant la Release.
+
+L'application reste volontairement limitée à ses fonctions actuelles : aucune évolution fonctionnelle supplémentaire n'est prévue.
 
 **Dernière Release publiée et testée :**
 - Titre : `MeteoVerif v0.18.1`
