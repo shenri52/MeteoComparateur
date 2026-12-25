@@ -436,28 +436,54 @@ class MainActivity : Activity() {
                 .thenBy { group -> group.mapNotNull { it.maxWindKmh }.maxOrNull() ?: Double.MAX_VALUE }
                 .thenBy { it.first().instant }).take(3)
 
+        fun addBestSlotCard(group: List<HourAssessment>, periodLabel: String) {
+        val minimumDry = group.minOf { it.dryModels }
+        val maximumWind = group.mapNotNull { it.maxWindKmh }.maxOrNull()
+        val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
+        val panel = card()
+        panel.addView(title(periodLabel, 15f).apply { setTextColor(blue) })
+        panel.addView(label("Au moins $minimumDry modèles sans pluie", 12f, ink, true))
+        panel.addView(label("Vent maximal prévu : ${maximumWind?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "indisponible"}", 12f, ink))
+        averageTemperature?.let {
+            panel.addView(label("Température moyenne indicative : ${String.format(Locale.FRANCE, "%.1f°", it)}", 12f, ink))
+        }
+        bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+
         if (windows.isEmpty()) {
             val empty = card()
             empty.addView(label("Aucun créneau d'au moins deux heures ne remplit actuellement les critères. Cela ne signifie pas qu'il est impossible de sortir : les conditions peuvent simplement être moins favorables ou certaines données manquer.", 12f, muted))
             bestSlotsContainer.addView(empty)
         } else {
-            windows.forEach { group ->
+            if (windows.size == 1) {
+                val group = windows.single()
                 val startAt = group.first().instant
                 val endAt = group.last().instant.plusSeconds(3600L)
-                val sameDay = startAt.atZone(zone).toLocalDate() == endAt.minusSeconds(1).atZone(zone).toLocalDate()
-                val periodLabel = if (sameDay) "${formatHour(startAt, timezone)} – ${formatHour(endAt, timezone)}"
-                    else "${formatDateTime(startAt, timezone)} – ${formatDateTime(endAt, timezone)}"
-                val minimumDry = group.minOf { it.dryModels }
-                val maximumWind = group.mapNotNull { it.maxWindKmh }.maxOrNull()
-                val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
-                val panel = card()
-                panel.addView(title(periodLabel, 16f).apply { setTextColor(blue) })
-                panel.addView(label("Au moins $minimumDry modèles sans pluie", 12f, ink, true))
-                panel.addView(label("Vent maximal prévu : ${maximumWind?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "indisponible"}", 12f, ink))
-                averageTemperature?.let {
-                    panel.addView(label("Température moyenne indicative : ${String.format(Locale.FRANCE, "%.1f°", it)}", 12f, ink))
-                }
-                bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                val periodLabel = "${formatDateTime(startAt, timezone)} – ${formatDateTime(endAt, timezone)}"
+                addBestSlotCard(group, periodLabel)
+            } else {
+                // Quand plusieurs créneaux sont proposés, regrouper les cartes par date.
+                windows.groupBy { it.first().instant.atZone(zone).toLocalDate() }
+                    .toSortedMap()
+                    .forEach { (date, dailyGroups) ->
+                        val dateLabel = DateTimeFormatter.ofPattern("EEEE dd/MM", Locale.FRANCE)
+                            .format(date).replaceFirstChar { it.uppercase(Locale.FRANCE) }
+                        bestSlotsContainer.addView(title(dateLabel, 14f).apply {
+                            setTextColor(ink)
+                            setPadding(0, dp(10), 0, dp(6))
+                        })
+                        dailyGroups.sortedBy { it.first().instant }.forEachIndexed { index, group ->
+                            val startAt = group.first().instant
+                            val endAt = group.last().instant.plusSeconds(3600L)
+                            val sameDay = startAt.atZone(zone).toLocalDate() == endAt.minusSeconds(1).atZone(zone).toLocalDate()
+                            val periodLabel = if (sameDay) {
+                                "Créneau ${index + 1} · ${formatHour(startAt, timezone)} – ${formatHour(endAt, timezone)}"
+                            } else {
+                                "Créneau ${index + 1} · ${formatHour(startAt, timezone)} – ${formatDateTime(endAt, timezone)}"
+                            }
+                            addBestSlotCard(group, periodLabel)
+                        }
+                    }
             }
         }
         val criteria = card().apply { setPadding(dp(12), dp(10), dp(12), dp(10)) }

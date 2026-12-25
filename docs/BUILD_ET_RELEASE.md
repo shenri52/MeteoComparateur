@@ -5,9 +5,9 @@ Dernière révision : 25 décembre 2026.
 ## Identité de l'application
 
 - Identifiant Android : `fr.meteocomparateur.debug`.
-- Dernière version publiée : `0.18.0` (versionCode 39).
-- Dernier tag publié : `v0.18.0`.
-- Version en préparation : `0.18.1` (versionCode 40), tag prévu `v0.18.1`.
+- Dernière version publiée : `0.18.1` (versionCode 40).
+- Dernier tag publié : `v0.18.1`.
+- Version en préparation : `0.18.2` (versionCode 41), tag prévu `v0.18.2`.
 - Nom de l'APK de Release : `MeteoVerif.apk`.
 - Certificat de signature attendu : SHA-256 `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
 
