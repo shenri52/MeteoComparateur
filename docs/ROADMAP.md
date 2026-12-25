@@ -5,19 +5,24 @@ Mise à jour : 25 décembre 2026.
 ## Reste à faire
 
 ### Release v0.17.4 — correctifs d'affichage
-- [x] Corriger l'ordre du résumé : « Pluie signalée » avant « Pluie prévue ».
-- [x] Corriger la matrice : température, goutte, puis quantité en mm.
-- [x] Renforcer la justification et les retours à la ligne des descriptions des six fournisseurs.
-- [x] PR #88 fusionnée ; tests Python, compilation Android et scan des secrets réussis sur la PR et sur `main`.
-- [x] Version 0.17.4 (versionCode 37) préparée dans la branche de Release.
-- [ ] Relire la PR de préparation, vérifier tous les contrôles CI et le build signé avant fusion.
-- [ ] Publier la Release v0.17.4 ; vérifier l'APK et `SHA256SUMS.txt`.
-- [ ] Vérifier sur le HONOR que les descriptions ne sont plus rognées et que la matrice est lisible.
+- [x] Correctifs du résumé et de la matrice intégrés (PR #88).
+- [x] Version 0.17.4 préparée et PR #89 fusionnée (versionCode 37).
+- [x] Build signé sur `main` réussi ; APK et rapport de dépendances générés.
+- [x] Scan des secrets sur `main` réussi.
+- [ ] Corriger durablement l'affichage des descriptions fournisseurs dans « À propos » : paragraphes sans URL longues et liens séparés (PR #92 en cours).
+- [x] Revue du diff de la PR #92 effectuée ; tests Python, compilation Android et scan des secrets sur la PR réussis.
+- [ ] Fusionner la PR #92 après synchronisation avec `main`, puis vérifier le build signé sur `main`.
+- [ ] Après fusion, vérifier le build signé sur `main`, puis publier la Release v0.17.4 avec APK et `SHA256SUMS.txt`.
+- [ ] Vérifier sur le HONOR que les six descriptions ne sont plus rognées et que la matrice est lisible.
 
 ### Nouveau nom du projet
-- [ ] Approfondir « AvisTemps » : les recherches élargies n'ont pas fait ressortir d'application météo, de dépôt GitHub ou d'utilisation notable sous ce nom exact. Cela ne confirme ni la disponibilité des domaines `.fr`/`.com`, ni l'absence d'antériorité de marque ; les vérifications officielles AFNIC/RDAP et INPI restent à effectuer. Le nom reste une piste, non une validation. Autres candidats : « MaMeteo » trop générique ; « Meteodiff » abandonné ; « Met'Infos » écarté provisoirement ; « Mltitemps » à examiner avec prudence.
-- [ ] Décider du nouveau nom, puis renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
-- [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant tags et historique.
+- [x] Écarter « AvisTemps » et « Cielivio » : pistes abandonnées, notamment en raison de risques de proximité signalés.
+- [x] Retenir « MeteoVerif » comme nom du projet, sous réserve des vérifications officielles d'antériorité. Le nom exprime la comparaison et la vérification croisée des prévisions de plusieurs modèles ; il ne signifie pas que l'application certifie la météo réelle ou valide un modèle.
+- [x] Documenter l'absence de lien avec le projet Verif (WFRT), outil distinct d'évaluation de prévisions à partir d'observations. L'analyse fournie distingue également les descriptions de services MeteoIQ/meteoblue d'un nom de produit et relève MeteoCompare comme application concurrente au nom suffisamment éloigné.
+- [x] Sous-titre proposé : « Comparaison de modèles météo ».
+- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview, notamment les classes 9 et 42, puis vérifier `meteoverif.fr` et `meteoverif.com`. Les recherches Web, GitHub, Google Play et PyPI restent des contrôles préliminaires et ne remplacent pas ces vérifications.
+- [ ] Après validation et accord explicite, renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
+- [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant les tags et l'historique.
 - [ ] Vérifier les liens, workflows, compilation et publication sous le nouveau nom.
 
 ### Validation utilisateur
@@ -30,9 +35,10 @@ Mise à jour : 25 décembre 2026.
 
 ## Terminé
 - [x] Release v0.17.3 publiée avec APK et `SHA256SUMS.txt` vérifiés.
-- [x] PR #88 fusionnée : corrections du résumé, de la matrice et de l'affichage des descriptions fournisseurs.
-- [x] Build signé sur `main` après PR #88 réussi ; APK de compilation généré et artifact GitHub Actions disponible.
-- [x] Scan complet des secrets sur `main` après PR #88 réussi.
+- [x] PR #88 fusionnée ; corrections d'affichage revues et tests Python, compilation Android et scan des secrets réussis.
+- [x] PR #89 fusionnée ; version 0.17.4 préparée.
+- [x] Build signé sur `main` après PR #89 réussi ; artifact APK disponible.
+- [x] Scan complet des secrets sur `main` après PR #89 réussi.
 - [x] README clarifié sur le caractère personnel et indépendant du projet et l'absence de licence générale de réutilisation.
 - [x] Meilleurs créneaux : périodes continues d'au moins 2 h, critères explicités et algorithme conservé.
 - [x] Fonctionnalité de fiabilité statistique supprimée ; branches précédentes nettoyées.
@@ -41,10 +47,10 @@ Mise à jour : 25 décembre 2026.
 
 **A — Assistant**
 1. Terminer les modifications et effectuer une revue complète du code.
-2. Exécuter les tests et contrôles de sécurité.
+2. Exécuter les tests et contrôles de sécurité ; ne fusionner qu'après réussite.
 3. Préparer la version et vérifier le versionCode.
 4. Confirmer le build signé sur `main` et vérifier l'APK généré.
-5. Préparer le titre et le tag de la Release.
+5. Fournir le tag et le titre exacts de la Release.
 
 **B — Utilisateur**
 1. Créer la Release GitHub avec le tag et le titre fournis.
@@ -53,5 +59,5 @@ Mise à jour : 25 décembre 2026.
 
 **C — Validation finale**
 1. Installer la version publiée sur le HONOR.
-2. Vérifier les écrans et fonctions concernés, notamment ceux modifiés.
+2. Vérifier les écrans et fonctions concernés.
 3. Signaler les anomalies ; après validation, mettre à jour la feuille de route.
