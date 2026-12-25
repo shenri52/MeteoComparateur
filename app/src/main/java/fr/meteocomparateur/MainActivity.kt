@@ -519,7 +519,6 @@ class MainActivity : Activity() {
                     val asset = assetList.optJSONObject(i) ?: continue
                     if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
                         val candidate = asset.optString("browser_download_url")
-                        val uri = runCatching { android.net.Uri.parse(candidate) }.getOrNull()
                         apkUrl = candidate.takeIf { UpdateSecurity.isAllowedReleaseAssetUrl(it) }
                         val digest = asset.optString("digest")
                         apkDigest = digest.removePrefix("sha256:").takeIf {
