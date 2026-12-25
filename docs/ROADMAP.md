@@ -4,20 +4,19 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
-### Release v0.17.4 — correctifs d'affichage
-- [x] Corriger l'ordre du résumé : « Pluie signalée » avant « Pluie prévue ».
-- [x] Corriger la matrice : température, goutte, puis quantité en mm.
-- [x] Renforcer la justification et les retours à la ligne des descriptions des six fournisseurs.
-- [x] PR #88 fusionnée ; tests Python, compilation Android et scan des secrets réussis sur la PR et sur `main`.
-- [x] PR #89 fusionnée : version 0.17.4 préparée (versionCode 37).
-- [x] Scan des secrets sur `main` après fusion réussi.
-- [ ] Confirmer la réussite du build signé sur `main` et vérifier l'APK généré.
-- [ ] Publier la Release v0.17.4 ; vérifier l'APK et `SHA256SUMS.txt`.
+### Release v0.17.4
+- [x] Correctifs du résumé, de la matrice et des descriptions fournisseurs intégrés (PR #88).
+- [x] Version 0.17.4 préparée et PR #89 fusionnée (versionCode 37).
+- [x] Build signé sur `main` réussi ; APK et rapport de dépendances générés.
+- [x] Scan des secrets sur `main` réussi.
+- [ ] Publier la Release v0.17.4 et vérifier l'APK ainsi que `SHA256SUMS.txt`.
 - [ ] Vérifier sur le HONOR que les descriptions ne sont plus rognées et que la matrice est lisible.
 
 ### Nouveau nom du projet
-- [ ] Approfondir « AvisTemps ». Les recherches exactes sur le Web, GitHub et les boutiques d'applications n'ont pas fait ressortir d'utilisation notable de ce nom exact dans la météo. En revanche, « Avitime » est un service actif en `.fr`, consacré aux avis de consommateurs sur des produits ; ce n'est pas une application météo, mais la proximité visuelle et sonore avec « AvisTemps » mérite prudence. Source consultée : https://avitime.fr/faq. Aucun résultat officiel n'a encore confirmé la disponibilité de `avistemps.fr` ou `avistemps.com`, ni l'absence d'antériorité de marque. La recherche AFNIC et la recherche de marques INPI restent à effectuer directement dans leurs outils officiels. « AvisTemps » reste donc une piste, pas un nom validé.
-- [ ] Décider du nouveau nom, puis renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
+- [x] Écarter « AvisTemps » : proximité avec « Avitime », service existant d'avis consommateurs, trop gênante pour le nom recherché.
+- [x] Retenir « Cielivio » comme nouvelle proposition à examiner. C'est un nom inventé, court et prononçable ; « Ciel » donne une évocation météo sans reprendre le nom d'un fournisseur. Les recherches exactes préliminaires sur le Web et GitHub n'ont pas fait ressortir d'application, de dépôt ou de marque notable sous ce nom. Cela ne prouve ni la disponibilité des domaines ni l'absence d'antériorité.
+- [ ] Vérifier officiellement « Cielivio » dans les bases de marques INPI et la disponibilité des domaines `.fr` et `.com` via l'AFNIC / les registres concernés.
+- [ ] Après validation du nom, renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
 - [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant tags et historique.
 - [ ] Vérifier les liens, workflows, compilation et publication sous le nouveau nom.
 
@@ -31,9 +30,10 @@ Mise à jour : 25 décembre 2026.
 
 ## Terminé
 - [x] Release v0.17.3 publiée avec APK et `SHA256SUMS.txt` vérifiés.
-- [x] PR #88 fusionnée : corrections du résumé, de la matrice et de l'affichage des descriptions fournisseurs.
-- [x] Build signé sur `main` après PR #88 réussi ; APK de compilation généré et artifact GitHub Actions disponible.
-- [x] Scan complet des secrets sur `main` après PR #88 réussi.
+- [x] PR #88 fusionnée ; corrections d'affichage revues et tests Python, compilation Android et scan des secrets réussis.
+- [x] PR #89 fusionnée ; version 0.17.4 préparée.
+- [x] Build signé sur `main` après PR #89 réussi ; artifact APK disponible.
+- [x] Scan complet des secrets sur `main` après PR #89 réussi.
 - [x] README clarifié sur le caractère personnel et indépendant du projet et l'absence de licence générale de réutilisation.
 - [x] Meilleurs créneaux : périodes continues d'au moins 2 h, critères explicités et algorithme conservé.
 - [x] Fonctionnalité de fiabilité statistique supprimée ; branches précédentes nettoyées.
