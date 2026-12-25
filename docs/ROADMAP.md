@@ -4,13 +4,13 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
-### Publication de la v0.17.2
-- [ ] Créer la Release GitHub v0.17.2 (à faire par l'utilisateur) et vérifier la présence de l'APK et de `SHA256SUMS.txt`.
-- [ ] Après publication, installer la Release sur le HONOR et contrôler le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
+### Validation de la v0.17.2
+- [ ] Installer la Release sur le HONOR et contrôler le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
 
 ### Changement de nom — priorité suivante
 - [ ] Choisir le nouveau nom après vérification des applications, dépôts GitHub, domaines et marques proches ; candidats à comparer : « Meteodiff » et « Météo Plurielle ».
 - [ ] Renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature afin de préserver les mises à jour sur l'installation existante.
+- [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags de version et les anciennes Releases pour préserver l'historique et les liens autant que possible. Ne supprimer une Release qu'en cas de nécessité clairement justifiée.
 - [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
@@ -19,7 +19,9 @@ Mise à jour : 25 décembre 2026.
 - [ ] Étudier un historique météo : données journalières pour le mois en cours, récapitulatif mensuel des trois derniers mois pour la ville sélectionnée et recherche par date et ville.
 
 ## Terminé
-- [x] PR #80 fusionnée : version Android 0.17.2 (versionCode 35), contrôles CI réussis, build signé sur `main` et scan de sécurité réussis.
+- [x] Release v0.17.2 publiée avec l'APK et le fichier `SHA256SUMS.txt`.
+- [x] README : clarification du caractère personnel et indépendant du projet, des noms de services cités et de l'absence de licence générale de réutilisation.
+- [x] Version Android 0.17.2 (versionCode 35), contrôles CI réussis, build signé sur `main` et scan de sécurité réussis.
 - [x] PR #79 fusionnée : résumé (cumul de pluie sur 6 h uniquement si la couverture est complète, écarts entre modèles et indication en gras du nombre de modèles signalant de la pluie), matrice horaire et page À propos ajustés.
 - [x] Harmonisation des noms des six modèles dans le tableau et la matrice.
 - [x] Meilleurs créneaux : seuil minimal explicite de 2 h, libellé simplifié et critères présentés en liste ; algorithme des périodes continues conservé.
@@ -34,6 +36,7 @@ Mise à jour : 25 décembre 2026.
 1. Terminer les changements et effectuer la relecture complète du code.
 2. Exécuter les tests et vérifier le scan de sécurité.
 3. Préparer la version, puis confirmer le build signé sur `main`, la cohérence du tag et l'augmentation de versionCode.
+4. Préparer le titre de la Release et vérifier le nom des fichiers que GitHub Actions y joindra.
 
 **B — Utilisateur**
 1. Créer la Release GitHub avec le tag et le titre préparés.
@@ -43,3 +46,4 @@ Mise à jour : 25 décembre 2026.
 **C — Validation finale**
 1. Installer la version publiée sur le HONOR.
 2. Vérifier l'accueil, la localisation, la matrice, les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
+3. Après validation, mettre à jour la feuille de route et préparer la version suivante.
