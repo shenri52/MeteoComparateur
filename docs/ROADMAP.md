@@ -4,6 +4,9 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
+### Retouches de l'interface
+- [ ] Finaliser et valider les ajustements du Résumé, de la matrice 24 h, des Meilleurs créneaux et de la page À propos (PR #83).
+
 ### Validation de la v0.17.2
 - [ ] Installer la Release sur le HONOR et contrôler le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
 

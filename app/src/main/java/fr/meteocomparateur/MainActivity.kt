@@ -462,12 +462,12 @@ class MainActivity : Activity() {
         }
         val criteria = card().apply { setPadding(dp(12), dp(10), dp(12), dp(10)) }
         criteria.addView(label("Critères de repérage :", 11f, ink, true))
-        criteria.addView(label(
+        criteria.addView(justifiedLabel(
             "• Au moins 3 modèles horaires disponibles.\n• Au moins 75 % des modèles sans pluie (seuil de 0,1 mm et probabilité inférieure à 40 % lorsqu'elle est fournie).\n• Au moins 3 modèles avec vent renseigné et vent maximal inférieur ou égal à 30 km/h.",
             10f, muted
         ).apply { setPadding(0, dp(4), 0, dp(4)) })
-        criteria.addView(label(
-            "Infoclimat GFS n'est pas compté dans ce calcul car ses précipitations sont des cumuls sur 3 heures.",
+        criteria.addView(justifiedLabel(
+            "Infoclimat n'est pas compté dans ce calcul car ses précipitations sont des cumuls sur 3 heures.",
             10f, muted
         ).apply { setPadding(0, dp(4), 0, 0) })
         bestSlotsContainer.addView(criteria, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
@@ -717,6 +717,7 @@ class MainActivity : Activity() {
             setLinkTextColor(blue)
             movementMethod = android.text.method.LinkMovementMethod.getInstance()
             gravity = Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_GRAVITY
             justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
         }
         val sourcePanel = card()
@@ -753,12 +754,23 @@ class MainActivity : Activity() {
             }
         }
         sourceRows.forEach { row ->
-            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.forEach { (name, description) ->
+            val line = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.forEachIndexed { index, (name, description) ->
                 val modelButton = Button(this).apply {
-                    text = name; isAllCaps = false; textSize = 10f
-                    minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
-                    setPadding(dp(3), 0, dp(3), 0)
+                    text = name
+                    isAllCaps = false
+                    textSize = 10f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER
+                    minHeight = 0
+                    minimumHeight = 0
+                    minWidth = 0
+                    minimumWidth = 0
+                    setPadding(dp(4), 0, dp(4), 0)
                     setOnClickListener {
                         sourceTitle.text = name
                         sourceDescription.text = description
@@ -766,7 +778,9 @@ class MainActivity : Activity() {
                     }
                 }
                 sourceModelButtons.add(modelButton to name)
-                line.addView(modelButton, LinearLayout.LayoutParams(if (row.size == 1) -1 else 0, dp(34), if (row.size == 1) 0f else 1f).apply { if (name == "Météo-France" || name == "Infoclimat") rightMargin = dp(4) else leftMargin = dp(4) })
+                line.addView(modelButton, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                    if (index == 0) rightMargin = dp(3) else leftMargin = dp(3)
+                })
             }
             sourceButtons.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
@@ -1080,12 +1094,12 @@ class MainActivity : Activity() {
     }
 
     private fun displayModelName(name: String): String = when (name) {
-        "Météo-France" -> "AROME HD"
+        "Météo-France" -> "Météo-France"
         "ARPEGE" -> "ARPEGE Europe"
-        "DWD / ICON EU" -> "ICON EU"
-        "Infoclimat" -> "GFS (Infoclimat)"
+        "DWD / ICON EU" -> "ICON"
+        "Infoclimat" -> "Infoclimat"
         "MET Norway" -> "MET Norway"
-        "UKMO Global" -> "UKMO Global"
+        "UKMO Global" -> "UKMO · Met Office"
         else -> name
     }
 
@@ -1142,7 +1156,7 @@ class MainActivity : Activity() {
                 "Pluie prévue : ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.minOrNull())} à ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.maxOrNull())} mm selon les modèles."
         }
         val rainSignalSummary = if (rainAvailableCount > 0) {
-            "Pluie signalée par $rainReportedCount sur $rainAvailableCount modèles."
+            "Pluie signalée par $rainReportedCount ${if (rainReportedCount == 1) "modèle" else "modèles"} sur $rainAvailableCount."
         } else null
         val rainSpreadSummary = if (rainValuesByModel.size >= 2) {
             "Écart max. entre modèles : ${String.format(Locale.FRANCE, "%.1f", (rainValuesByModel.maxOrNull() ?: 0.0) - (rainValuesByModel.minOrNull() ?: 0.0))} mm."
@@ -1271,8 +1285,8 @@ class MainActivity : Activity() {
         }
         matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
         matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
-        matrixCard.addView(label(
-            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul GFS ; elles ne représentent pas trois cumuls horaires distincts.",
+        matrixCard.addView(justifiedLabel(
+            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts.",
             10f, muted
         ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
         comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1397,9 +1411,15 @@ class MainActivity : Activity() {
                     if (rainValues[modelIndex][hourIndex] == true) {
                         paint.color = Color.rgb(15, 105, 220)
                         val amount = rainAmounts[modelIndex][hourIndex]
-                        val centerX = if (amount != null) left + dp(7) else (left + right) / 2f
                         val centerY = cellBottom - dp(8)
                         val radius = dp(4).toFloat()
+                        paint.textSize = dp(7).toFloat()
+                        val amountText = amount?.let { "${String.format(Locale.FRANCE, "%.1f", it)} mm" }
+                        val textWidth = amountText?.let { paint.measureText(it) } ?: 0f
+                        val gap = if (amountText != null) dp(3).toFloat() else 0f
+                        val groupWidth = if (amountText != null) radius * 2f + gap + textWidth else radius * 2f
+                        val groupLeft = (left + right - groupWidth) / 2f
+                        val centerX = groupLeft + radius
                         val drop = Path().apply {
                             moveTo(centerX, centerY - radius)
                             cubicTo(centerX + radius * 0.55f, centerY - radius * 0.25f,
@@ -1409,12 +1429,11 @@ class MainActivity : Activity() {
                             close()
                         }
                         canvas.drawPath(drop, paint)
-                        amount?.let { amount ->
+                        amountText?.let { text ->
                             paint.color = ink
                             paint.textAlign = Paint.Align.LEFT
                             paint.textSize = dp(7).toFloat()
-                            canvas.drawText(String.format(Locale.FRANCE, "%.1f", amount), left + dp(13), cellBottom - dp(4), paint)
-                            canvas.drawText("mm", left + dp(29), cellBottom - dp(4), paint)
+                            canvas.drawText(text, groupLeft + radius * 2f + gap, cellBottom - dp(4), paint)
                         }
                     }
                 }
@@ -1576,6 +1595,13 @@ class MainActivity : Activity() {
         worker.shutdownNow()
         super.onDestroy()
     }
+
+    private fun justifiedLabel(value: String, size: Float, color: Int, bold: Boolean = false) =
+        label(value, size, color, bold).apply {
+            gravity = Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_GRAVITY
+            justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+        }
 
     private fun sectionTitle(value: String) = TextView(this).apply {
         text = value; textSize = 18f; setTextColor(ink); setTypeface(null, Typeface.BOLD)
