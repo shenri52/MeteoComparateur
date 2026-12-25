@@ -4,17 +4,24 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire — MeteoComparateur
 
+### Version de transition v0.18.0 — renommage MeteoVerif
+- [x] Test de la v0.17.5 confirmé sur le téléphone HONOR.
+- [x] Compatibilité préparée dans le mécanisme de mise à jour : recherche du dépôt MeteoVerif puis repli sur MeteoComparateur.
+- [x] Validation des URL APK limitée aux Releases GitHub des deux dépôts ; tests unitaires ajoutés.
+- [x] PR #98 revue et fusionnée.
+- [ ] Préparer la v0.18.0 (versionCode 39), puis réussir les tests, contrôles de sécurité et build signé sur `main`.
+- [ ] Publier la Release de transition **v0.18.0** avec APK et `SHA256SUMS.txt`.
+- [ ] Vérifier la Release et le mécanisme de mise à jour avant tout renommage.
+
 ### Renommage en MeteoVerif
 - [x] Nom retenu : **MeteoVerif** ; sous-titre : « Comparaison de modèles météo ».
 - [x] README : mention explicite de l'absence de lien avec Verif (WFRT), outil distinct.
-- [x] Release v0.17.5 publiée avec APK et `SHA256SUMS.txt`.
-- [x] Test de la v0.17.5 confirmé sur le téléphone HONOR.
 - [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview (classes 9 et 42), puis vérifier les domaines `meteoverif.fr` et `meteoverif.com`.
-- [ ] Préparer et publier d'abord une version de transition acceptant l'ancienne et la nouvelle adresse GitHub pour la recherche des mises à jour.
-- [ ] Après publication de cette version, renommer le dépôt GitHub.
+- [ ] Après publication et vérification de la version de transition, renommer le dépôt GitHub.
 - [ ] Mettre à jour toutes les références à l'ancien nom : nom affiché de l'application, documentation, workflows, liens, noms d'artefacts et d'APK, titres et fichiers des Releases lorsque possible.
 - [ ] Préserver l'identifiant Android effectif, la clé de signature, les tags et l'historique des Releases.
 - [ ] Vérifier les mises à jour automatiques, les liens, les workflows, la compilation et la publication sous le nouveau nom.
+- [ ] À la toute fin seulement : faire l'inventaire des branches restantes et supprimer les branches devenues inutiles.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
 - Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, notamment ICON-D2 et éventuellement ECMWF AIFS.
