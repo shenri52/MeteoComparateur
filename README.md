@@ -2,6 +2,8 @@
 
 Application Android native et gratuite qui compare les prévisions météo de plusieurs modèles pour une ville choisie. Distribution directe par APK ; le projet n'est pas destiné au Google Play Store.
 
+> **Projet personnel indépendant :** ce dépôt présente un projet développé à titre personnel et publié publiquement sur GitHub. Il n'est ni édité, ni sponsorisé, ni affilié à un service commercial, une application ou une entreprise existante portant un nom similaire. Les noms de services et fournisseurs cités dans le projet désignent uniquement les sources de données utilisées. Cette mention décrit l'indépendance du projet ; elle ne constitue pas une vérification d'antériorité, ne garantit pas la disponibilité du nom et ne remplace pas les recherches nécessaires sur les applications, dépôts, domaines et marques. Le code est consultable publiquement, mais le dépôt ne comporte pas de licence open source générale : voir la section « Licence du code source ».
+
 ## Application Android
 
 - Prévisions sur 24 heures avec six modèles : Météo-France AROME HD et ARPEGE Europe via Open-Meteo, ICON (DWD) via Open-Meteo, Infoclimat GFS, MET Norway et UKMO Global via Open-Meteo.
