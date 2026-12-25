@@ -33,7 +33,10 @@ object OpenMeteoClient {
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
-            return decode(JSONObject(cached), timezone)
+            val decoded = runCatching { decode(JSONObject(cached), timezone) }.getOrNull()
+            if (decoded != null && decoded.hourly.isNotEmpty()) return decoded
+            // A malformed or unusable cache must not block a fresh provider request.
+            prefs.edit().remove(key).remove(key + "_at").apply()
         }
         val fresh = fetch(latitude, longitude, timezone, model)
         prefs.edit().putString(key, encode(fresh).toString())
