@@ -20,6 +20,7 @@ Mise à jour : 25 décembre 2026.
 
 ## Terminé
 - [x] Release v0.17.2 publiée avec l'APK et le fichier `SHA256SUMS.txt`.
+- [x] Retouches d'interface demandées : formulation du signal de pluie, noms des modèles harmonisés avec le détail horaire, goutte et quantité centrées dans la matrice, descriptifs justifiés et boutons À propos réalignés.
 - [x] README : clarification du caractère personnel et indépendant du projet, des noms de services cités et de l'absence de licence générale de réutilisation.
 - [x] Version Android 0.17.2 (versionCode 35), contrôles CI réussis, build signé sur `main` et scan de sécurité réussis.
 - [x] PR #79 fusionnée : résumé (cumul de pluie sur 6 h uniquement si la couverture est complète, écarts entre modèles et indication en gras du nombre de modèles signalant de la pluie), matrice horaire et page À propos ajustés.
