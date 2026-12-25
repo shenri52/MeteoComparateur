@@ -79,10 +79,10 @@ object OpenMeteoClient {
                 ) ?: continue
                 add(HourlyForecast(
                     item.optString("time"), temperature,
-                    WeatherValueValidation.percentageInt(item.optInt("probability", -1).takeIf { !item.isNull("probability") }),
+                    item.optInt("probability", -1).takeIf { !item.isNull("probability") },
                     WeatherValueValidation.percentageInt(item.optInt("humidity", -1).takeIf { !item.isNull("humidity") }),
                     WeatherValueValidation.nonNegative(item.optDouble("wind").takeIf { !item.isNull("wind") }),
-                    WeatherValueValidation.nonNegative(item.optDouble("rain").takeIf { !item.isNull("rain") }),
+                    item.optDouble("rain").takeIf { !item.isNull("rain") },
                     WeatherValueValidation.finite(item.optDouble("feels").takeIf { !item.isNull("feels") }),
                     item.optInt("code", -1).takeIf { !item.isNull("code") && it >= 0 },
                     instant,
@@ -141,9 +141,9 @@ object OpenMeteoClient {
                         ) ?: continue
                         add(HourlyForecast(
                             localTime, temperature,
-                            probabilities?.let { values -> WeatherValueValidation.percentageInt(values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) }) },
+                            probabilities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) } },
                             humidities?.let { values -> WeatherValueValidation.percentageInt(values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) }) },
-                            winds?.let { values -> WeatherValueValidation.nonNegative(values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) }) },
+                            winds?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
                             rains?.let { values -> WeatherValueValidation.nonNegative(values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) }) },
                             feels?.let { values -> WeatherValueValidation.finite(values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) }) },
                             codes?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
