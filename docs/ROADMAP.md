@@ -1,28 +1,35 @@
-# Feuille de route — Météo Comparateur
+# Feuille de route — MeteoComparateur
 
-Mise à jour : 24 décembre 2026.
+Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
-### Publication v0.17.1 — à faire par l'utilisateur
-- [ ] Créer la Release GitHub avec le tag `v0.17.1` et le titre `MeteoComparateur v0.17.1`.
-- [ ] Vérifier que GitHub Actions ajoute `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+### Corrections après installation de la v0.17.1
+- [ ] Finaliser les ajustements de l'écran Résumé : cumul de pluie sur 6 h, écarts lisibles entre modèles et noms harmonisés.
+- [ ] Finaliser la matrice « Évolution du temps sur 24 heures » : gouttes de pluie, quantités en mm et légende aérée.
+- [ ] Finaliser l'écran Meilleurs créneaux après clarification de la présentation des périodes contiguës.
+- [ ] Finaliser la mise en page de À propos : confidentialité et fournisseurs.
+- [ ] Relire le code, compléter les tests et vérifier la sécurité.
+- [ ] Préparer et publier la prochaine version (v0.17.2, sous réserve de validation du numéro de version).
 
 ### Validation finale sur le HONOR
-- [ ] Installer la Release et vérifier la localisation « Ma position », l'accueil, la matrice sur 24 h, les points de pluie Infoclimat (cumul GFS de 3 h), les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
+- [ ] Installer la prochaine Release et vérifier le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et le mécanisme de mise à jour.
+
+## À étudier ultérieurement — ne pas traiter pour le moment
+- [ ] Étudier l'ajout des trois fournisseurs précédemment retirés dans le détail horaire uniquement, sans les intégrer au résumé.
+- [ ] Étudier l'ajout des horaires de marées, uniquement si les données sont librement accessibles et peuvent être reliées à la ville sélectionnée.
+- [ ] Étudier un historique météo : données journalières pour le mois en cours, récapitulatif mensuel des trois derniers mois pour la ville sélectionnée et recherche par date et ville.
+- [ ] Étudier un éventuel changement de nom de l'application en « Météo Compare », après vérification des risques de confusion et des droits antérieurs.
 
 ## Terminé
-
-- [x] Version Android préparée : `versionName 0.17.1`, `versionCode 34`.
-- [x] PR #77 fusionnée dans `main`.
-- [x] Tests et compilation Android réussis sur `main` ; artefact APK officiel disponible.
+- [x] Release v0.17.1 publiée avec l'APK et le fichier SHA256SUMS.
+- [x] Version Android v0.17.1 : `versionName 0.17.1`, `versionCode 34`.
+- [x] Tests et compilation Android réussis sur `main` ; APK signé généré.
 - [x] Scan complet de l'historique Git avec Gitleaks réussi.
-- [x] Relecture complète du code par l'assistant pour les changements intégrés.
-- [x] ARPEGE Europe intégré comme sixième modèle et disponibilité de son flux horaire vérifiée.
-- [x] Matrice horaire intégrée : couleur pour la température et point bleu pour la pluie ; le cas particulier du cumul Infoclimat sur 3 h est expliqué.
-- [x] Corrections de navigation, des cartes horaires et de la localisation « Ma position » intégrées ; le fonctionnement réel de la localisation reste à confirmer sur le HONOR.
-- [x] Décalage horaire Infoclimat corrigé : les horodatages JSON sans fuseau sont interprétés en UTC et l'ancien cache est écarté.
-- [x] Cache météo, validation des données, User-Agent MET Norway et vérification des mises à jour renforcés.
+- [x] ARPEGE Europe intégré comme sixième modèle.
+- [x] Matrice horaire sur 24 h intégrée, avec explication du cumul Infoclimat sur 3 h.
+- [x] Vérification des sources, cache météo, validation des données et mécanisme de mise à jour renforcés.
+- [x] Nettoyage des branches terminé : seule la branche `main` est conservée après fusion des travaux précédents.
 
 ## Étapes à suivre à chaque nouvelle Release
 
@@ -37,6 +44,6 @@ Mise à jour : 24 décembre 2026.
 2. Laisser GitHub Actions joindre automatiquement l'APK et `SHA256SUMS.txt` ; ne pas téléverser l'APK manuellement.
 3. Vérifier la présence des deux fichiers.
 
-**C — Utilisateur — validation finale**
+**C — Validation finale**
 1. Installer la version publiée sur le HONOR.
 2. Vérifier l'accueil, la localisation, la matrice, les détails horaires, les meilleurs créneaux et le mécanisme de mise à jour.
