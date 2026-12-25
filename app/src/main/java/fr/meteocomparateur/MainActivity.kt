@@ -956,7 +956,7 @@ class MainActivity : Activity() {
             var ukmoStatus = ""
 
             try {
-                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude)
+                infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude, forceRefresh)
                     .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd.plusSeconds(3 * 3600L)) }
                     .map {
                         ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString(), it.validAt.minusSeconds(10800).toString(), precipitationDisplayAtStart = true)
@@ -1007,7 +1007,7 @@ class MainActivity : Activity() {
             }
 
             try {
-                val met = MetNorwayClient.fetchCached(this, latitude, longitude)
+                val met = MetNorwayClient.fetchCached(this, latitude, longitude, forceRefresh)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd.plusSeconds(3 * 3600L)) }.map {
                     ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString(), it.validAt.toString(), precipitationDisplayAtStart = true)
                 }
