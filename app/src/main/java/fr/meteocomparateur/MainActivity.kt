@@ -485,32 +485,41 @@ class MainActivity : Activity() {
         if (!automatic) android.widget.Toast.makeText(this, "Recherche d'une nouvelle version…", android.widget.Toast.LENGTH_SHORT).show()
         worker.execute {
             try {
-                val connection = (java.net.URL("https://api.github.com/repos/shenri52/MeteoComparateur/releases/latest")
-                    .openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 12000
-                    readTimeout = 20000
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "MeteoComparateur-Android")
+                // Version de transition : essayer le nouveau dépôt, puis l'ancien.
+                // L'ancien nom restera accepté après le renommage pour les installations existantes.
+                val repositories = listOf("MeteoVerif", "MeteoComparateur")
+                var release: org.json.JSONObject? = null
+                var lastRepositoryError: Exception? = null
+                for (repository in repositories) {
+                    val connection = (java.net.URL("https://api.github.com/repos/shenri52/$repository/releases/latest")
+                        .openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 12000
+                        readTimeout = 20000
+                        setRequestProperty("Accept", "application/vnd.github+json")
+                        setRequestProperty("User-Agent", "MeteoComparateur-Android")
+                    }
+                    try {
+                        val code = connection.responseCode
+                        if (code !in 200..299) throw IllegalStateException("GitHub ($repository) : HTTP $code")
+                        release = org.json.JSONObject(BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L))
+                        break
+                    } catch (error: Exception) {
+                        lastRepositoryError = error
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
-                val release = try {
-                    val code = connection.responseCode
-                    if (code !in 200..299) throw IllegalStateException("GitHub : HTTP $code")
-                    org.json.JSONObject(BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L))
-                } finally { connection.disconnect() }
-                val tag = release.optString("tag_name")
-                val assetList = release.optJSONArray("assets") ?: org.json.JSONArray()
+                val latestRelease = release ?: throw (lastRepositoryError
+                    ?: IllegalStateException("Aucune Release GitHub accessible."))
+                val tag = latestRelease.optString("tag_name")
+                val assetList = latestRelease.optJSONArray("assets") ?: org.json.JSONArray()
                 var apkUrl: String? = null
                 var apkDigest: String? = null
                 for (i in 0 until assetList.length()) {
                     val asset = assetList.optJSONObject(i) ?: continue
                     if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
                         val candidate = asset.optString("browser_download_url")
-                        val uri = runCatching { android.net.Uri.parse(candidate) }.getOrNull()
-                        apkUrl = candidate.takeIf {
-                            uri?.scheme == "https" &&
-                                uri.host?.equals("github.com", ignoreCase = true) == true &&
-                                uri.path?.startsWith("/shenri52/MeteoComparateur/releases/download/") == true
-                        }
+                        apkUrl = candidate.takeIf { UpdateSecurity.isAllowedReleaseAssetUrl(it) }
                         val digest = asset.optString("digest")
                         apkDigest = digest.removePrefix("sha256:").takeIf {
                             digest.startsWith("sha256:") && it.matches(Regex("[0-9a-fA-F]{64}"))

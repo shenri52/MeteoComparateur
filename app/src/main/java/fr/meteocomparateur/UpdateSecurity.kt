@@ -20,6 +20,18 @@ internal object UpdateSecurity {
         return false
     }
 
+    fun isAllowedReleaseAssetUrl(candidate: String?): Boolean {
+        if (candidate.isNullOrBlank()) return false
+        val uri = runCatching { java.net.URI(candidate) }.getOrNull() ?: return false
+        if (uri.scheme?.equals("https", ignoreCase = true) != true ||
+            uri.host?.equals("github.com", ignoreCase = true) != true ||
+            uri.userInfo != null || (uri.port != -1 && uri.port != 443)
+        ) return false
+        val path = uri.path ?: return false
+        return path.startsWith("/shenri52/MeteoComparateur/releases/download/") ||
+            path.startsWith("/shenri52/MeteoVerif/releases/download/")
+    }
+
     fun isValidSha256(value: String?): Boolean = value != null && sha256Pattern.matches(value)
 
     fun sha256File(file: File): String? = runCatching {
