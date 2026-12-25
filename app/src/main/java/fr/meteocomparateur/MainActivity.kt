@@ -395,7 +395,7 @@ class MainActivity : Activity() {
                 val displayInstant = forecast.precipitationDisplayInstant(name == "Infoclimat")
                     ?: return@mapNotNull null
                 if (forecast.precipitationIntervalSeconds != 3600L) return@mapNotNull null
-                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbability !in 0..100) {
+                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbability?.let { it in 0..100 } != true) {
                     return@mapNotNull null
                 }
                 displayInstant to forecast.rainExpected
