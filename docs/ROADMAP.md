@@ -2,20 +2,25 @@
 
 Mise à jour : 25 décembre 2026.
 
-Le dépôt GitHub a été renommé en `shenri52/MeteoVerif`. La Release de transition `v0.18.0` reste conservée sous son titre historique `MeteoComparateur v0.18.0`.
+Le dépôt GitHub et les références principales du projet utilisent désormais le nom MeteoVerif. Les anciennes Releases, leurs tags et leurs APK sont conservés dans l'historique.
 
 ## Reste à faire — MeteoVerif
 
-### Vérifications après renommage
-- [ ] Terminer le contrôle du contenu de `SHA256SUMS.txt` de la Release `v0.18.0` et le comparer au SHA-256 de l'APK.
-- [ ] Vérifier sur le téléphone HONOR que l'application installée trouve bien les Releases sur le nouveau dépôt et propose une mise à jour.
-- [ ] Contrôler les workflows, la compilation, les tests, les contrôles de sécurité et tous les liens après le renommage.
-- [ ] À la toute fin : inventorier les branches restantes, présenter la liste et supprimer les branches inutiles.
+1. Vérifier le contenu de `SHA256SUMS.txt` de la Release `v0.18.0` et le comparer à l'empreinte SHA-256 de l'APK.
+2. Tester sur le téléphone HONOR que l'application installée trouve bien les Releases sur le nouveau dépôt et propose la mise à jour.
+3. Préparer, publier et tester la nouvelle version `v0.18.1`, notamment la mise à jour depuis la version déjà installée.
+4. À la toute fin : inventorier les branches restantes, présenter la liste et supprimer uniquement les branches devenues inutiles.
 
 **Dernière Release publiée :**
 - Titre historique : `MeteoComparateur v0.18.0`
 - Tag : `v0.18.0`
 - [Consulter la Release](https://github.com/shenri52/MeteoVerif/releases/tag/v0.18.0)
+
+**Version en préparation :**
+- Titre prévu : `MeteoVerif v0.18.1`
+- Tag prévu : `v0.18.1`
+- Version Android : `0.18.1` — `versionCode 40`
+- Cette Release n'est pas encore prête à être publiée.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
 - Réexaminer les fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, notamment ICON-D2 et éventuellement ECMWF AIFS.
