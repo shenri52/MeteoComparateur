@@ -25,8 +25,7 @@ internal data class ForecastCardData(
     val precipitationDisplayAtStart: Boolean = false
 ) {
     // Normalize once; views and best-slot selection reuse these prepared values.
-    val precipitationMmValidated: Double? = precipitationMm
-        ?.takeIf { it.isFinite() && it >= 0.0 }
+    val precipitationMmValidated: Double? = WeatherValueValidation.nonNegative(precipitationMm)
     val precipitationMmForDisplay: Double? =
         precipitationMmValidated?.let { (it * 10.0).roundToInt() / 10.0 }
     val precipitationStartInstant: Instant? =
@@ -36,7 +35,7 @@ internal data class ForecastCardData(
     val precipitationIntervalSeconds: Long? =
         if (precipitationStartInstant != null && precipitationEndInstant != null)
             precipitationEndInstant.epochSecond - precipitationStartInstant.epochSecond else null
-    val precipitationProbabilityForDisplay: Int? = precipitationProbability?.takeIf { it in 0..100 }
+    val precipitationProbabilityForDisplay: Int? = WeatherValueValidation.percentageInt(precipitationProbability)
 
     // Business threshold uses the validated raw amount; rounding is presentation-only.
     val rainExpected: Boolean =
