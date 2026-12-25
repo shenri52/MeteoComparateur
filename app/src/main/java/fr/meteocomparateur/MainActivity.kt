@@ -436,6 +436,20 @@ class MainActivity : Activity() {
                 .thenBy { group -> group.mapNotNull { it.maxWindKmh }.maxOrNull() ?: Double.MAX_VALUE }
                 .thenBy { it.first().instant }).take(3)
 
+        fun addBestSlotCard(group: List<HourAssessment>, periodLabel: String) {
+        val minimumDry = group.minOf { it.dryModels }
+        val maximumWind = group.mapNotNull { it.maxWindKmh }.maxOrNull()
+        val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
+        val panel = card()
+        panel.addView(title(periodLabel, 15f).apply { setTextColor(blue) })
+        panel.addView(label("Au moins $minimumDry modèles sans pluie", 12f, ink, true))
+        panel.addView(label("Vent maximal prévu : ${maximumWind?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "indisponible"}", 12f, ink))
+        averageTemperature?.let {
+            panel.addView(label("Température moyenne indicative : ${String.format(Locale.FRANCE, "%.1f°", it)}", 12f, ink))
+        }
+        bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+
         if (windows.isEmpty()) {
             val empty = card()
             empty.addView(label("Aucun créneau d'au moins deux heures ne remplit actuellement les critères. Cela ne signifie pas qu'il est impossible de sortir : les conditions peuvent simplement être moins favorables ou certaines données manquer.", 12f, muted))
@@ -483,20 +497,6 @@ class MainActivity : Activity() {
             10f, muted
         ).apply { setPadding(0, dp(4), 0, 0) })
         bestSlotsContainer.addView(criteria, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
-    }
-
-    private fun addBestSlotCard(group: List<HourAssessment>, periodLabel: String) {
-        val minimumDry = group.minOf { it.dryModels }
-        val maximumWind = group.mapNotNull { it.maxWindKmh }.maxOrNull()
-        val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
-        val panel = card()
-        panel.addView(title(periodLabel, 15f).apply { setTextColor(blue) })
-        panel.addView(label("Au moins $minimumDry modèles sans pluie", 12f, ink, true))
-        panel.addView(label("Vent maximal prévu : ${maximumWind?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "indisponible"}", 12f, ink))
-        averageTemperature?.let {
-            panel.addView(label("Température moyenne indicative : ${String.format(Locale.FRANCE, "%.1f°", it)}", 12f, ink))
-        }
-        bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
 
     private fun maybeCheckForUpdates() {
