@@ -95,7 +95,7 @@ object MetNorwayClient {
                     WeatherValueValidation.finite(item.optDouble("temperatureC").takeIf { !item.isNull("temperatureC") }),
                     WeatherValueValidation.percentage(item.optDouble("humidityPercent").takeIf { !item.isNull("humidityPercent") }),
                     WeatherValueValidation.nonNegative(item.optDouble("windKmh").takeIf { !item.isNull("windKmh") }),
-                    WeatherValueValidation.nonNegative(item.optDouble("precipitationMm").takeIf { !item.isNull("precipitationMm") }),
+                    item.optDouble("precipitationMm").takeIf { !item.isNull("precipitationMm") },
                     WeatherValueValidation.nonNegative(item.optDouble("gustKmh").takeIf { !item.isNull("gustKmh") }),
                     item.optString("symbolCode").takeIf { !item.isNull("symbolCode") && it.isNotBlank() }
                 ))
@@ -106,7 +106,7 @@ object MetNorwayClient {
             temperatureC = WeatherValueValidation.finite(json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") }),
             humidityPercent = WeatherValueValidation.percentage(json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") }),
             windKmh = WeatherValueValidation.nonNegative(json.optDouble("windKmh").takeIf { !json.isNull("windKmh") }),
-            precipitationMm = WeatherValueValidation.nonNegative(json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") }),
+            precipitationMm = json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") },
             validAt = json.optString("validAt").takeIf { it.isNotBlank() && it != "null" }?.let {
                 try { Instant.parse(it) } catch (_: Exception) { null }
             },
@@ -170,7 +170,7 @@ object MetNorwayClient {
                         WeatherValueValidation.finite(details.optDouble("air_temperature").takeIf { details.has("air_temperature") }),
                         WeatherValueValidation.percentage(details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") }),
                         WeatherValueValidation.nonNegative(windMs?.times(3.6)),
-                        nextDetails?.let { values -> WeatherValueValidation.nonNegative(values.optDouble("precipitation_amount").takeIf { values.has("precipitation_amount") }) },
+                        nextDetails?.let { values -> values.optDouble("precipitation_amount").takeIf { values.has("precipitation_amount") } },
                         WeatherValueValidation.nonNegative(gustMs?.times(3.6)), symbolCode
                     ))
                 }
