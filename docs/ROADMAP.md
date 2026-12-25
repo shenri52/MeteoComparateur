@@ -1,27 +1,21 @@
-# Feuille de route — MeteoComparateur
+# Feuille de route — MeteoVerif
 
 Mise à jour : 25 décembre 2026.
 
-La Release de transition v0.18.0 (versionCode 39) est publiée et installée sur le téléphone HONOR. Elle accepte les adresses de l'ancien et du nouveau dépôt pour préparer le changement de nom.
+Le dépôt GitHub a été renommé en `shenri52/MeteoVerif`. La Release de transition `v0.18.0` reste conservée sous son titre historique `MeteoComparateur v0.18.0`.
 
-## Reste à faire — MeteoComparateur
+## Reste à faire — MeteoVerif
 
-### Dernier contrôle de la transition
-- [x] Installer v0.18.0 par-dessus l'application existante et confirmer la version sur le téléphone HONOR.
-- [ ] Lire et comparer le contenu de `SHA256SUMS.txt` avec le SHA-256 de l'APK. GitHub expose bien les deux fichiers et leurs empreintes d'assets, mais le contenu du fichier de sommes n'a pas encore pu être lu indépendamment.
-- [ ] Après le renommage, vérifier que l'application trouve la Release depuis le nouveau dépôt et qu'une mise à jour est proposée correctement.
+### Vérifications après renommage
+- [ ] Terminer le contrôle du contenu de `SHA256SUMS.txt` de la Release `v0.18.0` et le comparer au SHA-256 de l'APK.
+- [ ] Vérifier sur le téléphone HONOR que l'application installée trouve bien les Releases sur le nouveau dépôt et propose une mise à jour.
+- [ ] Contrôler les workflows, la compilation, les tests, les contrôles de sécurité et tous les liens après le renommage.
+- [ ] À la toute fin : inventorier les branches restantes, présenter la liste et supprimer les branches inutiles.
 
 **Dernière Release publiée :**
-- Titre : `MeteoComparateur v0.18.0`
+- Titre historique : `MeteoComparateur v0.18.0`
 - Tag : `v0.18.0`
-
-### Renommage en MeteoVerif
-- [x] Effectuer une recherche publique simple sur « MeteoVerif » et « Meteo Verif » : aucun projet portant exactement ce nom n'est clairement ressorti. Le projet distinct « Verif » (WFRT), outil en ligne de commande d'évaluation de prévisions, existe ; la mention de non-affiliation reste donc dans le README.
-- [ ] Renommer le dépôt GitHub `shenri52/MeteoComparateur` en `shenri52/MeteoVerif`. **Action ponctuelle à faire par le propriétaire dans GitHub :** Settings → General → Repository name → Rename. L'intégration GitHub disponible ici permet de gérer le code et les Pull Requests, mais n'expose pas l'opération administrative de renommage.
-- [ ] Une fois le dépôt renommé, actualiser les références restantes : nom affiché de l'application, README et documentation, workflows, liens, noms d'artefacts et APK, titres des futures Releases.
-- [ ] Préserver impérativement l'identifiant Android effectif `fr.meteocomparateur.debug`, le namespace/package Kotlin `fr.meteocomparateur`, la clé de signature, les tags et l'historique des Releases.
-- [ ] Contrôler les URL de mise à jour, les workflows, les contrôles de sécurité et la compilation sous le nouveau nom.
-- [ ] À la toute fin : inventorier les branches restantes, te présenter la liste et supprimer les branches inutiles.
+- [Consulter la Release](https://github.com/shenri52/MeteoVerif/releases/tag/v0.18.0)
 
 ## À étudier ultérieurement — ne pas traiter maintenant
 - Réexaminer les fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, notamment ICON-D2 et éventuellement ECMWF AIFS.
