@@ -2,63 +2,59 @@
 
 Mise à jour : 25 décembre 2026.
 
-## Reste à faire
+## Reste à faire — MeteoComparateur
 
-### Release v0.17.4 — correctifs d'affichage
-- [x] Correctifs du résumé et de la matrice intégrés (PR #88).
-- [x] Version 0.17.4 préparée et PR #89 fusionnée (versionCode 37).
-- [x] Build signé sur `main` réussi ; APK et rapport de dépendances générés.
-- [x] Scan des secrets sur `main` réussi.
-- [ ] Corriger durablement l'affichage des descriptions fournisseurs dans « À propos » : paragraphes sans URL longues et liens séparés (PR #93 en cours).
-- [x] Revue du diff de la correction effectuée ; la PR précédente (#92) a passé les tests Python, la compilation Android et le scan des secrets.
-- [ ] Vérifier les contrôles CI propres à la PR #93 avant fusion.
-- [ ] Fusionner la PR #93 après revue et contrôles réussis, puis vérifier le build signé sur `main`.
-- [ ] Publier la Release v0.17.4 avec APK et `SHA256SUMS.txt`.
-- [ ] Vérifier sur le HONOR que les six descriptions ne sont plus rognées et que la matrice est lisible.
+### Release v0.17.5 — intégrer les corrections de la PR #93
+- [x] PR #93 fusionnée : descriptions fournisseurs sans URL longues dans les paragraphes, liens séparés et cliquables.
+- [x] README : préciser que le projet est sans lien avec Verif (WFRT).
+- [x] Build signé sur `main` après fusion : tests Python/Kotlin, validation du keystore et compilation réussis.
+- [x] Scan complet des secrets sur `main` réussi.
+- [x] APK signé et rapport de dépendances générés.
+- [x] Release v0.17.4 déjà publiée avant la PR #93 : elle conserve son historique, mais son APK ne contient pas les changements de la PR #93.
+- [ ] Préparer la v0.17.5 (versionCode 38) et faire vérifier la PR, ses contrôles CI et le build signé sur `main`.
+- [ ] Publier la Release v0.17.5 avec APK et `SHA256SUMS.txt`.
+- [ ] Tester sur le HONOR : descriptions des six fournisseurs, alignements des boutons, matrice et affichage général.
 
-### Nouveau nom du projet
-- [x] Écarter « AvisTemps » et « Cielivio » : pistes abandonnées, notamment en raison de risques de proximité signalés.
-- [x] Retenir « MeteoVerif » comme nom du projet, sous réserve des vérifications officielles d'antériorité. Le nom exprime la comparaison et la vérification croisée des prévisions de plusieurs modèles ; il ne signifie pas que l'application certifie la météo réelle ou valide un modèle.
-- [x] Documenter l'absence de lien avec le projet Verif (WFRT), outil distinct d'évaluation de prévisions à partir d'observations. L'analyse fournie distingue également les descriptions de services MeteoIQ/meteoblue d'un nom de produit et relève MeteoCompare comme application concurrente au nom suffisamment éloigné.
-- [x] Sous-titre proposé : « Comparaison de modèles météo ».
-- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview, notamment les classes 9 et 42, puis vérifier `meteoverif.fr` et `meteoverif.com`. Les recherches Web, GitHub, Google Play et PyPI restent des contrôles préliminaires et ne remplacent pas ces vérifications.
-- [ ] Après validation et accord explicite, renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
-- [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant les tags et l'historique.
-- [ ] Vérifier les liens, workflows, compilation et publication sous le nouveau nom.
-
-### Validation utilisateur
-- [ ] Après publication de la v0.17.4, tester sur le HONOR : résumé, matrice 24 h, descriptions fournisseurs, détails horaires, meilleurs créneaux, localisation et mise à jour.
+### Renommage en MeteoVerif
+- [x] Nom retenu : **MeteoVerif**, sous réserve des vérifications officielles d'antériorité.
+- [x] Sous-titre retenu : « Comparaison de modèles météo ».
+- [x] README : mention explicite de l'absence de lien avec Verif (WFRT), outil distinct.
+- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview, notamment les classes 9 et 42, puis vérifier les domaines `meteoverif.fr` et `meteoverif.com`.
+- [ ] Préparer et publier d'abord une version de transition qui accepte l'ancienne et la nouvelle adresse GitHub pour la recherche des mises à jour.
+- [ ] Après publication de cette version, renommer le dépôt GitHub.
+- [ ] Mettre ensuite à jour toutes les références à l'ancien nom : nom affiché de l'application, documentation, workflows, liens, noms d'artefacts et d'APK, titres et fichiers des Releases lorsque possible.
+- [ ] Préserver l'identifiant Android effectif, la clé de signature, les tags et l'historique des Releases.
+- [ ] Vérifier les mises à jour automatiques, liens, workflows, compilation et publication sous le nouveau nom.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
-- [ ] Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, sans les intégrer au résumé ; inclure ICON-D2 et éventuellement ECMWF AIFS.
-- [ ] Étudier les horaires de marées uniquement si les données sont librement accessibles et peuvent être reliées à la ville sélectionnée.
-- [ ] Étudier un historique météo : données journalières du mois en cours, récapitulatif mensuel des trois derniers mois et recherche par date et ville.
+- [ ] Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, notamment ICON-D2 et éventuellement ECMWF AIFS.
+- [ ] Étudier les marées uniquement si les données sont gratuites et peuvent être reliées à la ville sélectionnée.
+- [ ] Étudier un historique météo : mois en cours, récapitulatif des trois derniers mois et recherche par date et ville.
 
 ## Terminé
-- [x] Release v0.17.3 publiée avec APK et `SHA256SUMS.txt` vérifiés.
-- [x] PR #88 fusionnée ; corrections d'affichage revues et tests Python, compilation Android et scan des secrets réussis.
-- [x] PR #89 fusionnée ; version 0.17.4 préparée.
-- [x] Build signé sur `main` après PR #89 réussi ; artifact APK disponible.
-- [x] Scan complet des secrets sur `main` après PR #89 réussi.
+- [x] Release v0.17.4 publiée avec APK et `SHA256SUMS.txt`. Elle reste inchangée ; les corrections de la PR #93 seront distribuées dans la v0.17.5.
+- [x] PR #88 : corrections du résumé, de la matrice et des textes explicatifs.
+- [x] PR #89 : préparation de la version 0.17.4.
+- [x] PR #93 : correction des descriptions et liens de la page « À propos », indépendance vis-à-vis de Verif (WFRT).
+- [x] Build signé et scan complet des secrets réussis sur `main` après la PR #93.
+- [x] Fonctionnalité de fiabilité statistique supprimée ; aucun retour prévu.
 - [x] README clarifié sur le caractère personnel et indépendant du projet et l'absence de licence générale de réutilisation.
-- [x] Meilleurs créneaux : périodes continues d'au moins 2 h, critères explicités et algorithme conservé.
-- [x] Fonctionnalité de fiabilité statistique supprimée ; branches précédentes nettoyées.
 
-## Étapes à suivre à chaque nouvelle Release
+## Les étapes à suivre à chaque nouvelle Release
 
 **A — Assistant**
 1. Terminer les modifications et effectuer une revue complète du code.
 2. Exécuter les tests et contrôles de sécurité ; ne fusionner qu'après réussite.
-3. Préparer la version et vérifier le versionCode.
-4. Confirmer le build signé sur `main` et vérifier l'APK généré.
-5. Fournir le tag et le titre exacts de la Release.
+3. Préparer la version et vérifier le `versionCode`.
+4. Vérifier le build signé sur `main` et l'APK généré.
+5. Donner le tag et le titre exacts de la Release.
 
 **B — Utilisateur**
-1. Créer la Release GitHub avec le tag et le titre fournis.
+1. Créer et publier la Release GitHub avec le tag et le titre fournis.
 2. Laisser GitHub Actions joindre automatiquement l'APK et `SHA256SUMS.txt` ; ne pas téléverser l'APK manuellement.
-3. Vérifier la présence des deux fichiers.
+3. Vérifier que les deux fichiers sont présents.
 
-**C — Validation finale**
-1. Installer la version publiée sur le HONOR.
-2. Vérifier les écrans et fonctions concernés.
-3. Signaler les anomalies ; après validation, mettre à jour la feuille de route.
+**C — Assistant puis utilisateur**
+1. Vérifier les fichiers publiés et la somme SHA-256.
+2. Demander le test sur le téléphone HONOR seulement lorsque la version publiée est prête.
+3. Après le retour du test, corriger si nécessaire et mettre à jour cette feuille de route.
