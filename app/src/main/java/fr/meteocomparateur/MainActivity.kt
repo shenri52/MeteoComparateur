@@ -1336,7 +1336,7 @@ class MainActivity : Activity() {
                     forecast.precipitationStartAt?.let(Instant::parse)
                 }.getOrNull() ?: return@mapNotNull null
                 val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
-                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.1 }
                     ?: return@mapNotNull null
                 if (hour in 0..23) hour to amount else null
             }.toMap()
