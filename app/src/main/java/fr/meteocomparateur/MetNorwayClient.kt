@@ -103,10 +103,10 @@ object MetNorwayClient {
         }
         return ProviderCurrent(
             provider = json.optString("provider", "MET Norway"),
-            temperatureC = json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") },
-            humidityPercent = json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") },
-            windKmh = json.optDouble("windKmh").takeIf { !json.isNull("windKmh") },
-            precipitationMm = json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") },
+            temperatureC = WeatherValueValidation.finite(json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") }),
+            humidityPercent = WeatherValueValidation.percentage(json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") }),
+            windKmh = WeatherValueValidation.nonNegative(json.optDouble("windKmh").takeIf { !json.isNull("windKmh") }),
+            precipitationMm = WeatherValueValidation.nonNegative(json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") }),
             validAt = json.optString("validAt").takeIf { it.isNotBlank() && it != "null" }?.let {
                 try { Instant.parse(it) } catch (_: Exception) { null }
             },
