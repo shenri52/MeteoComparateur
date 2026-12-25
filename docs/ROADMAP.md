@@ -10,7 +10,8 @@ Mise à jour : 25 décembre 2026.
 - [x] Build signé sur `main` réussi ; APK et rapport de dépendances générés.
 - [x] Scan des secrets sur `main` réussi.
 - [ ] Corriger durablement l'affichage des descriptions fournisseurs dans « À propos » : paragraphes sans URL longues et liens séparés (PR #93 en cours).
-- [x] Revue du diff de la PR #93 effectuée ; tests Python, compilation Android et scan des secrets sur la PR réussis.
+- [x] Revue du diff de la correction effectuée ; la PR précédente (#92) a passé les tests Python, la compilation Android et le scan des secrets.
+- [ ] Vérifier les contrôles CI propres à la PR #93 avant fusion.
 - [ ] Fusionner la PR #93 après revue et contrôles réussis, puis vérifier le build signé sur `main`.
 - [ ] Publier la Release v0.17.4 avec APK et `SHA256SUMS.txt`.
 - [ ] Vérifier sur le HONOR que les six descriptions ne sont plus rognées et que la matrice est lisible.
