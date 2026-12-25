@@ -1326,8 +1326,8 @@ class MainActivity : Activity() {
             }
             val t = withinHorizon.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
             val p = values.filter { forecast ->
-                val intervalEnd = try { Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey) } catch (_: Exception) { null }
-                val intervalStart = try { forecast.precipitationStartAt?.let(Instant::parse) } catch (_: Exception) { null }
+                val intervalStart = forecast.precipitationStartInstant
+                val intervalEnd = forecast.precipitationEndInstant
                 intervalStart != null && intervalEnd != null &&
                     !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
                     intervalStart.isBefore(intervalEnd)
