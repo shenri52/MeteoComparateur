@@ -392,10 +392,10 @@ class MainActivity : Activity() {
         // Les créneaux réutilisent les signaux pluie déjà normalisés dans ForecastCardData.
         val rainByProvider = hourlySources.associate { (name, forecasts) ->
             name to forecasts.mapNotNull { forecast ->
-                val displayInstant = forecast.precipitationDisplayInstant(name == "Infoclimat")
+                val displayInstant = forecast.precipitationDisplayInstant()
                     ?: return@mapNotNull null
                 if (forecast.precipitationIntervalSeconds != 3600L) return@mapNotNull null
-                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbability?.let { it in 0..100 } != true) {
+                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbabilityForDisplay == null) {
                     return@mapNotNull null
                 }
                 displayInstant to forecast.rainExpected
@@ -959,7 +959,7 @@ class MainActivity : Activity() {
                 infoclimatForecasts = InfoclimatClient.fetchCached(this, latitude, longitude)
                     .filter { !it.validAt.isBefore(periodStart) && !it.validAt.isAfter(periodEnd.plusSeconds(3 * 3600L)) }
                     .map {
-                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString(), it.validAt.minusSeconds(10800).toString())
+                        ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent, it.windKmh, it.precipitationMm, null, null, "Cumul de pluie sur 3 h", it.validAt.toString(), null, it.validAt.toString(), it.validAt.minusSeconds(10800).toString(), precipitationDisplayAtStart = true)
                     }
                 if (infoclimatForecasts.isEmpty()) infoclimatStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -1009,7 +1009,7 @@ class MainActivity : Activity() {
             try {
                 val met = MetNorwayClient.fetchCached(this, latitude, longitude)
                 metNorwayForecasts = met.hourly.filter { !it.validAt.isBefore(periodStart) && it.validAt.isBefore(periodEnd.plusSeconds(3 * 3600L)) }.map {
-                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString(), it.validAt.toString())
+                    ForecastCardData(formatHour(it.validAt, timezone), it.temperatureC, it.humidityPercent?.roundToInt(), it.windKmh, it.precipitationMm, null, null, metNorwayDescription(it.symbolCode), it.validAt.toString(), it.gustKmh, it.validAt.plusSeconds(3600).toString(), it.validAt.toString(), precipitationDisplayAtStart = true)
                 }
                 if (metNorwayForecasts.isEmpty()) metNorwayStatus = "Aucune échéance exploitable."
             } catch (error: Exception) {
@@ -1144,7 +1144,7 @@ class MainActivity : Activity() {
         item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 9f, ink))
         item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
         if (!compact) item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
-        item.addView(label("Pluie : ${formatPrecipitationMm(data.precipitationMmForDisplay) ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
+        item.addView(label("Pluie : ${formatPrecipitationMm(data.precipitationMmForDisplay) ?: data.precipitationProbabilityForDisplay?.let { "$it %" } ?: "—"}", 9f, ink))
         data.description?.let {
             item.addView(label(it, 10f, muted).apply {
                 if (compact) {
@@ -1193,7 +1193,7 @@ class MainActivity : Activity() {
                     !intervalStart.isBefore(intervalEnd)
                 ) return@mapNotNull null
                 val amount = forecast.precipitationMmForDisplay
-                val hasProbability = forecast.precipitationProbability?.let { it in 0..100 } == true
+                val hasProbability = forecast.precipitationProbabilityForDisplay != null
                 if (amount == null && !hasProbability) null
                 else RainInterval(intervalStart, intervalEnd, amount, forecast.rainExpected)
             }
@@ -1383,7 +1383,7 @@ class MainActivity : Activity() {
         private val rainValues = sources.map { (name, forecasts) ->
             forecasts.mapNotNull { forecast ->
                 val isInfoclimat = name == "Infoclimat"
-                val displayInstant = forecast.precipitationDisplayInstant(isInfoclimat)
+                val displayInstant = forecast.precipitationDisplayInstant()
                     ?: return@mapNotNull null
                 val expectedDuration = if (isInfoclimat) 10800L else 3600L
                 if (forecast.precipitationIntervalSeconds != expectedDuration) return@mapNotNull null
@@ -1401,7 +1401,7 @@ class MainActivity : Activity() {
         // identique à l'heure de la carte de détail. Infoclimat reste au début de sa fenêtre 3 h.
         private val rainAmounts = sources.map { (name, forecasts) ->
             forecasts.mapNotNull { forecast ->
-                val displayInstant = forecast.precipitationDisplayInstant(name == "Infoclimat")
+                val displayInstant = forecast.precipitationDisplayInstant()
                     ?: return@mapNotNull null
                 val hour = ((displayInstant.epochSecond - start.epochSecond) / 3600L).toInt()
                 val amount = forecast.precipitationMmForDisplay ?: return@mapNotNull null
@@ -1695,7 +1695,8 @@ class MainActivity : Activity() {
         val slotKey: String = time,
         val gustKmh: Double? = null,
         val precipitationEndAt: String? = null,
-        val precipitationStartAt: String? = null
+        val precipitationStartAt: String? = null,
+        val precipitationDisplayAtStart: Boolean = false
     ) {
         // Normalisation unique à la création : toutes les vues et les créneaux réutilisent ces valeurs.
         val precipitationMmForDisplay: Double? = precipitationMm
@@ -1708,15 +1709,12 @@ class MainActivity : Activity() {
         val precipitationIntervalSeconds: Long? =
             if (precipitationStartInstant != null && precipitationEndInstant != null)
                 precipitationEndInstant.epochSecond - precipitationStartInstant.epochSecond else null
+        val precipitationProbabilityForDisplay: Int? = precipitationProbability?.takeIf { it in 0..100 }
         val rainExpected: Boolean =
             (precipitationMmForDisplay?.let { it >= 0.1 } == true) ||
-                (precipitationProbability?.let { it in 40..100 } == true)
+                (precipitationProbabilityForDisplay?.let { it >= 40 } == true)
 
-        fun precipitationDisplayInstant(isThreeHourAccumulation: Boolean): Instant? =
-            if (isThreeHourAccumulation || precipitationStartAt == slotKey) {
-                precipitationStartInstant
-            } else {
-                precipitationEndInstant
-            }
+        fun precipitationDisplayInstant(): Instant? =
+            if (precipitationDisplayAtStart) precipitationStartInstant else precipitationEndInstant
     }
 }
