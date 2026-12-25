@@ -9,7 +9,7 @@ Mise à jour : 25 décembre 2026.
 - [ ] Après publication, installer la Release sur le HONOR et contrôler le résumé, la matrice 24 h, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
 
 ### Trouver un nouveau nom — priorité suivante
-- [ ] Trouver un nom réellement distinctif, de préférence inventé, et vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques. Écarter les noms trop génériques ou proches de services existants ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
+- [ ] Continuer la recherche d'un nom réellement distinctif, de préférence inventé. Première évaluation : « MaMeteo » est trop générique et déjà employé dans l'univers météo ; « Meteodiff » est abandonné ; « Met'Infos » reste à écarter provisoirement, car il est descriptif (météo + informations) et très proche de « METinfos », nom déjà utilisé par une entreprise de services numériques sans lien météo. Vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques pour tout nouveau candidat ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
 - [ ] Après validation du nom, renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature.
 - [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags et l'historique autant que possible.
 - [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.
