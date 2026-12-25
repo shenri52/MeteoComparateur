@@ -1286,7 +1286,7 @@ class MainActivity : Activity() {
     private fun renderComparison(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         comparisonContainer.removeAllViews()
         val availableSources = sources.count { (_, forecasts) ->
-            forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMm != null || it.humidityPercent != null }
+            forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMmValidated != null || it.precipitationProbabilityForDisplay != null || it.humidityPercent != null }
         }
         comparisonContainer.addView(label(
             "Sources disponibles : ${availableSources}/${sources.size}",
