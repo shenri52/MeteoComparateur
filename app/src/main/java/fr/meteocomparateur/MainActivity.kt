@@ -723,7 +723,8 @@ class MainActivity : Activity() {
             setHorizontallyScrolling(false)
             maxLines = Int.MAX_VALUE
             breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
-            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_FULL
+            // Conserve les mots entiers : retour à la ligne sans césure automatique.
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
         }
         val sourcePanel = card()
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
