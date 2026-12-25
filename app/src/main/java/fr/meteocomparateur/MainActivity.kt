@@ -1444,7 +1444,7 @@ class MainActivity : Activity() {
                     if (hasRain) {
                         if (temperatureText != null) cursor += gap
                         paint.color = Color.rgb(15, 105, 220)
-                        val radius = dp(3.5f).toFloat()
+                        val radius = dp(4).toFloat()
                         val centerX = cursor + dropWidth / 2f
                         val centerY = cellTop + dp(18)
                         val drop = Path().apply {
