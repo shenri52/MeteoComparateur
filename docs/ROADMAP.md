@@ -4,12 +4,18 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
-### Validation de la v0.17.3
+### Correctifs demandés — préparation de la v0.17.4
+- [x] Code corrigé : « Pluie signalée » apparaît avant « Pluie prévue » dans le résumé.
+- [x] Code corrigé : dans la matrice, l'ordre vertical est température, goutte, puis quantité en mm ; la goutte et la quantité sont centrées.
+- [x] Code corrigé : justification et retour à la ligne renforcés pour les descriptions des six fournisseurs.
+- [ ] Vérification visuelle sur téléphone : confirmer que les six descriptions restent entièrement visibles et que la matrice est lisible, sans texte rogné.
+
+### Validation utilisateur
 - [x] Release GitHub v0.17.3 publiée avec le tag `v0.17.3` ; APK et `SHA256SUMS.txt` présents et vérifiés.
-- [ ] Tester la v0.17.3 sur le HONOR : résumé, matrice 24 h, détails horaires, meilleurs créneaux, localisation et mise à jour.
+- [ ] Après publication de la prochaine version, tester sur le HONOR : résumé, matrice 24 h, descriptions fournisseurs, détails horaires, meilleurs créneaux, localisation et mise à jour.
 
 ### Trouver un nouveau nom — priorité suivante
-- [ ] Continuer la recherche d'un nom réellement distinctif, de préférence inventé. Première évaluation : « MaMeteo » est trop générique et déjà employé dans l'univers météo ; « Meteodiff » est abandonné ; « Met'Infos » reste à écarter provisoirement, car il est descriptif et proche de « METinfos » ; « Mltitemps » est à examiner avec prudence, car il évoque fortement « MultiTemps », déjà utilisé pour un service de feuilles de temps et un outil/nom de jeu ; « AvisTemps » n'a pas fait ressortir d'occurrence exacte notable dans les premières recherches, mais reste assez descriptif et sa disponibilité n'est pas établie. Ces deux dernières pistes ne sont donc ni validées ni déclarées disponibles. Vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques pour tout candidat ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
+- [ ] Approfondir « AvisTemps » : les recherches web élargies n'ont pas fait ressortir d'application météo, de dépôt GitHub ou d'utilisation notable sous ce nom exact. Cela ne confirme ni la disponibilité des domaines `.fr`/`.com`, ni l'absence d'antériorité de marque ; les vérifications officielles AFNIC/RDAP et INPI restent à effectuer. Le nom reste une piste, non une validation. Pour les autres candidats : « MaMeteo » est trop générique ; « Meteodiff » est abandonné ; « Met'Infos » est écarté provisoirement (descriptif et proche de « METinfos ») ; « Mltitemps » reste à examiner avec prudence (proximité avec « MultiTemps »).
 - [ ] Après validation du nom, renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature.
 - [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags et l'historique autant que possible.
 - [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.

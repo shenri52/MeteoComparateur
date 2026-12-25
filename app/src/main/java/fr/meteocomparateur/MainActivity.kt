@@ -719,6 +719,11 @@ class MainActivity : Activity() {
             gravity = Gravity.START
             textAlignment = View.TEXT_ALIGNMENT_GRAVITY
             justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+            // Force le retour à la ligne dans les longues descriptions et les URL.
+            setHorizontallyScrolling(false)
+            maxLines = Int.MAX_VALUE
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_FULL
         }
         val sourcePanel = card()
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1210,9 +1215,9 @@ class MainActivity : Activity() {
         panel.addView(title("En bref · prochaines 6 heures", 15f).apply { setTextColor(blue) })
         panel.addView(label(temperatureSummary, 12f, ink))
         temperatureSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
+        rainSignalSummary?.let { panel.addView(label(it, 11f, ink, true)) }
         panel.addView(label(rainSummary, 12f, ink))
         rainSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
-        rainSignalSummary?.let { panel.addView(label(it, 11f, ink, true)) }
         panel.addView(label(windSummary, 12f, ink))
         windSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
         comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1411,15 +1416,12 @@ class MainActivity : Activity() {
                     if (rainValues[modelIndex][hourIndex] == true) {
                         paint.color = Color.rgb(15, 105, 220)
                         val amount = rainAmounts[modelIndex][hourIndex]
-                        val centerY = cellBottom - dp(8)
                         val radius = dp(4).toFloat()
                         paint.textSize = dp(7).toFloat()
                         val amountText = amount?.let { "${String.format(Locale.FRANCE, "%.1f", it)} mm" }
-                        val textWidth = amountText?.let { paint.measureText(it) } ?: 0f
-                        val gap = if (amountText != null) dp(3).toFloat() else 0f
-                        val groupWidth = if (amountText != null) radius * 2f + gap + textWidth else radius * 2f
-                        val groupLeft = (left + right - groupWidth) / 2f
-                        val centerX = groupLeft + radius
+                        // La lecture verticale est volontaire : température, goutte, puis quantité.
+                        val centerX = (left + right) / 2f
+                        val centerY = if (amountText != null) cellBottom - dp(13) else cellBottom - dp(8)
                         val drop = Path().apply {
                             moveTo(centerX, centerY - radius)
                             cubicTo(centerX + radius * 0.55f, centerY - radius * 0.25f,
@@ -1431,9 +1433,9 @@ class MainActivity : Activity() {
                         canvas.drawPath(drop, paint)
                         amountText?.let { text ->
                             paint.color = ink
-                            paint.textAlign = Paint.Align.LEFT
+                            paint.textAlign = Paint.Align.CENTER
                             paint.textSize = dp(7).toFloat()
-                            canvas.drawText(text, groupLeft + radius * 2f + gap, cellBottom - dp(4), paint)
+                            canvas.drawText(text, centerX, cellBottom - dp(1), paint)
                         }
                     }
                 }
