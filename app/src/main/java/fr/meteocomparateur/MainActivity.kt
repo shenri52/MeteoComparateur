@@ -1110,14 +1110,24 @@ class MainActivity : Activity() {
                 if (amount == null && probability == null) null else Triple(amount, probability, intervalStart)
             }
             if (intervals.isEmpty()) null else {
-                val total = intervals.mapNotNull { it.first }.sum()
                 val rainReported = intervals.any { (amount, probability, _) ->
                     amount?.let { it >= 0.1 } == true || probability?.let { it >= 40 } == true
                 }
+                val hasCompleteAmount = intervals.all { it.first != null } &&
+                    intervals.sumOf { (_, _, intervalStart) ->
+                        val matching = forecasts.firstOrNull { forecast ->
+                            runCatching { forecast.precipitationStartAt?.let(Instant::parse) }.getOrNull() == intervalStart
+                        }
+                        val end = matching?.let {
+                            runCatching { it.precipitationEndAt?.let(Instant::parse) }.getOrNull()
+                        }
+                        end?.let { java.time.Duration.between(intervalStart, it).seconds } ?: 0L
+                    } == 6L * 3600L
+                val total = if (hasCompleteAmount) intervals.mapNotNull { it.first }.sum() else null
                 Triple(name, total, rainReported)
             }
         }
-        val rainValuesByModel = rainDataByModel.map { it.second }
+        val rainValuesByModel = rainDataByModel.mapNotNull { it.second }
         val rainReportedCount = rainDataByModel.count { it.third }
         val rainAvailableCount = rainDataByModel.size
         val rainSummary = when {
