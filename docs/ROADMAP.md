@@ -4,17 +4,11 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire — MeteoComparateur
 
-### Validation v0.17.5
-- [x] Corrections de la page « À propos » intégrées (PR #93) : descriptions sans URL longues et liens séparés et cliquables.
-- [x] Préparation v0.17.5 (versionCode 38) revue et fusionnée (PR #94).
-- [x] Contrôles de la PR réussis : build Android, audit dépendances/permissions et scan des secrets.
-- [x] Sur `main` : build signé, tests Python/Kotlin, validation du keystore et scan complet des secrets réussis.
-- [x] Release GitHub **v0.17.5 publiée** avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
-- [ ] Confirmer le test sur le téléphone HONOR : textes des six fournisseurs, liens, alignement des boutons, matrice et affichage général.
-
 ### Renommage en MeteoVerif
 - [x] Nom retenu : **MeteoVerif** ; sous-titre : « Comparaison de modèles météo ».
 - [x] README : mention explicite de l'absence de lien avec Verif (WFRT), outil distinct.
+- [x] Release v0.17.5 publiée avec APK et `SHA256SUMS.txt`.
+- [x] Test de la v0.17.5 confirmé sur le téléphone HONOR.
 - [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview (classes 9 et 42), puis vérifier les domaines `meteoverif.fr` et `meteoverif.com`.
 - [ ] Préparer et publier d'abord une version de transition acceptant l'ancienne et la nouvelle adresse GitHub pour la recherche des mises à jour.
 - [ ] Après publication de cette version, renommer le dépôt GitHub.
