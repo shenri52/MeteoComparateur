@@ -7,9 +7,9 @@ La Release de transition v0.18.0 (versionCode 39) est publiée. Le workflow de p
 ## Reste à faire — MeteoComparateur
 
 ### Vérification de la transition v0.18.0
-- [ ] Installer v0.18.0 par-dessus l'application existante sur le téléphone HONOR, sans désinstaller l'ancienne version.
-- [ ] Confirmer que l'application s'installe, s'ouvre et conserve les données.
-- [ ] Terminer la vérification de l'APK et de sa somme SHA-256, puis valider le mécanisme de mise à jour avant le renommage.
+- [x] Installer v0.18.0 par-dessus l'application existante sur le téléphone HONOR : installation confirmée le 25 décembre 2026.
+- [x] Confirmer le passage de l'application en version 0.18.0 sur le téléphone.
+- [ ] Terminer la vérification du contenu de `SHA256SUMS.txt` et valider le mécanisme de mise à jour après renommage, avant de considérer la transition entièrement terminée.
 
 **Release publiée :**
 - Titre : `MeteoComparateur v0.18.0`
