@@ -1407,8 +1407,12 @@ class MainActivity : Activity() {
                 val isInfoclimat = name == "Infoclimat"
                 if (isInfoclimat && duration != 10800L) return@mapNotNull null
                 if (!isInfoclimat && duration != 3600L) return@mapNotNull null
-                val firstHour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
-                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                // Les modèles horaires datent le cumul à la fin de l'intervalle,
+                // comme l'heure affichée dans le détail. Infoclimat fournit un cumul 3 h
+                // qui reste positionné au début de sa fenêtre.
+                val displayInstant = if (isInfoclimat) intervalStart else intervalEnd
+                val firstHour = ((displayInstant.epochSecond - start.epochSecond) / 3600L).toInt()
+                val amount = forecast.precipitationMmForDisplay
                 val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
                 val rainy = (amount?.let { it >= 0.1 } == true) || (!isInfoclimat && probability?.let { it >= 40 } == true)
                 if (amount == null && probability == null) {
@@ -1421,16 +1425,19 @@ class MainActivity : Activity() {
                 }
             }.flatten().toMap()
         }
-        // La quantité est affichée au début de son intervalle : pour Infoclimat,
-        // il s'agit du cumul complet sur 3 h, et non d'une quantité par heure.
-        private val rainAmounts = sources.map { (_, forecasts) ->
+        // Les modèles horaires sont affichés à l'heure de fin de leur cumul,
+        // identique à l'heure de la carte de détail. Infoclimat reste au début de sa fenêtre 3 h.
+        private val rainAmounts = sources.map { (name, forecasts) ->
             forecasts.mapNotNull { forecast ->
                 val intervalStart = runCatching {
                     forecast.precipitationStartAt?.let(Instant::parse)
                 }.getOrNull() ?: return@mapNotNull null
-                val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
-                val amount = forecast.precipitationMmForDisplay
-                    ?: return@mapNotNull null
+                val intervalEnd = runCatching {
+                    Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
+                }.getOrNull() ?: return@mapNotNull null
+                val displayInstant = if (name == "Infoclimat") intervalStart else intervalEnd
+                val hour = ((displayInstant.epochSecond - start.epochSecond) / 3600L).toInt()
+                val amount = forecast.precipitationMmForDisplay ?: return@mapNotNull null
                 if (hour in 0..23) hour to amount else null
             }.toMap()
         }
