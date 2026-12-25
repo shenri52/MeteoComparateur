@@ -85,7 +85,7 @@ class MainActivity : Activity() {
             val pendingResult = goAsync()
             worker.execute {
                 val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-                val verifiedFile = java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk")
+                val verifiedFile = java.io.File(cacheDir, "updates/MeteoVerif-update-install.apk")
                 var verifiedUri: android.net.Uri? = null
                 var failureMessage: String? = null
                 try {
@@ -178,10 +178,10 @@ class MainActivity : Activity() {
         header.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_brand_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Icône Météo Comparateur"
+            contentDescription = "Icône MeteoVerif"
         }, LinearLayout.LayoutParams(dp(56), dp(48)))
         val brandText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), 0, 0, 0) }
-        brandText.addView(title("Météo Comparateur", 15f).apply {
+        brandText.addView(title("MeteoVerif", 15f).apply {
             setTextColor(blue); includeFontPadding = false; maxLines = 1; isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
@@ -496,7 +496,7 @@ class MainActivity : Activity() {
                         connectTimeout = 12000
                         readTimeout = 20000
                         setRequestProperty("Accept", "application/vnd.github+json")
-                        setRequestProperty("User-Agent", "MeteoComparateur-Android")
+                        setRequestProperty("User-Agent", "MeteoVerif-Android")
                     }
                     try {
                         val code = connection.responseCode
@@ -568,10 +568,10 @@ class MainActivity : Activity() {
     private fun downloadUpdate(url: String, expectedSha256: String) {
         try {
             val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
-                .setTitle("Météo Comparateur")
+                .setTitle("MeteoVerif")
                 .setDescription("Téléchargement de la mise à jour")
                 .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "MeteoComparateur-update.apk")
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "MeteoVerif-update.apk")
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
             val id = manager.enqueue(request)
             getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
@@ -620,7 +620,7 @@ class MainActivity : Activity() {
         val installed = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return
         val manager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
         val uri = manager.getUriForDownloadedFile(downloadId) ?: return
-        val verificationFile = java.io.File(cacheDir, "MeteoComparateur-update-cleanup.apk")
+        val verificationFile = java.io.File(cacheDir, "MeteoVerif-update-cleanup.apk")
         val copied = runCatching {
             contentResolver.openInputStream(uri)?.use { input ->
                 verificationFile.outputStream().use { output ->
@@ -643,7 +643,7 @@ class MainActivity : Activity() {
         if (downloaded != null && downloaded.packageName == packageName &&
             downloaded.versionCode <= installed.versionCode) {
             manager.remove(downloadId)
-            runCatching { java.io.File(cacheDir, "updates/MeteoComparateur-update-install.apk").delete() }
+            runCatching { java.io.File(cacheDir, "updates/MeteoVerif-update-install.apk").delete() }
             prefs.edit().remove("update_download_id").remove("pending_update_uri")
                 .remove("update_permission_prompted").remove("update_expected_sha256").apply()
         }
@@ -692,14 +692,14 @@ class MainActivity : Activity() {
         rootLayout.removeAllViews()
         rootLayout.addView(aboutScroll)
         val header = card().apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(10), dp(10)) }
-        header.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Icône Météo Comparateur" }, LinearLayout.LayoutParams(dp(48), dp(44)))
-        header.addView(title("Météo Comparateur", 15f).apply { setTextColor(blue); maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+        header.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Icône MeteoVerif" }, LinearLayout.LayoutParams(dp(48), dp(44)))
+        header.addView(title("MeteoVerif", 15f).apply { setTextColor(blue); maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
         header.addView(TextView(this).apply { text = "‹"; textSize = 30f; setTextColor(blue); gravity = Gravity.CENTER; contentDescription = "Retour"; setOnClickListener { rootLayout.removeAllViews(); rootLayout.addView(mainScrollView) } }, LinearLayout.LayoutParams(dp(42), dp(44)))
         pageContent.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
         pageContent.addView(label("À propos", 22f, ink, true).apply { setPadding(0, 0, 0, dp(12)) })
         val identity = card().apply { gravity = Gravity.CENTER_HORIZONTAL }
-        identity.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Logo Météo Comparateur" }, LinearLayout.LayoutParams(dp(92), dp(78)).apply { bottomMargin = dp(6) })
-        identity.addView(label("Météo Comparateur", 18f, blue, true).apply { gravity = Gravity.CENTER })
+        identity.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Logo MeteoVerif" }, LinearLayout.LayoutParams(dp(92), dp(78)).apply { bottomMargin = dp(6) })
+        identity.addView(label("MeteoVerif", 18f, blue, true).apply { gravity = Gravity.CENTER })
         identity.addView(label("Compare les prévisions de six modèles sur les prochaines 24 heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
         pageContent.addView(identity, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val privacy = card()
@@ -712,7 +712,7 @@ class MainActivity : Activity() {
         val developer = card()
         developer.addView(label("Développement", 15f, blue, true))
         developer.addView(label("Samuel HENRI • développement IA", 12f, ink).apply { setPadding(0, dp(4), 0, dp(4)) })
-        developer.addView(TextView(this).apply { text = "Dépôt GitHub : github.com/shenri52/MeteoComparateur"; textSize = 12f; setTextColor(blue); setPadding(0, dp(4), 0, dp(4)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance(); setOnClickListener { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/shenri52/MeteoComparateur"))) } })
+        developer.addView(TextView(this).apply { text = "Dépôt GitHub : github.com/shenri52/MeteoVerif"; textSize = 12f; setTextColor(blue); setPadding(0, dp(4), 0, dp(4)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance(); setOnClickListener { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/shenri52/MeteoVerif"))) } })
         developer.addView(Button(this).apply { text = "Vérifier les mises à jour"; isAllCaps = false; textSize = 12f; setTextColor(Color.WHITE); background = rounded(blue, 12); minHeight = 0; minimumHeight = 0; setPadding(dp(8), 0, dp(8), 0); setOnClickListener { checkForUpdates() } }, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(8) })
         pageContent.addView(developer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
         pageContent.addView(sectionTitle("Fournisseurs météo et licences"))
