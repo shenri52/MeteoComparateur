@@ -1699,9 +1699,10 @@ class MainActivity : Activity() {
         val precipitationDisplayAtStart: Boolean = false
     ) {
         // Normalisation unique à la création : toutes les vues et les créneaux réutilisent ces valeurs.
-        val precipitationMmForDisplay: Double? = precipitationMm
+        val precipitationMmValidated: Double? = precipitationMm
             ?.takeIf { it.isFinite() && it >= 0.0 }
-            ?.let { (it * 10.0).roundToInt() / 10.0 }
+        val precipitationMmForDisplay: Double? =
+            precipitationMmValidated?.let { (it * 10.0).roundToInt() / 10.0 }
         val precipitationStartInstant: Instant? =
             runCatching { Instant.parse(precipitationStartAt ?: slotKey) }.getOrNull()
         val precipitationEndInstant: Instant? =
@@ -1710,8 +1711,9 @@ class MainActivity : Activity() {
             if (precipitationStartInstant != null && precipitationEndInstant != null)
                 precipitationEndInstant.epochSecond - precipitationStartInstant.epochSecond else null
         val precipitationProbabilityForDisplay: Int? = precipitationProbability?.takeIf { it in 0..100 }
+        // Le seuil métier porte sur la quantité validée non arrondie ; l'arrondi ne sert qu'à l'affichage.
         val rainExpected: Boolean =
-            (precipitationMmForDisplay?.let { it >= 0.1 } == true) ||
+            (precipitationMmValidated?.let { it >= 0.1 } == true) ||
                 (precipitationProbabilityForDisplay?.let { it >= 40 } == true)
 
         fun precipitationDisplayInstant(): Instant? =
