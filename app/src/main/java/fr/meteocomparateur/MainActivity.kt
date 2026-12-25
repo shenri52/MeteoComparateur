@@ -1414,7 +1414,7 @@ class MainActivity : Activity() {
                 val firstHour = ((displayInstant.epochSecond - start.epochSecond) / 3600L).toInt()
                 val amount = forecast.precipitationMmForDisplay
                 val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
-                val rainy = (amount?.let { it >= 0.1 } == true) || (!isInfoclimat && probability?.let { it >= 40 } == true)
+                val rainy = (amount?.let { it > 0.0 } == true) || (!isInfoclimat && probability?.let { it >= 40 } == true)
                 if (amount == null && probability == null) {
                     emptyList()
                 } else {
@@ -1729,7 +1729,10 @@ class MainActivity : Activity() {
         val gustKmh: Double? = null,
         val precipitationEndAt: String? = null,
         val precipitationStartAt: String? = null,
-        // Valeur canonique validée une fois ; ne pas appliquer de seuil d'affichage ici.
-        val precipitationMmForDisplay: Double? = precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+        // Valeur canonique validée et arrondie une seule fois à 0,1 mm.
+        // Toutes les vues réutilisent cette valeur, sans nouvel arrondi ni seuil d'affichage.
+        val precipitationMmForDisplay: Double? = precipitationMm
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+            ?.let { (it * 10.0).roundToInt() / 10.0 }
     )
 }
