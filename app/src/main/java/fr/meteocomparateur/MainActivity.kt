@@ -370,7 +370,7 @@ class MainActivity : Activity() {
     private fun renderBestSlotsContent() {
         bestSlotsContainer.removeAllViews()
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
-        bestSlotsContainer.addView(label("Périodes de deux heures ou plus repérées à partir des prévisions disponibles.", 12f, muted)
+        bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)
             .apply { setPadding(0, 0, 0, dp(8)) })
 
         val hourlySources = latestForecastSources.filter { it.first != "Infoclimat" }
@@ -452,7 +452,7 @@ class MainActivity : Activity() {
                 val averageTemperature = group.mapNotNull { it.averageTemperature }.takeIf { it.isNotEmpty() }?.average()
                 val panel = card()
                 panel.addView(title(periodLabel, 16f).apply { setTextColor(blue) })
-                panel.addView(label("Modèles sans pluie : au moins $minimumDry par heure", 12f, ink, true))
+                panel.addView(label("Au moins $minimumDry modèles sans pluie", 12f, ink, true))
                 panel.addView(label("Vent maximal prévu : ${maximumWind?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "indisponible"}", 12f, ink))
                 averageTemperature?.let {
                     panel.addView(label("Température moyenne indicative : ${String.format(Locale.FRANCE, "%.1f°", it)}", 12f, ink))
@@ -460,10 +460,17 @@ class MainActivity : Activity() {
                 bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
             }
         }
-        bestSlotsContainer.addView(label(
-            "Repérage indicatif : au moins 3 modèles horaires disponibles, au moins 75 % sans pluie (seuil de 0,1 mm et probabilité de pluie inférieure à 40 % lorsqu'elle est fournie), et au moins 3 modèles avec vent renseigné, vent maximal inférieur ou égal à 30 km/h. Infoclimat GFS n'est pas compté dans ce calcul car ses précipitations sont des cumuls sur 3 heures.",
+        val criteria = card().apply { setPadding(dp(12), dp(10), dp(12), dp(10)) }
+        criteria.addView(label("Critères de repérage :", 11f, ink, true))
+        criteria.addView(label(
+            "• Au moins 3 modèles horaires disponibles.\n• Au moins 75 % des modèles sans pluie (seuil de 0,1 mm et probabilité inférieure à 40 % lorsqu'elle est fournie).\n• Au moins 3 modèles avec vent renseigné et vent maximal inférieur ou égal à 30 km/h.",
             10f, muted
-        ).apply { setPadding(0, dp(8), 0, dp(12)) })
+        ).apply { setPadding(0, dp(4), 0, dp(4)) })
+        criteria.addView(label(
+            "Infoclimat GFS n'est pas compté dans ce calcul car ses précipitations sont des cumuls sur 3 heures.",
+            10f, muted
+        ).apply { setPadding(0, dp(4), 0, 0) })
+        bestSlotsContainer.addView(criteria, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
     }
 
     private fun maybeCheckForUpdates() {
@@ -688,7 +695,10 @@ class MainActivity : Activity() {
         pageContent.addView(identity, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val privacy = card()
         privacy.addView(title("Confidentialité", 15f).apply { setTextColor(blue) })
-        privacy.addView(label("Pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ARPEGE, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink))
+        privacy.addView(label("Pour calculer les prévisions, les coordonnées de la ville choisie (ou de votre position si vous utilisez cette fonction) sont transmises aux services météo interrogés : Open-Meteo (AROME, ARPEGE, ICON et UKMO), Infoclimat et MET Norway. Ces services reçoivent également les informations techniques habituelles de connexion, notamment votre adresse IP. Aucune position n’est collectée en arrière-plan.", 12f, ink).apply {
+            gravity = Gravity.START
+            justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+        })
         pageContent.addView(privacy, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val developer = card()
         developer.addView(label("Développement", 15f, blue, true))
@@ -698,7 +708,17 @@ class MainActivity : Activity() {
         pageContent.addView(developer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
         pageContent.addView(sectionTitle("Fournisseurs météo et licences"))
         val sourceTitle = TextView(this).apply { textSize = 14f; setTextColor(blue); setTypeface(null, Typeface.BOLD); setPadding(0, dp(8), 0, dp(4)) }
-        val sourceDescription = TextView(this).apply { textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(8)); autoLinkMask = android.text.util.Linkify.WEB_URLS; linksClickable = true; setLinkTextColor(blue); movementMethod = android.text.method.LinkMovementMethod.getInstance() }
+        val sourceDescription = TextView(this).apply {
+            textSize = 12f
+            setTextColor(ink)
+            setPadding(0, 0, 0, dp(8))
+            autoLinkMask = android.text.util.Linkify.WEB_URLS
+            linksClickable = true
+            setLinkTextColor(blue)
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            gravity = Gravity.START
+            justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+        }
         val sourcePanel = card()
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription)
@@ -710,13 +730,11 @@ class MainActivity : Activity() {
                 "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs"
             ),
             listOf(
-                "ARPEGE Europe" to "Modèle ARPEGE Europe de Météo-France, distribué par Open-Meteo. Résolution d'environ 11 km, prévisions horaires jusqu'à 4 jours et actualisation toutes les 6 heures. Il complète AROME HD (environ 1,5 km) par une vision à échelle européenne. Aucune clé ni aucun compte à créer.\n\nAttribution : Météo-France et Open-Meteo. Données sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api"
+                "ARPEGE Europe" to "Modèle ARPEGE Europe de Météo-France, distribué par Open-Meteo. Résolution d'environ 11 km, prévisions horaires jusqu'à 4 jours et actualisation toutes les 6 heures. Il complète AROME HD (environ 1,5 km) par une vision à échelle européenne. Aucune clé ni aucun compte à créer.\n\nAttribution : Météo-France et Open-Meteo. Données sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
+                "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont fournies sous forme de cumuls sur 3 heures, horodatés à la fin de chaque intervalle. Ils ne sont pas directement comparables aux cumuls horaires des autres modèles.\n\nConditions d'accès : usage raisonnable et non commercial, moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels, conserve les réponses en cache et identifie Infoclimat comme fournisseur des prévisions.\n\nAPI et conditions : infoclimat.fr/api-previsions-meteo.html"
             ),
             listOf(
-                "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont fournies sous forme de cumuls sur 3 heures, horodatés à la fin de chaque intervalle. Ils ne sont pas directement comparables aux cumuls horaires des autres modèles.\n\nConditions d'accès : usage raisonnable et non commercial, moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels, conserve les réponses en cache et identifie Infoclimat comme fournisseur des prévisions.\n\nAPI et conditions : infoclimat.fr/api-previsions-meteo.html",
-                "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService"
-            ),
-            listOf(
+                "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService",
                 "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
             )
         )
@@ -1061,34 +1079,47 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun displayModelName(name: String): String = when (name) {
+        "Météo-France" -> "AROME HD"
+        "ARPEGE" -> "ARPEGE Europe"
+        "DWD / ICON EU" -> "ICON EU"
+        "Infoclimat" -> "GFS (Infoclimat)"
+        "MET Norway" -> "MET Norway"
+        "UKMO Global" -> "UKMO Global"
+        else -> name
+    }
+
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         val horizonEnd = start.plusSeconds(6L * 3600L)
 
-        val rainAvailability = sources.mapNotNull { (name, forecasts) ->
-            val rainData = forecasts.mapNotNull rainForecast@{ forecast ->
+        // Cumuls de précipitations par modèle sur les six prochaines heures.
+        // Les fenêtres doivent être complètes et contenues dans l'horizon affiché.
+        val rainTotalsByModel = sources.mapNotNull { (name, forecasts) ->
+            val amounts = forecasts.mapNotNull { forecast ->
                 val intervalStart = runCatching {
                     Instant.parse(forecast.precipitationStartAt ?: forecast.slotKey)
-                }.getOrNull() ?: return@rainForecast null
+                }.getOrNull() ?: return@mapNotNull null
                 val intervalEnd = runCatching {
                     Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
-                }.getOrNull() ?: return@rainForecast null
-                // Count only complete precipitation windows contained in the six-hour summary.
-                if (intervalStart.isBefore(start) || intervalEnd.isAfter(horizonEnd) || !intervalStart.isBefore(intervalEnd)) return@rainForecast null
-
-                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
-                val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
-                if (amount == null && probability == null) return@rainForecast null
-                (amount?.let { it >= 0.1 } == true) || (probability?.let { it >= 40 } == true)
+                }.getOrNull() ?: return@mapNotNull null
+                if (intervalStart.isBefore(start) || intervalEnd.isAfter(horizonEnd) ||
+                    !intervalStart.isBefore(intervalEnd)
+                ) return@mapNotNull null
+                forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
             }
-            if (rainData.isEmpty()) null else name to rainData.any { it }
+            if (amounts.isEmpty()) null else name to amounts.sum()
         }
-        val rainCount = rainAvailability.count { it.second }
+        val rainValuesByModel = rainTotalsByModel.map { it.second }
         val rainSummary = when {
-            rainAvailability.isEmpty() -> "Pluie : données insuffisantes pour les prochaines heures."
-            rainCount == 0 -> "Aucune pluie significative signalée par les modèles renseignés."
-            rainCount == rainAvailability.size -> "Pluie signalée par tous les modèles renseignés (${rainCount}/${rainAvailability.size})."
-            else -> "Pluie signalée par ${rainCount}/${rainAvailability.size} modèles renseignés."
+            rainValuesByModel.isEmpty() -> "Pluie prévue : données insuffisantes."
+            rainValuesByModel.maxOrNull()!! - rainValuesByModel.minOrNull()!! < 0.05 ->
+                "Pluie prévue : ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.average())} mm."
+            else ->
+                "Pluie prévue : ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.minOrNull())} à ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.maxOrNull())} mm selon les modèles."
         }
+        val rainSpreadSummary = if (rainValuesByModel.size >= 2) {
+            "Écart max. entre modèles : ${String.format(Locale.FRANCE, "%.1f", (rainValuesByModel.maxOrNull() ?: 0.0) - (rainValuesByModel.minOrNull() ?: 0.0))} mm."
+        } else null
 
         val temperaturesByHour = sources.flatMap { (_, forecasts) ->
             forecasts.mapNotNull { forecast ->
@@ -1110,30 +1141,38 @@ class MainActivity : Activity() {
             .filter { it.size >= 2 }
             .map { values -> (values.maxOrNull() ?: 0.0) - (values.minOrNull() ?: 0.0) }
             .maxOrNull()
-        val agreementSummary = when {
-            maximumModelSpread == null -> "Accord entre modèles : pas assez de valeurs communes pour comparer."
-            maximumModelSpread <= 2.0 -> "Les modèles sont assez proches sur la température (écart maximal ${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
-            else -> "Les températures divergent selon les modèles (écart maximal ${String.format(Locale.FRANCE, "%.1f", maximumModelSpread)} °C)."
+        val temperatureSpreadSummary = maximumModelSpread?.let {
+            "Écart max. entre modèles : ${String.format(Locale.FRANCE, "%.1f", it)} °C."
         }
 
-        val windValues = sources.flatMap { (_, forecasts) ->
+        val windByHour = sources.flatMap { (_, forecasts) ->
             forecasts.mapNotNull { forecast ->
                 val validAt = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
                     ?: return@mapNotNull null
                 if (validAt.isBefore(start) || !validAt.isBefore(horizonEnd)) return@mapNotNull null
-                forecast.windKmh?.takeIf { it.isFinite() && it >= 0.0 }
+                val value = forecast.windKmh?.takeIf { it.isFinite() && it >= 0.0 }
+                    ?: return@mapNotNull null
+                validAt to value
             }
-        }
+        }.groupBy({ it.first }, { it.second })
+        val windSpread = windByHour.values.filter { it.size >= 2 }
+            .maxOfOrNull { (it.maxOrNull() ?: 0.0) - (it.minOrNull() ?: 0.0) }
+        val windValues = windByHour.values.flatten()
         val windSummary = windValues.maxOrNull()?.let {
             "Vent maximal prévu : ${String.format(Locale.FRANCE, "%.0f", it)} km/h."
         } ?: "Vent : données insuffisantes."
+        val windSpreadSummary = windSpread?.let {
+            "Écart max. entre modèles : ${String.format(Locale.FRANCE, "%.0f", it)} km/h."
+        }
 
         val panel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
         panel.addView(title("En bref · prochaines 6 heures", 15f).apply { setTextColor(blue) })
-        panel.addView(label(rainSummary, 12f, ink, true))
         panel.addView(label(temperatureSummary, 12f, ink))
+        temperatureSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
         panel.addView(label(windSummary, 12f, ink))
-        panel.addView(label(agreementSummary, 11f, muted))
+        windSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
+        panel.addView(label(rainSummary, 12f, ink))
+        rainSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
         comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
@@ -1191,16 +1230,10 @@ class MainActivity : Activity() {
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
-            val shortName = when (name) {
-                "Météo-France" -> "Météo-France"
-                "ARPEGE" -> "ARPEGE"
-                "DWD / ICON EU" -> "ICON"
-                else -> name
-            }
-            tableRow(listOf(shortName, temp, rain, wind), shaded = index % 2 == 1)
+            tableRow(listOf(displayModelName(name), temp, rain, wind), shaded = index % 2 == 1)
         }
         comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-        comparisonContainer.addView(sectionTitle("Évolution des températures"))
+        comparisonContainer.addView(sectionTitle("Évolution du temps sur 24 heures"))
         val matrixCard = card().apply { setPadding(dp(8), dp(10), dp(8), dp(10)) }
         val zone = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
             .getString("timezone", "Europe/Paris") ?: "Europe/Paris"
@@ -1211,7 +1244,7 @@ class MainActivity : Activity() {
         matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
         matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
         matrixCard.addView(label(
-            "Couleur de fond : température. Point bleu : pluie prévue. Pour Infoclimat, les points couvrent les 3 heures concernées par le cumul GFS ; ils ne représentent pas trois cumuls horaires distincts.",
+            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul GFS ; elles ne représentent pas trois cumuls horaires distincts.",
             10f, muted
         ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
         comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1227,22 +1260,12 @@ class MainActivity : Activity() {
             Color.rgb(145, 90, 190), Color.rgb(40, 150, 190), Color.rgb(190, 105, 150)
         )
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val labelWidth = dp(68).toFloat()
+        private val labelWidth = dp(100).toFloat()
         private val cellWidth = dp(46).toFloat()
         private val headerHeight = dp(30).toFloat()
         private val rowHeight = dp(42).toFloat()
         private val hours = (0 until 24).map { start.plusSeconds(it * 3600L) }
-        private val names = sources.map { (name, _) ->
-            when (name) {
-                "Météo-France" -> "AROME"
-                "ARPEGE" -> "ARPEGE"
-                "DWD / ICON EU" -> "ICON"
-                "Infoclimat" -> "GFS"
-                "MET Norway" -> "MET"
-                "UKMO Global" -> "UKMO"
-                else -> name.take(8)
-            }
-        }
+        private val names = sources.map { (name, _) -> displayModelName(name) }
         private val temperatureValues = sources.map { (_, forecasts) ->
             forecasts.mapNotNull { forecast ->
                 val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull() ?: return@mapNotNull null
@@ -1276,6 +1299,19 @@ class MainActivity : Activity() {
                         .map { it to rainy }
                 }
             }.flatten().toMap()
+        }
+        // La quantité est affichée au début de son intervalle : pour Infoclimat,
+        // il s'agit du cumul complet sur 3 h, et non d'une quantité par heure.
+        private val rainAmounts = sources.map { (_, forecasts) ->
+            forecasts.mapNotNull { forecast ->
+                val intervalStart = runCatching {
+                    Instant.parse(forecast.precipitationStartAt ?: forecast.slotKey)
+                }.getOrNull() ?: return@mapNotNull null
+                val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                    ?: return@mapNotNull null
+                if (hour in 0..23) hour to amount else null
+            }.toMap()
         }
         private val allTemperatures = temperatureValues.flatMap { it.values }
         private val minTemperature = allTemperatures.minOrNull() ?: 0.0
@@ -1332,7 +1368,25 @@ class MainActivity : Activity() {
                     }
                     if (rainValues[modelIndex][hourIndex] == true) {
                         paint.color = Color.rgb(15, 105, 220)
-                        canvas.drawCircle((left + right) / 2f, cellBottom - dp(6), dp(3).toFloat(), paint)
+                        val centerX = left + dp(7)
+                        val centerY = cellBottom - dp(8)
+                        val radius = dp(4).toFloat()
+                        val drop = Path().apply {
+                            moveTo(centerX, centerY - radius)
+                            cubicTo(centerX + radius * 0.55f, centerY - radius * 0.25f,
+                                centerX + radius, centerY + radius * 0.3f, centerX, centerY + radius)
+                            cubicTo(centerX - radius, centerY + radius * 0.3f,
+                                centerX - radius * 0.55f, centerY - radius * 0.25f, centerX, centerY - radius)
+                            close()
+                        }
+                        canvas.drawPath(drop, paint)
+                        rainAmounts[modelIndex][hourIndex]?.let { amount ->
+                            paint.color = ink
+                            paint.textAlign = Paint.Align.LEFT
+                            paint.textSize = dp(7).toFloat()
+                            canvas.drawText(String.format(Locale.FRANCE, "%.1f", amount), left + dp(13), cellBottom - dp(4), paint)
+                            canvas.drawText("mm", left + dp(29), cellBottom - dp(4), paint)
+                        }
                     }
                 }
             }
