@@ -5,15 +5,18 @@ Mise à jour : 25 décembre 2026.
 ## Reste à faire
 
 ### Préparation et publication de la v0.17.2
-- [ ] Vérifier les contrôles CI sur la branche de préparation, puis fusionner la version Android 0.17.2 (versionCode 35).
+- [ ] Terminer les contrôles CI de la PR #80 et fusionner la version Android 0.17.2 (versionCode 35).
 - [ ] Vérifier sur main le build signé et le scan de sécurité.
 - [ ] Créer la Release GitHub v0.17.2 (à faire par l'utilisateur) et vérifier la présence de l'APK et de SHA256SUMS.txt.
-- [ ] Après publication seulement, installer la Release sur le HONOR et contrôler le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
+- [ ] Après publication, installer la Release sur le HONOR et contrôler le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
 
-## À étudier ultérieurement — ne pas traiter pour le moment
-- [ ] Choisir un nom distinctif pour l'application, puis renommer l'application Android et le dépôt GitHub ensemble. Pistes à examiner : « Météo Plurielle » et « Météo Croisée ». « Météo Balance » reste possible mais évoque aussi des stations météo de la marque Balance Meteo.
-- [ ] Étudier ICON-D2 et éventuellement ECMWF AIFS, sans élargir le résumé tant que leur intérêt n'est pas confirmé.
-- [ ] Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, sans les intégrer au résumé.
+### Changement rapide de nom — priorité suivante
+- [ ] Choisir entre « Meteodiff », « Météo Plurielle » et une autre proposition après vérification des applications, dépôts GitHub, domaines et marques proches.
+- [ ] Renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android de l'application afin de préserver les mises à jour sur l'installation existante.
+- [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.
+
+## À étudier ultérieurement — ne pas traiter maintenant
+- [ ] Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, sans les intégrer au résumé ; inclure l'étude d'ICON-D2 et éventuellement ECMWF AIFS.
 - [ ] Étudier les horaires de marées uniquement si les données sont librement accessibles et peuvent être reliées à la ville sélectionnée.
 - [ ] Étudier un historique météo : données journalières pour le mois en cours, récapitulatif mensuel des trois derniers mois pour la ville sélectionnée et recherche par date et ville.
 
@@ -29,8 +32,8 @@ Mise à jour : 25 décembre 2026.
 ## Étapes à suivre à chaque nouvelle Release
 
 **A — Assistant**
-1. Terminer les changements, relire le code et exécuter les tests.
-2. Vérifier le scan de sécurité.
+1. Terminer les changements et effectuer la relecture complète du code.
+2. Exécuter les tests et vérifier le scan de sécurité.
 3. Préparer la version, puis confirmer le build signé sur main, la cohérence du tag et l'augmentation de versionCode.
 
 **B — Utilisateur**
