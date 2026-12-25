@@ -2,26 +2,24 @@
 
 Mise à jour : 25 décembre 2026.
 
+La v0.18.0 (versionCode 39) est préparée. Les tests, contrôles de sécurité et build sur `main` sont réussis. La publication de la Release peut être lancée.
+
 ## Reste à faire — MeteoComparateur
 
-### Version de transition v0.18.0 — renommage MeteoVerif
-- [x] Test de la v0.17.5 confirmé sur le téléphone HONOR.
-- [x] Compatibilité préparée dans le mécanisme de mise à jour : recherche du dépôt MeteoVerif puis repli sur MeteoComparateur.
-- [x] Validation des URL APK limitée aux Releases GitHub des deux dépôts ; tests unitaires ajoutés.
-- [x] PR #98 revue et fusionnée.
-- [ ] Préparer la v0.18.0 (versionCode 39), puis réussir les tests, contrôles de sécurité et build signé sur `main`.
-- [ ] Publier la Release de transition **v0.18.0** avec APK et `SHA256SUMS.txt`.
-- [ ] Vérifier la Release et le mécanisme de mise à jour avant tout renommage.
+### Version de transition v0.18.0
+- [ ] Publier la Release GitHub avec l'APK signé et `SHA256SUMS.txt`.
+- [ ] Vérifier les fichiers publiés et le fonctionnement du mécanisme de mise à jour avant le renommage.
+
+**Informations de publication :**
+- Titre : `MeteoComparateur v0.18.0`
+- Tag : `v0.18.0`
 
 ### Renommage en MeteoVerif
-- [x] Nom retenu : **MeteoVerif** ; sous-titre : « Comparaison de modèles météo ».
-- [x] README : mention explicite de l'absence de lien avec Verif (WFRT), outil distinct.
-- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview (classes 9 et 42), puis vérifier les domaines `meteoverif.fr` et `meteoverif.com`.
-- [ ] Après publication et vérification de la version de transition, renommer le dépôt GitHub.
-- [ ] Mettre à jour toutes les références à l'ancien nom : nom affiché de l'application, documentation, workflows, liens, noms d'artefacts et d'APK, titres et fichiers des Releases lorsque possible.
+- [ ] Vérifier « MeteoVerif » et « Meteo Verif » dans les bases officielles INPI et EUIPO/TMview (classes 9 et 42), ainsi que les domaines `meteoverif.fr` et `meteoverif.com`.
+- [ ] Après validation de la transition et des vérifications officielles, renommer le dépôt GitHub et actualiser toutes les références à l'ancien nom (application, documentation, workflows, liens, artefacts, APK et Releases lorsque possible).
 - [ ] Préserver l'identifiant Android effectif, la clé de signature, les tags et l'historique des Releases.
-- [ ] Vérifier les mises à jour automatiques, les liens, les workflows, la compilation et la publication sous le nouveau nom.
-- [ ] À la toute fin seulement : faire l'inventaire des branches restantes et supprimer les branches devenues inutiles.
+- [ ] Vérifier les mises à jour automatiques, les liens, les workflows et la compilation sous le nouveau nom.
+- [ ] À la toute fin : inventorier les branches restantes, te présenter la liste et supprimer les branches inutiles.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
 - Réexaminer les trois fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, notamment ICON-D2 et éventuellement ECMWF AIFS.
@@ -33,16 +31,15 @@ Mise à jour : 25 décembre 2026.
 **A — Assistant**
 1. Terminer les modifications et effectuer une revue complète du code.
 2. Exécuter les tests et contrôles de sécurité ; ne fusionner qu'après réussite.
-3. Préparer la version et vérifier le `versionCode`.
-4. Vérifier le build signé sur `main` et l'APK généré.
-5. Fournir le tag et le titre exacts de la Release.
+3. Vérifier la version, le `versionCode` et le build signé sur `main`.
+4. Vérifier que le workflow de publication est prêt.
+5. Fournir systématiquement le **titre exact** et le **tag exact** de la Release.
 
 **B — Utilisateur**
-1. Créer et publier la Release GitHub avec le tag et le titre fournis.
-2. Laisser GitHub Actions joindre automatiquement l'APK et `SHA256SUMS.txt` ; ne pas téléverser l'APK manuellement.
-3. Vérifier que les deux fichiers sont présents.
+1. Créer et publier la Release GitHub avec le titre et le tag fournis.
+2. Laisser GitHub Actions joindre automatiquement l'APK signé et `SHA256SUMS.txt` ; ne pas téléverser l'APK manuellement.
 
 **C — Assistant puis utilisateur**
-1. Vérifier les fichiers publiés et la somme SHA-256.
-2. Faire le test sur le téléphone HONOR uniquement lorsque la version publiée est prête.
-3. Après le retour du test, corriger si nécessaire et mettre à jour cette feuille de route.
+1. Vérifier la Release, les deux fichiers et la somme SHA-256.
+2. Confirmer que la version est prête pour le test sur le téléphone HONOR.
+3. Après le retour du test, corriger si nécessaire et actualiser cette feuille de route.
