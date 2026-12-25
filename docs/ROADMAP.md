@@ -4,15 +4,13 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire — MeteoComparateur
 
-### Release v0.17.5
+### Validation v0.17.5
 - [x] Corrections de la page « À propos » intégrées (PR #93) : descriptions sans URL longues et liens séparés et cliquables.
-- [x] README : préciser que le projet est indépendant et sans lien avec Verif (WFRT).
-- [x] Préparation de la v0.17.5 (versionCode 38) revue et fusionnée (PR #94).
+- [x] Préparation v0.17.5 (versionCode 38) revue et fusionnée (PR #94).
 - [x] Contrôles de la PR réussis : build Android, audit dépendances/permissions et scan des secrets.
-- [x] Sur `main` : build signé réussi, tests Python/Kotlin et validation du keystore réussis ; scan complet des secrets réussi.
-- [x] APK signé et rapport de dépendances générés.
-- [ ] Publier la Release **v0.17.5** avec l'APK et `SHA256SUMS.txt`.
-- [ ] Après publication, tester sur le téléphone HONOR : textes des six fournisseurs, liens, alignement des boutons, matrice et affichage général.
+- [x] Sur `main` : build signé, tests Python/Kotlin, validation du keystore et scan complet des secrets réussis.
+- [x] Release GitHub **v0.17.5 publiée** avec `MeteoComparateur.apk` et `SHA256SUMS.txt`.
+- [ ] Confirmer le test sur le téléphone HONOR : textes des six fournisseurs, liens, alignement des boutons, matrice et affichage général.
 
 ### Renommage en MeteoVerif
 - [x] Nom retenu : **MeteoVerif** ; sous-titre : « Comparaison de modèles météo ».
