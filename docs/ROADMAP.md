@@ -6,25 +6,23 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 
 ## Reste à faire — MeteoVerif
 
-1. À la toute fin : inventorier les branches restantes, présenter la liste et supprimer uniquement les branches devenues inutiles.
+Aucune tâche active. L'application est utilisée telle quelle en attendant que de nouveaux besoins prioritaires émergent.
 
 **Dernière Release publiée et testée :**
 - Titre : `MeteoVerif v0.18.1`
 - Tag : `v0.18.1`
 - Version Android : `0.18.1` — `versionCode 40`
 - Installation sur le téléphone HONOR confirmée.
-- Mise à jour déclenchée depuis « Vérifier les mises à jour » dans l'application : fonctionnement confirmé après le renommage du dépôt.
+- Mise à jour déclenchée depuis « Vérifier les mises à jour » dans l'application : fonctionnement confirmé.
 - [Consulter la Release](https://github.com/shenri52/MeteoVerif/releases/tag/v0.18.1)
 
 **Vérification historique de la Release v0.18.0 :**
-- L'empreinte SHA-256 de l'APK correspond à celle inscrite dans `SHA256SUMS.txt`.
-- Vérification confirmée en comparant l'empreinte GitHub du fichier de sommes (102 octets) à celle du contenu attendu généré par `sha256sum`.
+- Empreinte SHA-256 de l'APK vérifiée avec le fichier `SHA256SUMS.txt`.
 
-## À étudier ultérieurement — ne pas traiter maintenant
+## Évolutions potentielles — à étudier uniquement si tu le souhaites
 
-- Réexaminer les fournisseurs précédemment retirés pour un éventuel ajout au détail horaire uniquement, notamment ICON-D2 et éventuellement ECMWF AIFS.
-- Étudier les marées uniquement si les données sont gratuites et peuvent être reliées à la ville sélectionnée.
-- Étudier un historique météo : mois en cours, récapitulatif des trois derniers mois et recherche par date et ville.
+- **Historique météo :** étudier une intégration à partir de l'API climatologique Météo-France, selon les choix et limites déjà examinés. Ne pas lancer ce chantier sans demande explicite.
+- D'autres besoins prioritaires pourront être ajoutés après utilisation de l'application.
 
 ## Les étapes à suivre à chaque nouvelle Release
 
