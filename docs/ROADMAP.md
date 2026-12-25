@@ -2,15 +2,16 @@
 
 Mise à jour : 25 décembre 2026.
 
-La v0.18.0 (versionCode 39) est préparée. Les tests, contrôles de sécurité et build sur `main` sont réussis. La publication de la Release peut être lancée.
+La Release de transition v0.18.0 (versionCode 39) est publiée. Le workflow de publication a réussi et GitHub a joint l'APK signé ainsi que `SHA256SUMS.txt`.
 
 ## Reste à faire — MeteoComparateur
 
-### Version de transition v0.18.0
-- [ ] Publier la Release GitHub avec l'APK signé et `SHA256SUMS.txt`.
-- [ ] Vérifier les fichiers publiés et le fonctionnement du mécanisme de mise à jour avant le renommage.
+### Vérification de la transition v0.18.0
+- [ ] Installer v0.18.0 par-dessus l'application existante sur le téléphone HONOR, sans désinstaller l'ancienne version.
+- [ ] Confirmer que l'application s'installe, s'ouvre et conserve les données.
+- [ ] Terminer la vérification de l'APK et de sa somme SHA-256, puis valider le mécanisme de mise à jour avant le renommage.
 
-**Informations de publication :**
+**Release publiée :**
 - Titre : `MeteoComparateur v0.18.0`
 - Tag : `v0.18.0`
 
