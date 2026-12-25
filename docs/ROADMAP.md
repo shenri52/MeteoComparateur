@@ -6,8 +6,10 @@ Le dépôt GitHub et les références principales du projet utilisent désormais
 
 ## Reste à faire — MeteoVerif
 
-- Corriger et valider l'alignement horaire des quantités de pluie entre le résumé et le détail.
-- Vérifier les tests, la compilation et les contrôles de sécurité avant la Release.
+- Terminer la revue et les vérifications de la PR #110 : préparation unique des données météo, validation des valeurs, récupération des caches invalides et actualisation cohérente des fournisseurs.
+- Après fusion, vérifier les contrôles sur `main` et le build signé.
+- Préparer puis publier la Release `MeteoVerif v0.18.2` (tag `v0.18.2`), puis vérifier son APK et son empreinte SHA-256.
+- Effectuer le test final sur le téléphone HONOR après validation complète.
 
 L'application reste volontairement limitée à ses fonctions actuelles : aucune évolution fonctionnelle supplémentaire n'est prévue.
 
