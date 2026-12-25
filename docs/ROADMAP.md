@@ -5,11 +5,11 @@ Mise à jour : 25 décembre 2026.
 ## Reste à faire
 
 ### Validation de la v0.17.3
-- [ ] Créer et publier la Release GitHub v0.17.3 avec le tag `v0.17.3`, puis vérifier la présence de l'APK et de `SHA256SUMS.txt`.
-- [ ] Après publication, installer la Release sur le HONOR et contrôler le résumé, la matrice 24 h, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
+- [x] Release GitHub v0.17.3 publiée avec le tag `v0.17.3` ; APK et `SHA256SUMS.txt` présents et vérifiés.
+- [ ] Tester la v0.17.3 sur le HONOR : résumé, matrice 24 h, détails horaires, meilleurs créneaux, localisation et mise à jour.
 
 ### Trouver un nouveau nom — priorité suivante
-- [ ] Continuer la recherche d'un nom réellement distinctif, de préférence inventé. Première évaluation : « MaMeteo » est trop générique et déjà employé dans l'univers météo ; « Meteodiff » est abandonné ; « Met'Infos » reste à écarter provisoirement, car il est descriptif (météo + informations) et très proche de « METinfos », nom déjà utilisé par une entreprise de services numériques sans lien météo. Vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques pour tout nouveau candidat ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
+- [ ] Continuer la recherche d'un nom réellement distinctif, de préférence inventé. Première évaluation : « MaMeteo » est trop générique et déjà employé dans l'univers météo ; « Meteodiff » est abandonné ; « Met'Infos » reste à écarter provisoirement, car il est descriptif et proche de « METinfos » ; « Mltitemps » est à examiner avec prudence, car il évoque fortement « MultiTemps », déjà utilisé pour un service de feuilles de temps et un outil/nom de jeu ; « AvisTemps » n'a pas fait ressortir d'occurrence exacte notable dans les premières recherches, mais reste assez descriptif et sa disponibilité n'est pas établie. Ces deux dernières pistes ne sont donc ni validées ni déclarées disponibles. Vérifier les applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques pour tout candidat ; aucune disponibilité juridique ne sera présumée sans recherche de similitudes.
 - [ ] Après validation du nom, renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature.
 - [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags et l'historique autant que possible.
 - [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.
@@ -20,6 +20,7 @@ Mise à jour : 25 décembre 2026.
 - [ ] Étudier un historique météo : données journalières pour le mois en cours, récapitulatif mensuel des trois derniers mois pour la ville sélectionnée et recherche par date et ville.
 
 ## Terminé
+- [x] Release v0.17.3 publiée avec l'APK et le fichier `SHA256SUMS.txt` ; fichiers vérifiés.
 - [x] Release v0.17.2 publiée avec l'APK et le fichier `SHA256SUMS.txt`.
 - [x] PR #84 fusionnée : version Android 0.17.3 (versionCode 36) préparée ; tests Python/Kotlin, compilation Android, audit des dépendances/permissions et scan de secrets réussis.
 - [x] Build signé de la branche `main` pour la v0.17.3 réussi ; APK `MeteoComparateur-APK` généré et vérifié dans GitHub Actions (25 décembre 2026).
