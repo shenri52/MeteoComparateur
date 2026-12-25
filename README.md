@@ -1,4 +1,4 @@
-# Météo Comparateur
+# MeteoVerif — Comparaison de modèles météo
 
 Application Android native et gratuite qui compare les prévisions météo de plusieurs modèles pour une ville choisie. Distribution directe par APK ; le projet n'est pas destiné au Google Play Store.
 
@@ -21,11 +21,11 @@ L'application personnelle est gratuite et sans publicité. Open-Meteo (AROME, AR
 
 ## Compilation et installation
 
-Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles et vérifie leur identifiant de paquet et leur certificat de signature. Le nom du fichier APK reste identique entre les versions : `MeteoComparateur.apk`. Le numéro de version est porté par l'application et le tag de Release.
+Le workflow `.github/workflows/build-apk.yml` compile les variantes Debug et Release personnelles et vérifie leur identifiant de paquet et leur certificat de signature. Le nom du fichier APK reste identique entre les versions : `MeteoVerif.apk`. Le numéro de version est porté par l'application et le tag de Release.
 
 La Release personnelle utilise l'identifiant Android `fr.meteocomparateur.debug` et la clé persistante de CI (empreinte SHA-256 : `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`). Ne jamais supprimer ou remplacer cette clé : Android refuserait les mises à jour des APK déjà installées.
 
-Les publications sont préparées directement par GitHub Actions : vérification de la version, compilation Release, contrôle du certificat, SHA-256 et création de la Release avec le nom fixe `MeteoComparateur.apk`. Les mises à jour intégrées utilisent la dernière Release GitHub et nécessitent l'autorisation Android d'installer des applications provenant de cette source.
+Les publications sont préparées directement par GitHub Actions : vérification de la version, compilation Release, contrôle du certificat, SHA-256 et création de la Release avec le nom fixe `MeteoVerif.apk`. Les mises à jour intégrées utilisent la dernière Release GitHub et nécessitent l'autorisation Android d'installer des applications provenant de cette source.
 
 ## Structure du dépôt
 
