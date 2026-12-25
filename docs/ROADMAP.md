@@ -4,20 +4,23 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
-### Release v0.17.4
-- [x] Correctifs du résumé, de la matrice et des descriptions fournisseurs intégrés (PR #88).
+### Release v0.17.4 — correctifs d'affichage
+- [x] Correctifs du résumé et de la matrice intégrés (PR #88).
 - [x] Version 0.17.4 préparée et PR #89 fusionnée (versionCode 37).
 - [x] Build signé sur `main` réussi ; APK et rapport de dépendances générés.
 - [x] Scan des secrets sur `main` réussi.
-- [ ] Publier la Release v0.17.4 et vérifier l'APK ainsi que `SHA256SUMS.txt`.
-- [ ] Vérifier sur le HONOR que les descriptions ne sont plus rognées et que la matrice est lisible.
+- [ ] Corriger durablement l'affichage des descriptions fournisseurs dans « À propos » : paragraphes sans URL longues et liens séparés (PR #92 en cours).
+- [ ] Terminer la revue du code et vérifier tous les contrôles CI de la PR #92 avant fusion.
+- [ ] Après fusion, vérifier le build signé sur `main`, puis publier la Release v0.17.4 avec APK et `SHA256SUMS.txt`.
+- [ ] Vérifier sur le HONOR que les six descriptions ne sont plus rognées et que la matrice est lisible.
 
 ### Nouveau nom du projet
-- [x] Écarter « AvisTemps » : proximité avec « Avitime », service existant d'avis consommateurs, trop gênante pour le nom recherché.
-- [x] Retenir « Cielivio » comme nouvelle proposition à examiner. C'est un nom inventé, court et prononçable ; « Ciel » donne une évocation météo sans reprendre le nom d'un fournisseur. Les recherches exactes préliminaires sur le Web et GitHub n'ont pas fait ressortir d'application, de dépôt ou de marque notable sous ce nom. Cela ne prouve ni la disponibilité des domaines ni l'absence d'antériorité.
-- [ ] Vérifier officiellement « Cielivio » dans les bases de marques INPI et la disponibilité des domaines `.fr` et `.com` via l'AFNIC / les registres concernés.
-- [ ] Après validation du nom, renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
-- [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant tags et historique.
+- [x] Écarter « AvisTemps » et « Cielivio » : pistes abandonnées, notamment en raison de risques de proximité signalés.
+- [x] Retenir « MeteoVerif » comme candidat prioritaire. Le nom exprime ici la comparaison et la vérification croisée des prévisions de plusieurs modèles ; il ne signifie pas que l'application certifie la météo réelle ou valide un modèle.
+- [x] Sous-titre proposé : « Comparaison de modèles météo ».
+- [ ] Terminer les vérifications d'antériorité : recherche officielle à l'identique et de similarités dans les bases INPI (France, UE et international), puis vérification des domaines `.fr` et `.com` auprès des registres concernés. Les recherches Web et GitHub préliminaires n'ont pas fait ressortir d'usage exact notable, mais ne remplacent pas ces vérifications.
+- [ ] Après validation et accord explicite, renommer ensemble le dépôt GitHub, le nom affiché de l'application et toutes les références visibles, sans changer l'identifiant Android effectif ni la clé de signature.
+- [ ] Mettre à jour les titres et, si nécessaire, les noms des fichiers des anciennes Releases, tout en conservant les tags et l'historique.
 - [ ] Vérifier les liens, workflows, compilation et publication sous le nouveau nom.
 
 ### Validation utilisateur
@@ -42,10 +45,10 @@ Mise à jour : 25 décembre 2026.
 
 **A — Assistant**
 1. Terminer les modifications et effectuer une revue complète du code.
-2. Exécuter les tests et contrôles de sécurité.
+2. Exécuter les tests et contrôles de sécurité ; ne fusionner qu'après réussite.
 3. Préparer la version et vérifier le versionCode.
 4. Confirmer le build signé sur `main` et vérifier l'APK généré.
-5. Préparer le titre et le tag de la Release.
+5. Fournir le tag et le titre exacts de la Release.
 
 **B — Utilisateur**
 1. Créer la Release GitHub avec le tag et le titre fournis.
@@ -54,5 +57,5 @@ Mise à jour : 25 décembre 2026.
 
 **C — Validation finale**
 1. Installer la version publiée sur le HONOR.
-2. Vérifier les écrans et fonctions concernés, notamment ceux modifiés.
+2. Vérifier les écrans et fonctions concernés.
 3. Signaler les anomalies ; après validation, mettre à jour la feuille de route.
