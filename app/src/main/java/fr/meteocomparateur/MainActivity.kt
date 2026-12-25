@@ -1113,16 +1113,20 @@ class MainActivity : Activity() {
                 val rainReported = intervals.any { (amount, probability, _) ->
                     amount?.let { it >= 0.1 } == true || probability?.let { it >= 40 } == true
                 }
-                val hasCompleteAmount = intervals.all { it.first != null } &&
-                    intervals.sumOf { (_, _, intervalStart) ->
-                        val matching = forecasts.firstOrNull { forecast ->
-                            runCatching { forecast.precipitationStartAt?.let(Instant::parse) }.getOrNull() == intervalStart
-                        }
-                        val end = matching?.let {
-                            runCatching { it.precipitationEndAt?.let(Instant::parse) }.getOrNull()
-                        }
-                        end?.let { java.time.Duration.between(intervalStart, it).seconds } ?: 0L
-                    } == 6L * 3600L
+                val amountIntervals = intervals.mapNotNull { (amount, _, intervalStart) ->
+                    if (amount == null) return@mapNotNull null
+                    val intervalEnd = forecasts.firstOrNull { forecast ->
+                        runCatching { forecast.precipitationStartAt?.let(Instant::parse) }.getOrNull() == intervalStart
+                    }?.let { forecast ->
+                        runCatching { forecast.precipitationEndAt?.let(Instant::parse) }.getOrNull()
+                    } ?: return@mapNotNull null
+                    intervalStart to intervalEnd
+                }.sortedBy { it.first }
+                val hasCompleteAmount = amountIntervals.size == intervals.size &&
+                    amountIntervals.isNotEmpty() &&
+                    amountIntervals.first().first == start &&
+                    amountIntervals.last().second == horizonEnd &&
+                    amountIntervals.zipWithNext().all { (current, next) -> current.second == next.first }
                 val total = if (hasCompleteAmount) intervals.mapNotNull { it.first }.sum() else null
                 Triple(name, total, rainReported)
             }
