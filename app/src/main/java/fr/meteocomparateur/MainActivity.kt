@@ -1713,6 +1713,10 @@ class MainActivity : Activity() {
                 (precipitationProbability?.let { it in 40..100 } == true)
 
         fun precipitationDisplayInstant(isThreeHourAccumulation: Boolean): Instant? =
-            if (isThreeHourAccumulation) precipitationStartInstant else precipitationEndInstant
+            if (isThreeHourAccumulation || precipitationStartAt == slotKey) {
+                precipitationStartInstant
+            } else {
+                precipitationEndInstant
+            }
     }
 }
