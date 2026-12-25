@@ -33,7 +33,10 @@ object OpenMeteoClient {
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
         if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
-            return decode(JSONObject(cached), timezone)
+            val decoded = runCatching { decode(JSONObject(cached), timezone) }.getOrNull()
+            if (decoded != null && decoded.hourly.isNotEmpty()) return decoded
+            // A malformed or unusable cache must not block a fresh provider request.
+            prefs.edit().remove(key).remove(key + "_at").apply()
         }
         val fresh = fetch(latitude, longitude, timezone, model)
         prefs.edit().putString(key, encode(fresh).toString())
@@ -71,16 +74,19 @@ object OpenMeteoClient {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
                 val instant = try { Instant.parse(item.getString("validAt")) } catch (_: Exception) { continue }
+                val temperature = WeatherValueValidation.finite(
+                    item.optDouble("temperature").takeIf { !item.isNull("temperature") }
+                ) ?: continue
                 add(HourlyForecast(
-                    item.optString("time"), item.optDouble("temperature"),
-                    item.optInt("probability", -1).takeIf { !item.isNull("probability") && it >= 0 },
-                    item.optInt("humidity", -1).takeIf { !item.isNull("humidity") && it >= 0 },
-                    item.optDouble("wind").takeIf { !item.isNull("wind") },
+                    item.optString("time"), temperature,
+                    item.optInt("probability", -1).takeIf { !item.isNull("probability") },
+                    WeatherValueValidation.percentageInt(item.optInt("humidity", -1).takeIf { !item.isNull("humidity") }),
+                    WeatherValueValidation.nonNegative(item.optDouble("wind").takeIf { !item.isNull("wind") }),
                     item.optDouble("rain").takeIf { !item.isNull("rain") },
-                    item.optDouble("feels").takeIf { !item.isNull("feels") },
+                    WeatherValueValidation.finite(item.optDouble("feels").takeIf { !item.isNull("feels") }),
                     item.optInt("code", -1).takeIf { !item.isNull("code") && it >= 0 },
                     instant,
-                    item.optDouble("gust").takeIf { !item.isNull("gust") }
+                    WeatherValueValidation.nonNegative(item.optDouble("gust").takeIf { !item.isNull("gust") })
                 ))
             }
         }
@@ -130,16 +136,19 @@ object OpenMeteoClient {
                         if (i >= temperatures.length() || temperatures.isNull(i)) continue
                         val instant = Instant.ofEpochSecond(times.getLong(i))
                         val localTime = localTimeFormatter.format(instant.atZone(zone))
+                        val temperature = WeatherValueValidation.finite(
+                            temperatures.optDouble(i).takeIf { !temperatures.isNull(i) }
+                        ) ?: continue
                         add(HourlyForecast(
-                            localTime, temperatures.optDouble(i),
-                            probabilities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
-                            humidities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
-                            winds?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
+                            localTime, temperature,
+                            probabilities?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) } },
+                            humidities?.let { values -> WeatherValueValidation.percentageInt(values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) }) },
+                            winds?.let { values -> WeatherValueValidation.nonNegative(values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) }) },
                             rains?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
-                            feels?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } },
+                            feels?.let { values -> WeatherValueValidation.finite(values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) }) },
                             codes?.let { values -> values.optInt(i, -1).takeIf { i < values.length() && !values.isNull(i) && it >= 0 } },
                             instant,
-                            gusts?.let { values -> values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) } }
+                            gusts?.let { values -> WeatherValueValidation.nonNegative(values.optDouble(i).takeIf { i < values.length() && !values.isNull(i) }) }
                         ))
                     }
                 }

@@ -31,13 +31,13 @@ object InfoclimatClient {
         lastRequestAt = System.currentTimeMillis()
     }
 
-    fun fetchCached(context: Context, latitude: Double, longitude: Double): List<InfoclimatHour> {
+    fun fetchCached(context: Context, latitude: Double, longitude: Double, forceRefresh: Boolean = false): List<InfoclimatHour> {
         val prefs = context.getSharedPreferences("infoclimat_cache", Context.MODE_PRIVATE)
         WeatherCachePruner.prune(prefs, "gfs_utc_", "_at", CACHE_TTL_MS, maxEntries = 12)
         val key = "gfs_utc_" + String.format(Locale.US, "%.3f_%.3f", latitude, longitude).replace('.', '_')
         val cached = prefs.getString(key, null)
         val fetchedAt = prefs.getLong(key + "_at", 0L)
-        if (cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
+        if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
             val decoded = runCatching { decodeCached(JSONObject(cached)) }.getOrNull()
             if (!decoded.isNullOrEmpty()) return decoded
             // A malformed or incomplete cache must not prevent a fresh provider request.
@@ -93,7 +93,7 @@ object InfoclimatClient {
             val temperatureC = InfoclimatValueValidation.finite(temperatureK?.minus(273.15))
             val humidity = InfoclimatValueValidation.percentage(nestedNumber(row, "humidite", "2m"))?.toInt()
             val wind = InfoclimatValueValidation.nonNegative(nestedNumber(row, "vent_moyen", "10m"))
-            val rain = InfoclimatValueValidation.nonNegative(numberValue(row.opt("pluie")))
+            val rain = numberValue(row.opt("pluie"))
             output.add(InfoclimatHour(instant, temperatureC, humidity, wind, rain))
         }
         return output.sortedBy { it.validAt }
@@ -135,7 +135,7 @@ object InfoclimatClient {
                 val wind = item.optDouble("wind", Double.NaN)
                     .takeIf { !item.isNull("wind") && it.isFinite() && it >= 0.0 }
                 val rain = item.optDouble("rain", Double.NaN)
-                    .takeIf { !item.isNull("rain") && it.isFinite() && it >= 0.0 }
+                    .takeIf { !item.isNull("rain") }
                 add(InfoclimatHour(time, temperature, humidity, wind, rain))
             }
         }

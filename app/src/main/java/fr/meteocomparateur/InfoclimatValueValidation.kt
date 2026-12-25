@@ -1,10 +1,10 @@
 package fr.meteocomparateur
 
-/** Shared validation for fresh and cached Infoclimat values. */
+/** Backward-compatible Infoclimat adapter to the shared provider validation rules. */
 internal object InfoclimatValueValidation {
-    fun finite(value: Double?): Double? = value?.takeIf { it.isFinite() }
+    fun finite(value: Double?): Double? = WeatherValueValidation.finite(value)
 
-    fun nonNegative(value: Double?): Double? = finite(value)?.takeIf { it >= 0.0 }
+    fun nonNegative(value: Double?): Double? = WeatherValueValidation.nonNegative(value)
 
-    fun percentage(value: Double?): Double? = finite(value)?.takeIf { it in 0.0..100.0 }
+    fun percentage(value: Double?): Double? = WeatherValueValidation.percentage(value)
 }

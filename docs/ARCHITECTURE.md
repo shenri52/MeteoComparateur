@@ -6,14 +6,16 @@ Application Android native Kotlin, sans serveur applicatif personnel. Les prévi
 
 ## Application Android
 
-- `MainActivity.kt` : navigation, écrans Résumé, Détail horaire, Meilleurs créneaux, À propos, recherche de ville et localisation ponctuelle.
+- `MainActivity.kt` : navigation, écrans Résumé, Détail horaire, Meilleurs créneaux, À propos, recherche de ville et localisation ponctuelle. La présentation et les parcours restent gérés ici.
+- `ForecastCardData.kt` : préparation commune des échéances, normalisation des précipitations, intervalles et signal pluie, sans dépendance Android ni interface.
+- `WeatherValueValidation.kt` : contrôles partagés des nombres reçus des fournisseurs météo et de leurs caches.
 - `CitySearchClient.kt` : géocodage Open-Meteo pour les communes françaises.
-- `OpenMeteoClient.kt` : prévisions AROME France HD, ICON EU et UKMO Global, avec timestamps Unix/UTC et unités explicites.
-- `InfoclimatClient.kt` : prévisions GFS Infoclimat et cumuls de précipitations sur trois heures.
-- `MetNorwayClient.kt` : prévisions MET Norway, avec conversion des vitesses de vent.
+- `OpenMeteoClient.kt` : prévisions AROME France HD, ICON EU et UKMO Global, avec timestamps Unix/UTC, unités explicites, validation numérique et récupération après cache invalide.
+- `InfoclimatClient.kt` : prévisions GFS Infoclimat et cumuls de précipitations sur trois heures ; l'actualisation manuelle peut contourner le cache local, tout en conservant la limitation de fréquence du fournisseur.
+- `MetNorwayClient.kt` : prévisions MET Norway, avec conversion des vitesses de vent, validation des valeurs, récupération après cache invalide et respect de l'expiration HTTP annoncée par le fournisseur.
 - `UpdateSecurity.kt` et `BoundedIo.kt` : validation cryptographique des mises à jour et lecture réseau bornée.
 
-Les échéances sont affichées en heure locale et les comparaisons utilisent les instants UTC. Les données manquantes restent absentes et ne sont pas inventées.
+Les échéances sont affichées en heure locale et les comparaisons utilisent les instants UTC. Les données manquantes restent absentes et ne sont pas inventées. Les clients appliquent les contrôles numériques communs avant de transmettre les valeurs à la couche de comparaison. Les données de précipitations sont préparées une seule fois dans `ForecastCardData` : quantité brute validée, quantité arrondie pour l'affichage, probabilité, bornes d'intervalle, durée et signal pluie. Les vues effectuent ensuite uniquement leurs agrégations propres (cumuls, regroupements horaires et sélection des créneaux).
 
 ## Meilleurs créneaux
 
@@ -27,7 +29,7 @@ Au lancement (au plus une fois par semaine) et sur demande depuis À propos, l'a
 
 ## Workflows GitHub Actions
 
-- `build-apk.yml` : compilation Debug et Release, tests unitaires du dépôt, contrôle du certificat et publication d'artefacts.
+- `build-apk.yml` : compilation Debug et Release, tests unitaires Kotlin/Python, contrôle du certificat et publication d'artefacts.
 - `release-apk.yml` : compilation et publication d'une Release à partir d'un tag `v*`.
 - `nettoyage.yml` : entretien du dépôt.
 - `signing-key-keepalive.yml` : maintien de la clé de signature persistante.

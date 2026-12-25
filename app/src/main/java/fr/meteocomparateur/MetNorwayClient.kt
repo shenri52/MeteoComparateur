@@ -32,22 +32,26 @@ data class ProviderCurrent(
 object MetNorwayClient {
     private const val CACHE_TTL_MS = 3 * 60 * 60 * 1000L
 
-    fun fetchCached(context: Context, latitude: Double, longitude: Double): ProviderCurrent {
+    fun fetchCached(context: Context, latitude: Double, longitude: Double, forceRefresh: Boolean = false): ProviderCurrent {
         val prefs = context.getSharedPreferences("met_norway_cache", Context.MODE_PRIVATE)
         WeatherCachePruner.prune(prefs, "forecast_", "_fetched_at", CACHE_TTL_MS, maxEntries = 12, expirySuffix = "_cache_until")
         val locationKey = "forecast_" + String.format(Locale.US, "%.4f_%.4f", latitude, longitude).replace('.', '_')
         val fetchedAt = prefs.getLong("${locationKey}_fetched_at", 0L)
         val cachedJson = prefs.getString(locationKey, null)
         val cachedUntil = prefs.getLong("${locationKey}_cache_until", fetchedAt + CACHE_TTL_MS)
-        if (cachedJson != null && System.currentTimeMillis() < cachedUntil) {
-            return fromJson(JSONObject(cachedJson))
+        if (!forceRefresh && cachedJson != null && System.currentTimeMillis() < cachedUntil) {
+            val decoded = runCatching { fromJson(JSONObject(cachedJson)) }.getOrNull()
+            if (decoded != null && decoded.hourly.isNotEmpty()) return decoded
+            // A malformed or unusable cache must not block a fresh provider request.
+            prefs.edit().remove(locationKey).remove("${locationKey}_fetched_at")
+                .remove("${locationKey}_cache_until").apply()
         }
         val (fresh, cacheUntil) = fetch(latitude, longitude, appVersion(context))
         val now = System.currentTimeMillis()
         prefs.edit()
             .putString(locationKey, toJson(fresh).toString())
             .putLong("${locationKey}_fetched_at", now)
-            .putLong("${locationKey}_cache_until", maxOf(now + CACHE_TTL_MS, cacheUntil))
+            .putLong("${locationKey}_cache_until", cacheUntil ?: now + CACHE_TTL_MS)
             .apply()
         return fresh
     }
@@ -88,20 +92,20 @@ object MetNorwayClient {
                 val instant = try { Instant.parse(item.getString("validAt")) } catch (_: Exception) { null } ?: continue
                 add(ProviderHourly(
                     instant,
-                    item.optDouble("temperatureC").takeIf { !item.isNull("temperatureC") },
-                    item.optDouble("humidityPercent").takeIf { !item.isNull("humidityPercent") },
-                    item.optDouble("windKmh").takeIf { !item.isNull("windKmh") },
+                    WeatherValueValidation.finite(item.optDouble("temperatureC").takeIf { !item.isNull("temperatureC") }),
+                    WeatherValueValidation.percentage(item.optDouble("humidityPercent").takeIf { !item.isNull("humidityPercent") }),
+                    WeatherValueValidation.nonNegative(item.optDouble("windKmh").takeIf { !item.isNull("windKmh") }),
                     item.optDouble("precipitationMm").takeIf { !item.isNull("precipitationMm") },
-                    item.optDouble("gustKmh").takeIf { !item.isNull("gustKmh") },
+                    WeatherValueValidation.nonNegative(item.optDouble("gustKmh").takeIf { !item.isNull("gustKmh") }),
                     item.optString("symbolCode").takeIf { !item.isNull("symbolCode") && it.isNotBlank() }
                 ))
             }
         }
         return ProviderCurrent(
             provider = json.optString("provider", "MET Norway"),
-            temperatureC = json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") },
-            humidityPercent = json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") },
-            windKmh = json.optDouble("windKmh").takeIf { !json.isNull("windKmh") },
+            temperatureC = WeatherValueValidation.finite(json.optDouble("temperatureC").takeIf { !json.isNull("temperatureC") }),
+            humidityPercent = WeatherValueValidation.percentage(json.optDouble("humidityPercent").takeIf { !json.isNull("humidityPercent") }),
+            windKmh = WeatherValueValidation.nonNegative(json.optDouble("windKmh").takeIf { !json.isNull("windKmh") }),
             precipitationMm = json.optDouble("precipitationMm").takeIf { !json.isNull("precipitationMm") },
             validAt = json.optString("validAt").takeIf { it.isNotBlank() && it != "null" }?.let {
                 try { Instant.parse(it) } catch (_: Exception) { null }
@@ -115,7 +119,7 @@ object MetNorwayClient {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }.getOrNull()?.takeIf { it.isNotBlank() } ?: "unknown"
 
-    private fun fetch(latitude: Double, longitude: Double, appVersion: String): Pair<ProviderCurrent, Long> {
+    private fun fetch(latitude: Double, longitude: Double, appVersion: String): Pair<ProviderCurrent, Long?> {
         val address = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
             "?lat=${String.format(Locale.US, "%.4f", latitude)}" +
             "&lon=${String.format(Locale.US, "%.4f", longitude)}"
@@ -137,14 +141,18 @@ object MetNorwayClient {
                 throw IllegalStateException("MET Norway : $reason.")
             }
             val fetchedAt = System.currentTimeMillis()
-            val expiresHeader = connection.getHeaderFieldDate("Expires", -1L)
+            val cacheControl = connection.getHeaderField("Cache-Control").orEmpty()
             val maxAgeSeconds = Regex("""max-age\s*=\s*(\d+)""", RegexOption.IGNORE_CASE)
-                .find(connection.getHeaderField("Cache-Control").orEmpty())
-                ?.groupValues?.get(1)?.toLongOrNull()
-            val headerExpiry = maxOf(
-                expiresHeader,
-                maxAgeSeconds?.let { fetchedAt + it * 1000L } ?: -1L
-            )
+                .find(cacheControl)?.groupValues?.get(1)?.toLongOrNull()
+            val expiresHeader = connection.getHeaderFieldDate("Expires", -1L)
+            // Cache-Control takes precedence over Expires. Explicit no-cache/no-store
+            // and max-age=0 must not be replaced by the local fallback TTL.
+            val headerExpiry = when {
+                Regex("""\b(no-cache|no-store)\b""", RegexOption.IGNORE_CASE).containsMatchIn(cacheControl) -> fetchedAt
+                maxAgeSeconds != null -> fetchedAt + maxAgeSeconds * 1000L
+                expiresHeader >= 0L -> expiresHeader
+                else -> null
+            }
             val root = JSONObject(body)
             val series = root.getJSONObject("properties").getJSONArray("timeseries")
             if (series.length() == 0) throw IllegalStateException("MET Norway n’a renvoyé aucune échéance.")
@@ -163,11 +171,11 @@ object MetNorwayClient {
                     val gustMs = details.optDouble("wind_speed_of_gust").takeIf { details.has("wind_speed_of_gust") }
                     add(ProviderHourly(
                         validAt,
-                        details.optDouble("air_temperature").takeIf { details.has("air_temperature") },
-                        details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") },
-                        windMs?.times(3.6),
+                        WeatherValueValidation.finite(details.optDouble("air_temperature").takeIf { details.has("air_temperature") }),
+                        WeatherValueValidation.percentage(details.optDouble("relative_humidity").takeIf { details.has("relative_humidity") }),
+                        WeatherValueValidation.nonNegative(windMs?.times(3.6)),
                         nextDetails?.let { values -> values.optDouble("precipitation_amount").takeIf { values.has("precipitation_amount") } },
-                        gustMs?.times(3.6), symbolCode
+                        WeatherValueValidation.nonNegative(gustMs?.times(3.6)), symbolCode
                     ))
                 }
             }
