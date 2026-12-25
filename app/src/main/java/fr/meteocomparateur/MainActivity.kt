@@ -1183,42 +1183,29 @@ class MainActivity : Activity() {
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         val horizonEnd = start.plusSeconds(6L * 3600L)
 
-        // Cumuls de précipitations par modèle sur les six prochaines heures.
-        // Les fenêtres doivent être complètes et contenues dans l'horizon affiché.
+        // Le résumé agrège les valeurs déjà normalisées ; il ne recalcule ni pluie ni arrondi.
+        data class RainInterval(val start: Instant, val end: Instant, val amount: Double?, val expected: Boolean)
         val rainDataByModel = sources.mapNotNull { (name, forecasts) ->
             val intervals = forecasts.mapNotNull { forecast ->
-                val intervalStart = runCatching {
-                    forecast.precipitationStartAt?.let(Instant::parse)
-                }.getOrNull() ?: return@mapNotNull null
-                val intervalEnd = runCatching {
-                    forecast.precipitationEndAt?.let(Instant::parse)
-                }.getOrNull() ?: return@mapNotNull null
+                val intervalStart = forecast.precipitationStartInstant ?: return@mapNotNull null
+                val intervalEnd = forecast.precipitationEndInstant ?: return@mapNotNull null
                 if (intervalStart.isBefore(start) || intervalEnd.isAfter(horizonEnd) ||
                     !intervalStart.isBefore(intervalEnd)
                 ) return@mapNotNull null
-                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
-                val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
-                if (amount == null && probability == null) null else Triple(amount, probability, intervalStart)
+                val amount = forecast.precipitationMmForDisplay
+                val hasProbability = forecast.precipitationProbability?.let { it in 0..100 } == true
+                if (amount == null && !hasProbability) null
+                else RainInterval(intervalStart, intervalEnd, amount, forecast.rainExpected)
             }
             if (intervals.isEmpty()) null else {
-                val rainReported = intervals.any { (amount, probability, _) ->
-                    amount?.let { it >= 0.1 } == true || probability?.let { it >= 40 } == true
-                }
-                val amountIntervals = intervals.mapNotNull { (amount, _, intervalStart) ->
-                    if (amount == null) return@mapNotNull null
-                    val intervalEnd = forecasts.firstOrNull { forecast ->
-                        runCatching { forecast.precipitationStartAt?.let(Instant::parse) }.getOrNull() == intervalStart
-                    }?.let { forecast ->
-                        runCatching { forecast.precipitationEndAt?.let(Instant::parse) }.getOrNull()
-                    } ?: return@mapNotNull null
-                    intervalStart to intervalEnd
-                }.sortedBy { it.first }
+                val rainReported = intervals.any { it.expected }
+                val amountIntervals = intervals.filter { it.amount != null }.sortedBy { it.start }
                 val hasCompleteAmount = amountIntervals.size == intervals.size &&
                     amountIntervals.isNotEmpty() &&
-                    amountIntervals.first().first == start &&
-                    amountIntervals.last().second == horizonEnd &&
-                    amountIntervals.zipWithNext().all { (current, next) -> current.second == next.first }
-                val total = if (hasCompleteAmount) intervals.mapNotNull { it.first }.sum() else null
+                    amountIntervals.first().start == start &&
+                    amountIntervals.last().end == horizonEnd &&
+                    amountIntervals.zipWithNext().all { (current, next) -> current.end == next.start }
+                val total = if (hasCompleteAmount) intervals.sumOf { it.amount ?: 0.0 } else null
                 Triple(name, total, rainReported)
             }
         }
@@ -1344,7 +1331,7 @@ class MainActivity : Activity() {
                 intervalStart != null && intervalEnd != null &&
                     !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
                     intervalStart.isBefore(intervalEnd)
-            }.mapNotNull { it.precipitationMm?.takeIf { amount -> amount.isFinite() && amount >= 0.0 } }
+            }.mapNotNull { it.precipitationMmForDisplay }
             val w = withinHorizon.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
@@ -1400,7 +1387,7 @@ class MainActivity : Activity() {
                     ?: return@mapNotNull null
                 val expectedDuration = if (isInfoclimat) 10800L else 3600L
                 if (forecast.precipitationIntervalSeconds != expectedDuration) return@mapNotNull null
-                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbability !in 0..100) {
+                if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbability?.let { it in 0..100 } != true) {
                     return@mapNotNull null
                 }
                 val firstHour = ((displayInstant.epochSecond - start.epochSecond) / 3600L).toInt()
