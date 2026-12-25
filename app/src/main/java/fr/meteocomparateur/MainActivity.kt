@@ -681,7 +681,7 @@ class MainActivity : Activity() {
         val pageContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(28)) }
         aboutScroll.addView(pageContent)
         rootLayout.removeAllViews()
-        rootLayout.addView(aboutScroll)
+        rootLayout.addView(aboutScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val header = card().apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(10), dp(10)) }
         header.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Icône Météo Comparateur" }, LinearLayout.LayoutParams(dp(48), dp(44)))
         header.addView(title("Météo Comparateur", 15f).apply { setTextColor(blue); maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
@@ -711,7 +711,14 @@ class MainActivity : Activity() {
         val sourceDescription = TextView(this).apply {
             textSize = 12f
             setTextColor(ink)
-            setPadding(0, 0, 0, dp(8))
+            setPadding(0, 0, 0, dp(10))
+            includeFontPadding = true
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
+            setHorizontallyScrolling(false)
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NORMAL
+            setLineSpacing(dp(2).toFloat(), 1f)
             autoLinkMask = android.text.util.Linkify.WEB_URLS
             linksClickable = true
             setLinkTextColor(blue)
@@ -720,9 +727,14 @@ class MainActivity : Activity() {
             textAlignment = View.TEXT_ALIGNMENT_GRAVITY
             justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
         }
-        val sourcePanel = card()
+        val sourcePanel = card().apply {
+            clipChildren = false
+            clipToPadding = false
+        }
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription)
+        sourcePanel.addView(sourceButtons, LinearLayout.LayoutParams(-1, -2))
+        sourcePanel.addView(sourceTitle, LinearLayout.LayoutParams(-1, -2))
+        sourcePanel.addView(sourceDescription, LinearLayout.LayoutParams(-1, -2))
         pageContent.addView(sourcePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val sourceModelButtons = mutableListOf<Pair<Button, String>>()
         val sourceRows = listOf(
@@ -1210,9 +1222,9 @@ class MainActivity : Activity() {
         panel.addView(title("En bref · prochaines 6 heures", 15f).apply { setTextColor(blue) })
         panel.addView(label(temperatureSummary, 12f, ink))
         temperatureSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
+        rainSignalSummary?.let { panel.addView(label(it, 11f, ink, true)) }
         panel.addView(label(rainSummary, 12f, ink))
         rainSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
-        rainSignalSummary?.let { panel.addView(label(it, 11f, ink, true)) }
         panel.addView(label(windSummary, 12f, ink))
         windSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
         comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1303,7 +1315,7 @@ class MainActivity : Activity() {
         )
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val labelWidth = dp(100).toFloat()
-        private val cellWidth = dp(46).toFloat()
+        private val cellWidth = dp(58).toFloat()
         private val headerHeight = dp(30).toFloat()
         private val rowHeight = dp(42).toFloat()
         private val hours = (0 until 24).map { start.plusSeconds(it * 3600L) }
@@ -1390,36 +1402,51 @@ class MainActivity : Activity() {
                     val cellTop = top + dp(3)
                     val cellBottom = top + rowHeight - dp(3)
                     val temperature = temperatureValues[modelIndex][hourIndex]
+                    val hasRain = rainValues[modelIndex][hourIndex] == true
+                    val amount = rainAmounts[modelIndex][hourIndex]
                     if (temperature != null) {
                         val range = (maxTemperature - minTemperature).coerceAtLeast(1.0)
                         val normalized = ((temperature - minTemperature) / range).coerceIn(0.0, 1.0)
-                        val color = temperatureColor(normalized.toFloat())
-                        paint.color = color
-                        canvas.drawRoundRect(left, cellTop, right, cellBottom, dp(5).toFloat(), dp(5).toFloat(), paint)
-                        paint.color = Color.rgb(35, 35, 35)
-                        paint.textAlign = Paint.Align.CENTER
-                        paint.textSize = dp(10).toFloat()
-                        canvas.drawText(String.format(Locale.FRANCE, "%.0f°", temperature), (left + right) / 2f, cellTop + dp(15), paint)
+                        paint.color = temperatureColor(normalized.toFloat())
                     } else {
                         paint.color = tableStripeColor
-                        canvas.drawRoundRect(left, cellTop, right, cellBottom, dp(5).toFloat(), dp(5).toFloat(), paint)
-                        paint.color = muted
-                        paint.textAlign = Paint.Align.CENTER
-                        paint.textSize = dp(9).toFloat()
-                        canvas.drawText("—", (left + right) / 2f, cellTop + dp(17), paint)
                     }
-                    if (rainValues[modelIndex][hourIndex] == true) {
+                    canvas.drawRoundRect(left, cellTop, right, cellBottom, dp(5).toFloat(), dp(5).toFloat(), paint)
+
+                    // Dans une heure pluvieuse, les trois éléments sont sur la même ligne :
+                    // température, goutte, puis quantité. La cellule reste centrée en un seul groupe.
+                    val temperatureText = temperature?.let { String.format(Locale.FRANCE, "%.0f°", it) }
+                    val amountText = if (hasRain) amount?.let {
+                        "${String.format(Locale.FRANCE, "%.1f", it)}\u202Fmm"
+                    } else null
+                    val temperatureSize = dp(9).toFloat()
+                    val amountSize = dp(7).toFloat()
+                    val gap = dp(2).toFloat()
+                    val dropWidth = dp(7).toFloat()
+                    paint.textSize = temperatureSize
+                    val temperatureWidth = temperatureText?.let { paint.measureText(it) } ?: 0f
+                    paint.textSize = amountSize
+                    val amountWidth = amountText?.let { paint.measureText(it) } ?: 0f
+                    val groupWidth = temperatureWidth +
+                        (if (hasRain && temperatureText != null) gap else 0f) +
+                        (if (hasRain) dropWidth else 0f) +
+                        (if (hasRain && amountText != null) gap + amountWidth else 0f)
+                    val groupLeft = (left + right - groupWidth) / 2f
+                    var cursor = groupLeft
+                    val baseline = cellTop + dp(23)
+                    if (temperatureText != null) {
+                        paint.color = Color.rgb(35, 35, 35)
+                        paint.textAlign = Paint.Align.LEFT
+                        paint.textSize = temperatureSize
+                        canvas.drawText(temperatureText, cursor, baseline, paint)
+                        cursor += temperatureWidth
+                    }
+                    if (hasRain) {
+                        if (temperatureText != null) cursor += gap
                         paint.color = Color.rgb(15, 105, 220)
-                        val amount = rainAmounts[modelIndex][hourIndex]
-                        val centerY = cellBottom - dp(8)
-                        val radius = dp(4).toFloat()
-                        paint.textSize = dp(7).toFloat()
-                        val amountText = amount?.let { "${String.format(Locale.FRANCE, "%.1f", it)} mm" }
-                        val textWidth = amountText?.let { paint.measureText(it) } ?: 0f
-                        val gap = if (amountText != null) dp(3).toFloat() else 0f
-                        val groupWidth = if (amountText != null) radius * 2f + gap + textWidth else radius * 2f
-                        val groupLeft = (left + right - groupWidth) / 2f
-                        val centerX = groupLeft + radius
+                        val radius = dp(3.5f).toFloat()
+                        val centerX = cursor + dropWidth / 2f
+                        val centerY = cellTop + dp(18)
                         val drop = Path().apply {
                             moveTo(centerX, centerY - radius)
                             cubicTo(centerX + radius * 0.55f, centerY - radius * 0.25f,
@@ -1429,12 +1456,19 @@ class MainActivity : Activity() {
                             close()
                         }
                         canvas.drawPath(drop, paint)
+                        cursor += dropWidth
                         amountText?.let { text ->
+                            cursor += gap
                             paint.color = ink
                             paint.textAlign = Paint.Align.LEFT
-                            paint.textSize = dp(7).toFloat()
-                            canvas.drawText(text, groupLeft + radius * 2f + gap, cellBottom - dp(4), paint)
+                            paint.textSize = amountSize
+                            canvas.drawText(text, cursor, baseline, paint)
                         }
+                    } else if (temperatureText == null) {
+                        paint.color = muted
+                        paint.textAlign = Paint.Align.CENTER
+                        paint.textSize = dp(9).toFloat()
+                        canvas.drawText("—", (left + right) / 2f, baseline, paint)
                     }
                 }
             }
