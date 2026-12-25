@@ -1192,7 +1192,7 @@ class MainActivity : Activity() {
                 if (intervalStart.isBefore(start) || intervalEnd.isAfter(horizonEnd) ||
                     !intervalStart.isBefore(intervalEnd)
                 ) return@mapNotNull null
-                val amount = forecast.precipitationMmForDisplay
+                val amount = forecast.precipitationMmValidated
                 val hasProbability = forecast.precipitationProbabilityForDisplay != null
                 if (amount == null && !hasProbability) null
                 else RainInterval(intervalStart, intervalEnd, amount, forecast.rainExpected)
@@ -1331,7 +1331,7 @@ class MainActivity : Activity() {
                 intervalStart != null && intervalEnd != null &&
                     !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
                     intervalStart.isBefore(intervalEnd)
-            }.mapNotNull { it.precipitationMmForDisplay }
+            }.mapNotNull { it.precipitationMmValidated }
             val w = withinHorizon.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
