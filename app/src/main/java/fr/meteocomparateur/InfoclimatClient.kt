@@ -93,7 +93,7 @@ object InfoclimatClient {
             val temperatureC = InfoclimatValueValidation.finite(temperatureK?.minus(273.15))
             val humidity = InfoclimatValueValidation.percentage(nestedNumber(row, "humidite", "2m"))?.toInt()
             val wind = InfoclimatValueValidation.nonNegative(nestedNumber(row, "vent_moyen", "10m"))
-            val rain = InfoclimatValueValidation.nonNegative(numberValue(row.opt("pluie")))
+            val rain = numberValue(row.opt("pluie"))
             output.add(InfoclimatHour(instant, temperatureC, humidity, wind, rain))
         }
         return output.sortedBy { it.validAt }
@@ -135,7 +135,7 @@ object InfoclimatClient {
                 val wind = item.optDouble("wind", Double.NaN)
                     .takeIf { !item.isNull("wind") && it.isFinite() && it >= 0.0 }
                 val rain = item.optDouble("rain", Double.NaN)
-                    .takeIf { !item.isNull("rain") && it.isFinite() && it >= 0.0 }
+                    .takeIf { !item.isNull("rain") }
                 add(InfoclimatHour(time, temperature, humidity, wind, rain))
             }
         }
