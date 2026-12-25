@@ -712,36 +712,58 @@ class MainActivity : Activity() {
             textSize = 12f
             setTextColor(ink)
             setPadding(0, 0, 0, dp(8))
-            autoLinkMask = android.text.util.Linkify.WEB_URLS
-            linksClickable = true
-            setLinkTextColor(blue)
-            movementMethod = android.text.method.LinkMovementMethod.getInstance()
             gravity = Gravity.START
             textAlignment = View.TEXT_ALIGNMENT_GRAVITY
             justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
-            // Force le retour à la ligne dans les longues descriptions et les URL.
             setHorizontallyScrolling(false)
             maxLines = Int.MAX_VALUE
-            breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
-            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_FULL
+            // Les paragraphes ne contiennent plus d'URL longues : les liens sont affichés séparément.
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
         }
+        val sourceLinks = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sourcePanel = card()
         val sourceButtons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription)
+        sourcePanel.addView(sourceButtons); sourcePanel.addView(sourceTitle); sourcePanel.addView(sourceDescription); sourcePanel.addView(sourceLinks)
         pageContent.addView(sourcePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val sourceModelButtons = mutableListOf<Pair<Button, String>>()
         val sourceRows = listOf(
             listOf(
-                "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
-                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs"
+                "Météo-France" to "Modèle AROME France HD de Météo-France, distribué par Open-Meteo. Aucune clé ni aucun compte à créer. AROME est le modèle français à haute résolution.\n\nAttribution : modèle Météo-France, distribution Open-Meteo. Les données de prévision de l'API Open-Meteo sont sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.",
+                "ICON" to "Modèle ICON du service météorologique allemand (DWD), distribué par Open-Meteo. Aucune clé ni aucun compte à créer.\n\nCe modèle apporte une comparaison indépendante d'AROME et d'ECMWF. Attribution : DWD et Open-Meteo. Les données de l'API sont sous licence CC BY 4.0 ; crédit et lien vers la licence requis."
             ),
             listOf(
-                "ARPEGE Europe" to "Modèle ARPEGE Europe de Météo-France, distribué par Open-Meteo. Résolution d'environ 11 km, prévisions horaires jusqu'à 4 jours et actualisation toutes les 6 heures. Il complète AROME HD (environ 1,5 km) par une vision à échelle européenne. Aucune clé ni aucun compte à créer.\n\nAttribution : Météo-France et Open-Meteo. Données sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.\n\nLicence : creativecommons.org/licenses/by/4.0/\nDocumentation : open-meteo.com/en/docs/meteofrance-api",
-                "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont fournies sous forme de cumuls sur 3 heures, horodatés à la fin de chaque intervalle. Ils ne sont pas directement comparables aux cumuls horaires des autres modèles.\n\nConditions d'accès : usage raisonnable et non commercial, moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels, conserve les réponses en cache et identifie Infoclimat comme fournisseur des prévisions.\n\nAPI et conditions : infoclimat.fr/api-previsions-meteo.html"
+                "ARPEGE Europe" to "Modèle ARPEGE Europe de Météo-France, distribué par Open-Meteo. Résolution d'environ 11 km, prévisions horaires jusqu'à 4 jours et actualisation toutes les 6 heures. Il complète AROME HD (environ 1,5 km) par une vision à échelle européenne. Aucune clé ni aucun compte à créer.\n\nAttribution : Météo-France et Open-Meteo. Données sous licence CC BY 4.0 : créditer Open-Meteo, ajouter un lien vers la licence et signaler les modifications.",
+                "Infoclimat" to "Prévisions du modèle GFS diffusées par Infoclimat. Aucune clé à saisir : l'application adapte automatiquement les coordonnées à la ville choisie.\n\nLes précipitations sont fournies sous forme de cumuls sur 3 heures, horodatés à la fin de chaque intervalle. Ils ne sont pas directement comparables aux cumuls horaires des autres modèles.\n\nConditions d'accès : usage raisonnable et non commercial, moins de 5 000 requêtes par 24 h et moins d'une requête par seconde. L'application limite les appels, conserve les réponses en cache et identifie Infoclimat comme fournisseur des prévisions."
             ),
             listOf(
-                "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.\n\nLicence : api.met.no/doc/License\nConditions : api.met.no/doc/TermsOfService",
-                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute.\n\nLicence : creativecommons.org/licenses/by-sa/4.0/\nDocumentation : open-meteo.com/en/docs/ukmo-api"
+                "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.",
+                "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute."
+            )
+        )
+        val sourceLinkTargets = mapOf(
+            "Météo-France" to listOf(
+                "Licence CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
+                "Documentation Open-Meteo" to "https://open-meteo.com/en/docs/meteofrance-api"
+            ),
+            "ICON" to listOf(
+                "Licence CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
+                "Documentation Open-Meteo" to "https://open-meteo.com/en/docs"
+            ),
+            "ARPEGE Europe" to listOf(
+                "Licence CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
+                "Documentation Open-Meteo" to "https://open-meteo.com/en/docs/meteofrance-api"
+            ),
+            "Infoclimat" to listOf(
+                "API et conditions d'utilisation Infoclimat" to "https://www.infoclimat.fr/api-previsions-meteo.html"
+            ),
+            "MET Norway" to listOf(
+                "Licence MET Norway" to "https://api.met.no/doc/License",
+                "Conditions d'utilisation MET Norway" to "https://api.met.no/doc/TermsOfService"
+            ),
+            "UKMO · Met Office" to listOf(
+                "Licence CC BY-SA 4.0" to "https://creativecommons.org/licenses/by-sa/4.0/",
+                "Documentation Open-Meteo" to "https://open-meteo.com/en/docs/ukmo-api"
             )
         )
         fun selectSource(selectedName: String) {
@@ -757,6 +779,29 @@ class MainActivity : Activity() {
                 button.isSelected = active
                 button.stateListAnimator = null
             }
+        }
+        fun displaySource(name: String, description: String) {
+            sourceTitle.text = name
+            sourceDescription.text = description
+            sourceLinks.removeAllViews()
+            sourceLinkTargets[name].orEmpty().forEach { (caption, url) ->
+                sourceLinks.addView(TextView(this).apply {
+                    text = caption
+                    textSize = 11f
+                    setTextColor(blue)
+                    paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+                    setPadding(0, dp(3), 0, dp(3))
+                    isClickable = true
+                    setOnClickListener {
+                        runCatching {
+                            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        }.onFailure {
+                            android.widget.Toast.makeText(this@MainActivity, "Impossible d'ouvrir ce lien.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }, LinearLayout.LayoutParams(-1, -2))
+            }
+            selectSource(name)
         }
         sourceRows.forEach { row ->
             val line = LinearLayout(this).apply {
@@ -776,11 +821,7 @@ class MainActivity : Activity() {
                     minWidth = 0
                     minimumWidth = 0
                     setPadding(dp(4), 0, dp(4), 0)
-                    setOnClickListener {
-                        sourceTitle.text = name
-                        sourceDescription.text = description
-                        selectSource(name)
-                    }
+                    setOnClickListener { displaySource(name, description) }
                 }
                 sourceModelButtons.add(modelButton to name)
                 line.addView(modelButton, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
@@ -789,9 +830,7 @@ class MainActivity : Activity() {
             }
             sourceButtons.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
-        sourceTitle.text = sourceRows.first().first().first
-        sourceDescription.text = sourceRows.first().first().second
-        selectSource(sourceRows.first().first().first)
+        displaySource(sourceRows.first().first().first, sourceRows.first().first().second)
     }
 
     private fun toggleCitySearch() {
