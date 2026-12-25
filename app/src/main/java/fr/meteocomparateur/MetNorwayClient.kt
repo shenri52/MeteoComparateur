@@ -51,7 +51,7 @@ object MetNorwayClient {
         prefs.edit()
             .putString(locationKey, toJson(fresh).toString())
             .putLong("${locationKey}_fetched_at", now)
-            .putLong("${locationKey}_cache_until", cacheUntil.takeIf { it > now } ?: now + CACHE_TTL_MS)
+            .putLong("${locationKey}_cache_until", cacheUntil ?: now + CACHE_TTL_MS)
             .apply()
         return fresh
     }
@@ -119,7 +119,7 @@ object MetNorwayClient {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }.getOrNull()?.takeIf { it.isNotBlank() } ?: "unknown"
 
-    private fun fetch(latitude: Double, longitude: Double, appVersion: String): Pair<ProviderCurrent, Long> {
+    private fun fetch(latitude: Double, longitude: Double, appVersion: String): Pair<ProviderCurrent, Long?> {
         val address = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
             "?lat=${String.format(Locale.US, "%.4f", latitude)}" +
             "&lon=${String.format(Locale.US, "%.4f", longitude)}"
@@ -141,14 +141,18 @@ object MetNorwayClient {
                 throw IllegalStateException("MET Norway : $reason.")
             }
             val fetchedAt = System.currentTimeMillis()
-            val expiresHeader = connection.getHeaderFieldDate("Expires", -1L)
+            val cacheControl = connection.getHeaderField("Cache-Control").orEmpty()
             val maxAgeSeconds = Regex("""max-age\s*=\s*(\d+)""", RegexOption.IGNORE_CASE)
-                .find(connection.getHeaderField("Cache-Control").orEmpty())
-                ?.groupValues?.get(1)?.toLongOrNull()
-            val headerExpiry = maxOf(
-                expiresHeader,
-                maxAgeSeconds?.let { fetchedAt + it * 1000L } ?: -1L
-            )
+                .find(cacheControl)?.groupValues?.get(1)?.toLongOrNull()
+            val expiresHeader = connection.getHeaderFieldDate("Expires", -1L)
+            // Cache-Control takes precedence over Expires. Explicit no-cache/no-store
+            // and max-age=0 must not be replaced by the local fallback TTL.
+            val headerExpiry = when {
+                Regex("""\\b(no-cache|no-store)\\b""", RegexOption.IGNORE_CASE).containsMatchIn(cacheControl) -> fetchedAt
+                maxAgeSeconds != null -> fetchedAt + maxAgeSeconds * 1000L
+                expiresHeader >= 0L -> expiresHeader
+                else -> null
+            }
             val root = JSONObject(body)
             val series = root.getJSONObject("properties").getJSONArray("timeseries")
             if (series.length() == 0) throw IllegalStateException("MET Norway n’a renvoyé aucune échéance.")
