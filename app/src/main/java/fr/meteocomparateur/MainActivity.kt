@@ -1146,7 +1146,7 @@ class MainActivity : Activity() {
         item.addView(label("Humidité : ${data.humidityPercent?.let { "$it %" } ?: "—"}", 9f, ink))
         item.addView(label("Vent : ${data.windKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 9f, ink))
         if (!compact) item.addView(label("Rafales : ${data.gustKmh?.let { String.format(Locale.FRANCE, "%.1f km/h", it) } ?: "—"}", 10f, ink))
-        item.addView(label("Pluie : ${data.precipitationMm?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
+        item.addView(label("Pluie : ${formatPrecipitationMm(data.precipitationMmForDisplay) ?: data.precipitationProbability?.let { "$it %" } ?: "—"}", 9f, ink))
         data.description?.let {
             item.addView(label(it, 10f, muted).apply {
                 if (compact) {
@@ -1429,7 +1429,7 @@ class MainActivity : Activity() {
                     forecast.precipitationStartAt?.let(Instant::parse)
                 }.getOrNull() ?: return@mapNotNull null
                 val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
-                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.1 }
+                val amount = forecast.precipitationMmForDisplay
                     ?: return@mapNotNull null
                 if (hour in 0..23) hour to amount else null
             }.toMap()
@@ -1492,7 +1492,7 @@ class MainActivity : Activity() {
                         val amount = rainAmounts[modelIndex][hourIndex]
                         val radius = dp(4).toFloat()
                         paint.textSize = dp(7).toFloat()
-                        val amountText = amount?.let { "${String.format(Locale.FRANCE, "%.1f", it)} mm" }
+                        val amountText = amount?.let { formatPrecipitationMm(it) }
                         // La lecture verticale est volontaire : température, goutte, puis quantité.
                         val centerX = (left + right) / 2f
                         val centerY = if (amountText != null) cellBottom - dp(13) else cellBottom - dp(8)
@@ -1653,6 +1653,11 @@ class MainActivity : Activity() {
         if(requestCode==4102){if(grantResults.any{it==PackageManager.PERMISSION_GRANTED})locateMe()else weatherStatus.text="Autorisation refusée. Choisissez une ville manuellement."}
     }
 
+    // Une quantité source est validée une seule fois dans ForecastCardData, puis
+    // réutilisée par tous les écrans. Seule sa représentation textuelle est formatée.
+    private fun formatPrecipitationMm(value: Double?): String? =
+        value?.let { String.format(Locale.FRANCE, "%.1f mm", it) }
+
     private fun formatHour(instant: Instant, timezone: String): String =
         DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE).withZone(ZoneId.of(timezone)).format(instant)
 
@@ -1716,6 +1721,8 @@ class MainActivity : Activity() {
         val slotKey: String = time,
         val gustKmh: Double? = null,
         val precipitationEndAt: String? = null,
-        val precipitationStartAt: String? = null
+        val precipitationStartAt: String? = null,
+        // Valeur canonique validée une fois ; ne pas appliquer de seuil d'affichage ici.
+        val precipitationMmForDisplay: Double? = precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
     )
 }
