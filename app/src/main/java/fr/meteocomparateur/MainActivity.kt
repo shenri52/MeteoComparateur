@@ -1094,22 +1094,32 @@ class MainActivity : Activity() {
 
         // Cumuls de précipitations par modèle sur les six prochaines heures.
         // Les fenêtres doivent être complètes et contenues dans l'horizon affiché.
-        val rainTotalsByModel = sources.mapNotNull { (name, forecasts) ->
-            val amounts = forecasts.mapNotNull { forecast ->
+        val rainDataByModel = sources.mapNotNull { (name, forecasts) ->
+            val intervals = forecasts.mapNotNull { forecast ->
                 val intervalStart = runCatching {
-                    Instant.parse(forecast.precipitationStartAt ?: forecast.slotKey)
+                    forecast.precipitationStartAt?.let(Instant::parse)
                 }.getOrNull() ?: return@mapNotNull null
                 val intervalEnd = runCatching {
-                    Instant.parse(forecast.precipitationEndAt ?: forecast.slotKey)
+                    forecast.precipitationEndAt?.let(Instant::parse)
                 }.getOrNull() ?: return@mapNotNull null
                 if (intervalStart.isBefore(start) || intervalEnd.isAfter(horizonEnd) ||
                     !intervalStart.isBefore(intervalEnd)
                 ) return@mapNotNull null
-                forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                val probability = forecast.precipitationProbability?.takeIf { it in 0..100 }
+                if (amount == null && probability == null) null else Triple(amount, probability, intervalStart)
             }
-            if (amounts.isEmpty()) null else name to amounts.sum()
+            if (intervals.isEmpty()) null else {
+                val total = intervals.mapNotNull { it.first }.sum()
+                val rainReported = intervals.any { (amount, probability, _) ->
+                    amount?.let { it >= 0.1 } == true || probability?.let { it >= 40 } == true
+                }
+                Triple(name, total, rainReported)
+            }
         }
-        val rainValuesByModel = rainTotalsByModel.map { it.second }
+        val rainValuesByModel = rainDataByModel.map { it.second }
+        val rainReportedCount = rainDataByModel.count { it.third }
+        val rainAvailableCount = rainDataByModel.size
         val rainSummary = when {
             rainValuesByModel.isEmpty() -> "Pluie prévue : données insuffisantes."
             rainValuesByModel.maxOrNull()!! - rainValuesByModel.minOrNull()!! < 0.05 ->
@@ -1117,6 +1127,9 @@ class MainActivity : Activity() {
             else ->
                 "Pluie prévue : ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.minOrNull())} à ${String.format(Locale.FRANCE, "%.1f", rainValuesByModel.maxOrNull())} mm selon les modèles."
         }
+        val rainSignalSummary = if (rainAvailableCount > 0) {
+            "Pluie signalée par $rainReportedCount sur $rainAvailableCount modèles."
+        } else null
         val rainSpreadSummary = if (rainValuesByModel.size >= 2) {
             "Écart max. entre modèles : ${String.format(Locale.FRANCE, "%.1f", (rainValuesByModel.maxOrNull() ?: 0.0) - (rainValuesByModel.minOrNull() ?: 0.0))} mm."
         } else null
@@ -1169,10 +1182,11 @@ class MainActivity : Activity() {
         panel.addView(title("En bref · prochaines 6 heures", 15f).apply { setTextColor(blue) })
         panel.addView(label(temperatureSummary, 12f, ink))
         temperatureSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
-        panel.addView(label(windSummary, 12f, ink))
-        windSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
         panel.addView(label(rainSummary, 12f, ink))
         rainSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
+        rainSignalSummary?.let { panel.addView(label(it, 11f, ink, true)) }
+        panel.addView(label(windSummary, 12f, ink))
+        windSpreadSummary?.let { panel.addView(label(it, 11f, muted)) }
         comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
@@ -1305,7 +1319,7 @@ class MainActivity : Activity() {
         private val rainAmounts = sources.map { (_, forecasts) ->
             forecasts.mapNotNull { forecast ->
                 val intervalStart = runCatching {
-                    Instant.parse(forecast.precipitationStartAt ?: forecast.slotKey)
+                    forecast.precipitationStartAt?.let(Instant::parse)
                 }.getOrNull() ?: return@mapNotNull null
                 val hour = ((intervalStart.epochSecond - start.epochSecond) / 3600L).toInt()
                 val amount = forecast.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
@@ -1368,7 +1382,8 @@ class MainActivity : Activity() {
                     }
                     if (rainValues[modelIndex][hourIndex] == true) {
                         paint.color = Color.rgb(15, 105, 220)
-                        val centerX = left + dp(7)
+                        val amount = rainAmounts[modelIndex][hourIndex]
+                        val centerX = if (amount != null) left + dp(7) else (left + right) / 2f
                         val centerY = cellBottom - dp(8)
                         val radius = dp(4).toFloat()
                         val drop = Path().apply {
@@ -1380,7 +1395,7 @@ class MainActivity : Activity() {
                             close()
                         }
                         canvas.drawPath(drop, paint)
-                        rainAmounts[modelIndex][hourIndex]?.let { amount ->
+                        amount?.let { amount ->
                             paint.color = ink
                             paint.textAlign = Paint.Align.LEFT
                             paint.textSize = dp(7).toFloat()
