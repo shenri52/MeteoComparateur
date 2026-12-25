@@ -20,6 +20,25 @@ class UpdateSecurityTest {
         assertFalse(UpdateSecurity.isNewerVersion("unknown", "latest"))
     }
 
+    @Test fun releaseAssetUrlAcceptsBothRepositoryNamesAndRejectsOtherLocations() {
+        assertTrue(UpdateSecurity.isAllowedReleaseAssetUrl(
+            "https://github.com/shenri52/MeteoComparateur/releases/download/v0.17.5/MeteoComparateur.apk"
+        ))
+        assertTrue(UpdateSecurity.isAllowedReleaseAssetUrl(
+            "https://github.com/shenri52/MeteoVerif/releases/download/v0.18.0/MeteoVerif.apk"
+        ))
+        assertFalse(UpdateSecurity.isAllowedReleaseAssetUrl(
+            "http://github.com/shenri52/MeteoVerif/releases/download/v0.18.0/app.apk"
+        ))
+        assertFalse(UpdateSecurity.isAllowedReleaseAssetUrl(
+            "https://github.com/shenri52/MeteoVerif-malicious/releases/download/v0.18.0/app.apk"
+        ))
+        assertFalse(UpdateSecurity.isAllowedReleaseAssetUrl(
+            "https://example.com/shenri52/MeteoVerif/releases/download/v0.18.0/app.apk"
+        ))
+        assertFalse(UpdateSecurity.isAllowedReleaseAssetUrl(null))
+    }
+
     @Test fun sha256FormatIsStrict() {
         assertTrue(UpdateSecurity.isValidSha256("a".repeat(64)))
         assertTrue(UpdateSecurity.isValidSha256("A".repeat(64)))
