@@ -7,6 +7,7 @@ Dernière révision : 25 décembre 2026.
 - Identifiant Android : `fr.meteocomparateur.debug`.
 - Dernière version publiée : `0.18.0` (versionCode 39).
 - Dernier tag publié : `v0.18.0`.
+- Version en préparation : `0.18.1` (versionCode 40), tag prévu `v0.18.1`.
 - Nom de l'APK de Release : `MeteoVerif.apk`.
 - Certificat de signature attendu : SHA-256 `9c7db8b25984308c3b50898a3ac51d3aa4cacff375f9801b26890a52172c1757`.
 
@@ -47,7 +48,7 @@ La publication intervient uniquement après fusion de la PR et validation du bui
 5. Le workflow ajoute automatiquement `MeteoVerif.apk` et `SHA256SUMS.txt`.
 6. Vérifier la présence des deux assets, puis installer et tester la mise à jour sur le téléphone.
 
-Les anciens workflows versionnés ont été retirés. Les anciennes Releases et leurs assets restent conservés.
+Les anciennes Releases et leurs assets restent conservés.
 
 ## Dépendances
 
