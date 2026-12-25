@@ -4,16 +4,13 @@ Mise à jour : 25 décembre 2026.
 
 ## Reste à faire
 
-### Retouches de l'interface
-- [ ] Finaliser et valider les ajustements du Résumé, de la matrice 24 h, des Meilleurs créneaux et de la page À propos (PR #83).
-
-### Validation de la v0.17.2
-- [ ] Installer la Release sur le HONOR et contrôler le résumé, la matrice, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
+### Validation de la v0.17.3
+- [ ] Après publication, installer la Release sur le HONOR et contrôler le résumé, la matrice 24 h, les détails horaires, les meilleurs créneaux, la localisation et la mise à jour.
 
 ### Changement de nom — priorité suivante
-- [ ] Choisir le nouveau nom après vérification des applications, dépôts GitHub, domaines et marques proches ; candidats à comparer : « Meteodiff » et « Météo Plurielle ».
-- [ ] Renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature afin de préserver les mises à jour sur l'installation existante.
-- [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags de version et les anciennes Releases pour préserver l'historique et les liens autant que possible. Ne supprimer une Release qu'en cas de nécessité clairement justifiée.
+- [ ] Terminer les vérifications ciblées sur « Meteodiff » : applications, dépôts GitHub, domaines (.fr/.com) et antériorités de marques ; ne pas considérer le nom comme juridiquement disponible sans recherche de similitudes.
+- [ ] Après validation du nom, renommer de façon coordonnée le dépôt GitHub, le nom affiché de l'application Android et toutes les références visibles (README, documentation, workflows, descriptions, liens et métadonnées), sans changer l'identifiant Android ni la clé de signature.
+- [ ] Mettre à jour les titres et, si nécessaire, les noms des APK et autres fichiers joints aux Releases historiques ; conserver les tags et l'historique autant que possible.
 - [ ] Vérifier compilation, tests, liens, workflows et publication d'une Release sous le nouveau nom.
 
 ## À étudier ultérieurement — ne pas traiter maintenant
@@ -23,13 +20,12 @@ Mise à jour : 25 décembre 2026.
 
 ## Terminé
 - [x] Release v0.17.2 publiée avec l'APK et le fichier `SHA256SUMS.txt`.
+- [x] PR #83 fusionnée : formulation du signal de pluie au singulier/pluriel, noms harmonisés, goutte et quantité centrées, textes explicatifs justifiés et boutons À propos réalignés.
 - [x] README : clarification du caractère personnel et indépendant du projet, des noms de services cités et de l'absence de licence générale de réutilisation.
-- [x] Version Android 0.17.2 (versionCode 35), contrôles CI réussis, build signé sur `main` et scan de sécurité réussis.
-- [x] PR #79 fusionnée : résumé (cumul de pluie sur 6 h uniquement si la couverture est complète, écarts entre modèles et indication en gras du nombre de modèles signalant de la pluie), matrice horaire et page À propos ajustés.
-- [x] Harmonisation des noms des six modèles dans le tableau et la matrice.
-- [x] Meilleurs créneaux : seuil minimal explicite de 2 h, libellé simplifié et critères présentés en liste ; algorithme des périodes continues conservé.
-- [x] Relecture des changements ; tests Python/Kotlin, compilation Android et scans de sécurité réussis.
-- [x] Release v0.17.1 publiée avec l'APK et le fichier SHA256SUMS.
+- [x] PR #79 : résumé des six prochaines heures, matrice horaire et page À propos ajustés.
+- [x] Meilleurs créneaux : seuil minimal explicite de 2 h, critères en liste et algorithme des périodes continues conservé.
+- [x] Version Android 0.17.2 (versionCode 35), contrôles CI et build signé sur `main`.
+- [x] Tests Python/Kotlin, compilation Android et scans de sécurité réussis lors des précédentes étapes.
 - [x] Vérification des sources, cache météo, validation des données et mécanisme de mise à jour renforcés.
 - [x] Nettoyage des branches effectué après les précédents travaux.
 
@@ -38,8 +34,8 @@ Mise à jour : 25 décembre 2026.
 **A — Assistant**
 1. Terminer les changements et effectuer la relecture complète du code.
 2. Exécuter les tests et vérifier le scan de sécurité.
-3. Préparer la version, puis confirmer le build signé sur `main`, la cohérence du tag et l'augmentation de versionCode.
-4. Préparer le titre de la Release et vérifier le nom des fichiers que GitHub Actions y joindra.
+3. Préparer la version, vérifier l'augmentation du versionCode et confirmer le build signé sur `main`.
+4. Préparer le titre de la Release et vérifier les noms des fichiers joints par GitHub Actions.
 
 **B — Utilisateur**
 1. Créer la Release GitHub avec le tag et le titre préparés.
