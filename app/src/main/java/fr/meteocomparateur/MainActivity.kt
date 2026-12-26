@@ -405,8 +405,10 @@ class MainActivity : Activity() {
         val cachedLevel = prefs.getString("vigilance_current_day_level", null)
             ?.let { runCatching { DepartmentVigilance.valueOf(it) }.getOrNull() }
         val cachedAt = prefs.getLong("vigilance_current_day_checked_at", 0L)
+        val currentVigilanceDate = java.time.LocalDate.now(ZoneId.of("Europe/Paris")).toString()
+        val cachedDate = prefs.getString("vigilance_current_day_date", null)
 
-        if (cachedCode == departmentCode && cachedLevel != null &&
+        if (cachedCode == departmentCode && cachedLevel != null && cachedDate == currentVigilanceDate &&
             now - cachedAt in 0..15L * 60L * 1000L
         ) {
             applyOfficialVigilanceButton(button, departmentCode, cachedLevel)
@@ -427,6 +429,7 @@ class MainActivity : Activity() {
                     prefs.edit()
                         .putString("vigilance_level_department_code", departmentCode)
                         .putString("vigilance_current_day_level", level.name)
+                        .putString("vigilance_current_day_date", currentVigilanceDate)
                         .putLong("vigilance_current_day_checked_at", System.currentTimeMillis())
                         .apply()
                     applyOfficialVigilanceButton(button, departmentCode, level)
