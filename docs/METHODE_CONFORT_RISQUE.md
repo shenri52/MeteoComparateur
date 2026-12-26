@@ -120,7 +120,11 @@ Le Windchill combine température de l'air et vitesse du vent à 10 m. La formul
 
 W = 13,12 + 0,6215 × T − 11,37 × V^0,16 + 0,3965 × T × V^0,16
 
-T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h. Le résultat est un indice sans unité, exprimé sur une échelle comparable à des degrés Celsius. Ne pas appliquer la formule hors de son domaine documenté. Les catégories canadiennes de risque d'exposition au froid donnent les repères suivants :
+Pour un vent supérieur à 0 et inférieur à 5 km/h, Environnement Canada documente une formule distincte :
+
+W = T + [(-1,59 + 0,1345 × T) / 5] × V
+
+Par vent nul, W = T. T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h. Le résultat est un indice sans unité, exprimé sur une échelle comparable à des degrés Celsius. Ne pas appliquer les formules hors de leur domaine documenté. Les catégories canadiennes de risque d'exposition au froid donnent les repères suivants :
 
 | Niveau de risque | Windchill |
 |---|---:|
@@ -167,7 +171,7 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 **Traitement des sources et des intervalles :**
 
 - Open-Meteo fournit un cumul de précipitations sur l'heure précédente ; la probabilité correspond à une probabilité de dépasser 0,1 mm sur cette même heure.
-- MET Norway fournit des quantités et probabilités pour des périodes de 1, 6 ou 12 heures selon l'échéance. Le cumul appartient à l'intervalle indiqué à partir de l'horodatage.
+- La documentation MET Norway prévoit des périodes de 1, 6 ou 12 heures selon l'échéance. **L'intégration actuelle de MeteoVerif ne lit toutefois que `next_1_hours` pour la quantité de pluie** ; elle ne consomme pas actuellement la probabilité de pluie MET Norway. Ne pas supposer que les périodes de 6 ou 12 heures sont déjà intégrées.
 - Infoclimat / GFS fournit actuellement un cumul sur trois heures. Le conserver comme cumul de trois heures ; ne jamais le répartir artificiellement sur trois heures horaires.
 - Pour comparer les intensités, un cumul peut être rapporté à la durée réelle de son intervalle comme **intensité moyenne de période**. Cette moyenne ne doit jamais être présentée comme une intensité instantanée ni masquer un pic possible.
 - Conserver en parallèle le cumul réel de la période et sa durée. Les cumuls sur 3 h, 6 h ou 12 h ne sont pas interchangeables avec un cumul horaire.
@@ -175,7 +179,7 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 
 **Proposition de classement MeteoVerif pour la pluie :**
 
-- Confort : niveau 1 sans pluie notable ; niveau 2 pour une pluie faible ; niveau 3 pour une pluie modérée ; niveau 4 pour une pluie forte ou persistante (au moins deux heures consécutives avec précipitations prévues).
+- Confort : niveau 1 sans pluie notable ; niveau 2 pour une pluie faible ; niveau 3 pour une pluie modérée ; niveau 4 pour une pluie forte ou persistante. La persistance n'est retenue que si au moins deux intervalles consécutifs distincts indiquent des précipitations ; un seul cumul sur trois heures ne prouve pas une pluie continue et ne suffit pas à lui seul à déclencher le critère de persistance.
 - Risque : niveau 1 jusqu'à 2,5 mm/h ; niveau 2 de plus de 2,5 à moins de 7,6 mm/h ; niveau 3 de 7,6 à moins de 50 mm/h ; niveau 4 à partir de 50 mm/h. Appliquer ce classement à l'intensité réellement documentée pour l'intervalle et conserver le cumul de période comme signal distinct.
 - Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important.
 - Ne jamais traduire directement ces seuils en « risque d'inondation ». Seule la vigilance officielle fournit le contexte territorial et hydrologique dont MeteoVerif ne dispose pas.
