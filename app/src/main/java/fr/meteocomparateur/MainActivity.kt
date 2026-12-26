@@ -1320,7 +1320,7 @@ class MainActivity : Activity() {
             forecasts.any { it.temperature != null || it.windKmh != null || it.precipitationMmValidated != null || it.precipitationProbabilityForDisplay != null || it.humidityPercent != null }
         }
         comparisonContainer.addView(label(
-            "Sources disponibles : ${availableSources}/${sources.size}",
+            "Sources avec au moins une donnée exploitable : ${availableSources}/${sources.size}",
             12f, if (availableSources == sources.size) Color.rgb(35, 130, 85) else muted, true
         ).apply { setPadding(0, 0, 0, dp(8)) })
         if (availableSources == 0) {
