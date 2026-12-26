@@ -1,6 +1,6 @@
 # Fournisseurs météo — état actuel
 
-Dernière vérification des conditions : 26/12/2026. Ce document décrit les six familles de modèles et la variante AROME à 15 minutes affichées par l'application. Les conditions des services peuvent évoluer.
+Dernière vérification des conditions : 26/12/2026. Ce document décrit les six familles de modèles affichées par l'application. Les conditions des services peuvent évoluer.
 
 ## Météo-France — AROME HD via Open-Meteo
 
@@ -10,15 +10,6 @@ Dernière vérification des conditions : 26/12/2026. Ce document décrit les six
 - 
 - Références : https://open-meteo.com/en/license et https://open-meteo.com/en/docs/meteofrance-api.
 
-## AROME France 15 min — Météo-France via Open-Meteo
-
-- Variante temporelle du modèle AROME France, distincte de l'AROME France HD horaire déjà affiché, mais appartenant à la même famille de modèle.
-- Prévisions à pas de 15 minutes sur six heures, actualisées toutes les heures ; résolution spatiale standard d'environ 2,5 km.
-- Variables utilisées : température à 2 m, vent moyen à 10 m et précipitations. Les cumuls de précipitations sont fournis pour chaque pas de 15 minutes.
-- Pas de probabilité de précipitation ni de rafales à 10 m dans cette variante. Les données sont regroupées en fenêtres horaires complètes se terminant à l'heure pile ; chaque fenêtre exige quatre pas consécutifs de 15 minutes. Les fenêtres incomplètes ou décalées sont écartées pour éviter de présenter un cumul sous une heure incorrecte.
-- API Open-Meteo gratuite pour usage non commercial, sans compte ni clé dans l'application ; attribution Météo-France et Open-Meteo, licence CC BY 4.0.
-- Cache local distinct, avec la même durée de 20 minutes que les autres requêtes Open-Meteo.
-- Références : https://open-meteo.com/en/docs/meteofrance-api et https://open-meteo.com/en/license.
 
 ## ARPEGE Europe — Météo-France via Open-Meteo
 
