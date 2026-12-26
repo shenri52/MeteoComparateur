@@ -30,26 +30,22 @@ Le confort et le risque restent deux évaluations séparées : un bon confort ne
 
 ## Modifications à contrôler lors du test final
 
-### Corrections issues des tests approfondis
-- **Résumé — espacement** : vérifier que l'espace entre « Sources avec au moins une donnée exploitable » et le titre « En Bref » est réduit, et que l'espace sous cette information est cohérent avec celui qui la sépare des boutons situés au-dessus.
-- **Évolution sur 24 h — en-tête** : vérifier que « Vent » et « max » sont affichés sur deux lignes dans la colonne, comme « Température (min / max) », sans déformation du tableau ni chevauchement.
-- **À propos — hiérarchie des titres** : vérifier que « Modèles et sources écartés » apparaît comme un titre de section au même niveau que « Fournisseurs météo et licences », et non comme un titre à l'intérieur de la carte.
-- **À propos — justification** : vérifier que tous les paragraphes des modèles/sources écartés utilisent la même justification inter-mots, le même retour à la ligne et les mêmes règles de césure que les descriptions des fournisseurs ; contrôler notamment les lignes longues et les espaces entre paragraphes.
+### Contrôles à effectuer par l'assistant avant de te remettre l'APK
+- Vérifier le diff complet, les tests Kotlin/Python, les compilations Debug/Release, l'audit des dépendances et le scan complet de secrets.
+- Vérifier que les coordonnées de la ville sélectionnée sont rattachées au bon département par geo.api.gouv.fr, sans utiliser le champ régional `admin1`.
+- Vérifier que le widget utilise l'adresse officielle du département et que le bouton ouvre la véritable page départementale Météo-France, pas seulement l'adresse technique de la vignette.
+- Vérifier l'interprétation du niveau officiel du jour (vert, jaune, orange ou rouge), la gestion des données indisponibles et l'absence de faux niveau vert.
+- Vérifier dans le code que le changement de ville invalide les anciennes informations départementales, que le cache est limité dans le temps et que la WebView est arrêtée/libérée hors de Synthèse.
+- Vérifier dans le code les corrections d'interface : espacement entre l'état des sources et « En Bref », en-tête « Vent / max » sur deux lignes, titre de section « Modèles et sources écartés » et justification des paragraphes.
+- Pour la future méthode Confort / Risque, vérifier les règles, les tests et le maintien de l'ancien algorithme tant que la nouvelle méthode n'est pas validée.
 
-### Évolutions de la vigilance officielle
-- Vérifier que le widget Météo-France correspond bien au département de la ville sélectionnée, y compris après un changement de ville.
-- Vérifier l'affichage du widget, son actualisation et l'ouverture de la page officielle.
-- Vérifier que le bouton reprend le niveau départemental maximal du jour (vert, jaune, orange ou rouge) et reste neutre si le niveau n'a pas pu être déterminé de façon fiable.
-- Vérifier que le niveau officiel Météo-France reste clairement distinct de l'évaluation de risque MeteoVerif.
-
-### Évolution Confort / Risque — à contrôler après définition et intégration
-- Vérifier que l'analyse couvre les prochaines 24 heures et regroupe les périodes continues d'au moins 2 heures.
-- Vérifier que chaque créneau présente deux évaluations séparées : une carte **Confort** et une carte **Risque**, chacune avec quatre niveaux numérotés et identifiables sans dépendre uniquement de la couleur.
-- Vérifier que le confort évalue séparément vent moyen, rafales, chaleur, froid, température ressentie, durée d'exposition et intensité/durée des précipitations.
-- Vérifier que le risque s'inspire des principes de Météo-France et prend en compte l'intensité, la durée, la convergence ou divergence des modèles et les données manquantes.
-- Vérifier la règle de prudence : en cas de doute, retenir le confort le moins favorable et le risque le plus élevé ; un bon confort ne doit jamais compenser un risque important ou élevé.
-- Vérifier que les explications affichent les phénomènes qui déterminent les niveaux et qu'un signal dangereux d'un modèle n'est pas masqué par une moyenne.
-- Vérifier que l'ancien algorithme des meilleurs créneaux reste inchangé tant que la nouvelle méthode n'a pas été validée.
+### Contrôles à effectuer par toi sur le téléphone HONOR
+- **Résumé — espacement** : vérifier que l'espace entre « Sources avec au moins une donnée exploitable » et « En Bref » est réduit et que l'espacement reste équilibré avec les boutons au-dessus.
+- **Évolution sur 24 h — en-tête** : vérifier que « Vent » et « max » sont affichés sur deux lignes, comme l'en-tête Température, sans déformation du tableau ni chevauchement.
+- **À propos — hiérarchie des titres** : vérifier que « Modèles et sources écartés » apparaît comme un véritable titre de section, au même niveau que « Fournisseurs météo et licences ».
+- **À propos — justification** : vérifier que les paragraphes des modèles/sources écartés ont la même justification et le même rendu que les descriptions des fournisseurs, notamment sur les lignes longues et les espaces entre paragraphes.
+- **Vigilance officielle** : vérifier que la vignette et la page ouverte correspondent au département de la ville sélectionnée ; changer de ville pour contrôler que le département est recalculé ; vérifier la couleur du bouton par rapport au niveau officiel du jour et le retour à une couleur neutre si le niveau n'est pas disponible.
+- **Confort / Risque — après intégration ultérieure** : vérifier que l'analyse couvre 24 h et regroupe les périodes continues d'au moins 2 h ; que chaque créneau présente deux cartes distinctes (Confort et Risque), chacune avec quatre niveaux numérotés et libellés ; que le vent moyen, les rafales, la chaleur, le froid, le ressenti, la durée d'exposition et l'intensité/durée des pluies sont bien pris en compte ; que les explications sont compréhensibles et qu'un risque élevé ne peut pas être compensé par un bon confort.
 
 ## Dernière Release publiée
 
