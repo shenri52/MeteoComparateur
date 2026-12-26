@@ -183,7 +183,26 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 - Risque : niveau 1 jusqu'à 2,5 mm/h ; niveau 2 de plus de 2,5 à moins de 7,6 mm/h ; niveau 3 de 7,6 à moins de 50 mm/h ; niveau 4 à partir de 50 mm/h. Appliquer ce classement à l'intensité réellement documentée pour l'intervalle et conserver le cumul de période comme signal distinct.
 - Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important. Lorsque deux intervalles distincts et contigus indiquent chacun des précipitations mesurables, le risque pluie est relevé au minimum au niveau 2 ; cela signale une persistance météorologique, pas un risque d'inondation.
 - Ne jamais traduire directement ces seuils en « risque d'inondation ». Seule la vigilance officielle fournit le contexte territorial et hydrologique dont MeteoVerif ne dispose pas.
-- Orages, grêle, pluie verglaçante et neige sont des phénomènes distincts. Ne les déduire que si une variable ou un code météo fiable les identifie ; ne pas les inventer à partir du seul cumul de pluie.
+**Phénomènes distincts identifiés par la description météo :**
+
+Les descriptions des fournisseurs peuvent signaler un phénomène dangereux même lorsque le cumul de pluie est faible ou absent. MeteoVerif conserve ces signaux séparément du calcul de pluie :
+
+| Phénomène signalé | Confort minimal | Risque minimal | Limite et prudence |
+|---|---:|---:|---|
+| Orage | 4 — Déconseillé | 3 — Élevé | Phénomène localisé ; intensité, trajectoire et activité électrique ne sont pas quantifiées. |
+| Grêle ou grésil | 4 — Déconseillé | 3 — Élevé | Taille des grêlons et intensité non connues. |
+| Pluie ou bruine verglaçante | 4 — Déconseillé | 4 — Très élevé | Température de la chaussée et formation réelle du verglas non disponibles. |
+| Neige | 3 — Peu favorable | 2 — Modéré | Quantité de neige, tenue au sol et état des routes non disponibles. |
+| Pluie et neige mêlées | 3 — Peu favorable | 2 — Modéré | Le cumul total n'est pas ventilé par type de précipitation ; il n'est pas assimilé à un cumul de pluie. |
+
+Ces niveaux sont des **marqueurs qualitatifs prudents proposés par MeteoVerif**, pas des seuils officiels de vigilance ni une localisation certaine du phénomène. Ils sont déclenchés uniquement lorsque la description d'un fournisseur identifie explicitement le phénomène. Le niveau officiel Météo-France reste le plancher obligatoire.
+
+Lorsqu'une description identifie de la neige ou un mélange pluie-neige, le cumul total n'est pas évalué avec les seuils de pluie. Faute de quantité de neige et de données sur le sol, le niveau reste incomplet. Si le cumul est positif mais que son type n'est pas identifiable, il reste évalué à titre de pluie avec un indicateur d'évaluation incomplète ; par prudence, le confort ne peut pas être meilleur que le niveau 3 et le risque ne peut pas être inférieur au niveau 2. Il ne doit pas être présenté comme une certitude sur la nature des précipitations.
+
+Sources phénomènes :
+- Vigilance Météo-France, « Dangers météorologiques Orages » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-orages
+- Vigilance Météo-France, « Dangers météorologiques Neige-Verglas » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-neige-verglas
+- Météo-France, « Dangers météorologiques Orages » et « Dangers météorologiques Neige-Verglas » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-orages ; https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-neige-verglas
 
 Sources pluie :
 - Vigilance Météo-France, « Dangers météorologiques Pluie-Inondation » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-pluie-inondation
@@ -221,18 +240,22 @@ La règle numérique est donc : **confort final = niveau le moins favorable ; ri
 - MET Norway (flux ECMWF HRES) : température, humidité, vent moyen, rafales et précipitations par échéance ; pas de température apparente ni de probabilité de pluie dans l'intégration actuelle. La documentation MET Norway définit le vent moyen sur 10 minutes et la rafale comme une moyenne sur 3 secondes.
 - Infoclimat GFS : température, humidité, vent moyen et cumul de pluie sur trois heures ; pas de rafales ni de température apparente dans l'intégration actuelle.
 
+Les descriptions météo issues des codes WMO Open-Meteo et des symboles MET Norway servent aussi à repérer les phénomènes explicitement signalés (orage, grêle, neige ou verglas). La description Infoclimat actuelle (« Cumul de pluie sur 3 h ») décrit le champ de précipitations et n'est pas interprétée comme un code de phénomène ; son cumul est traité comme pluie.
+
 Ces données doivent être vérifiées à chaque échéance et par variable. L'absence d'une donnée chez un fournisseur ne doit pas être compensée par une valeur inventée.
 
-## Points de méthode restant à verrouiller avant implémentation
+## Points à vérifier avant activation en Release
 
-- Les seuils de confort du vent et de pluie sont des repères de gêne générale ; leur effet exact sur le confort global doit être vérifié par des cas de test.
+Le moteur de calcul et ses tests unitaires de seuils sont intégrés dans le dépôt. La PR d'intégration à l'application ajoute le mapping des sources, les bulletins quotidiens et les cartes. Avant activation en Release, il reste à vérifier le comportement sur des situations météo représentatives et l'affichage final sur l'application.
+
+- Les seuils de confort du vent et de pluie sont des repères de gêne générale ; leur effet exact sur le confort global doit être vérifié sur des cas représentatifs.
 - Les seuils de risque du vent moyen s'appuient sur Beaufort ; le niveau 4 des rafales s'appuie sur le repère Météo-France d'environ 100 km/h dans l'intérieur des terres. Les seuils intermédiaires de rafales ne sont pas universalisés.
 - Les catégories Humidex et Windchill sont des références canadiennes de confort/exposition, pas des seuils français. Leur domaine d'application et la qualité des données d'entrée doivent être respectés.
 - Les seuils de pluie sont des catégories d'intensité, pas une prévision hydrologique ; le niveau 4 ne signifie pas automatiquement une inondation.
 - Vérifier les limites de chaque fournisseur, la cohérence des unités, la durée de validité et les intervalles réels avant de transformer ces propositions en code.
 - En cas de doute, retenir le niveau de confort inférieur et le niveau de risque supérieur. Le plancher Météo-France prime toujours.
 
-## Tests obligatoires avant activation
+## Tests obligatoires avant activation complète
 
 - Tests unitaires de chaque seuil, borne et transition de niveau, y compris les valeurs exactement égales aux limites.
 - Tests avec un modèle très défavorable et tous les autres favorables : le signal dangereux ne doit pas disparaître.

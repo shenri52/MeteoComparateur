@@ -79,6 +79,7 @@ class MainActivity : Activity() {
     private var refreshInProgress = false
     private var departmentLookupInProgress = false
     private var vigilanceWebView: WebView? = null
+    private var comfortRiskPanel: LinearLayout? = null
     private var vigilanceReloadOnResume = false
     private var firstResume = true
     private var searchVisible = false
@@ -417,19 +418,27 @@ class MainActivity : Activity() {
         val cachedLevel = prefs.getString("vigilance_current_day_level", null)
             ?.let { runCatching { DepartmentVigilance.valueOf(it) }.getOrNull() }
         val cachedAt = prefs.getLong("vigilance_current_day_checked_at", 0L)
-        val currentVigilanceDate = java.time.LocalDate.now(ZoneId.of("Europe/Paris")).toString()
+        val currentVigilanceDate = java.time.LocalDate.now(ZoneId.of("Europe/Paris"))
+        val tomorrowVigilanceDate = currentVigilanceDate.plusDays(1)
         val cachedDate = prefs.getString("vigilance_current_day_date", null)
-
-        if (cachedCode == departmentCode && cachedLevel != null && cachedDate == currentVigilanceDate &&
+        val cacheIsFresh = cachedCode == departmentCode &&
+            cachedDate == currentVigilanceDate.toString() &&
+            prefs.getString("vigilance_tomorrow_day_date", null) == tomorrowVigilanceDate.toString() &&
             now - cachedAt in 0..15L * 60L * 1000L
-        ) {
-            applyOfficialVigilanceButton(button, departmentCode, cachedLevel)
+
+        if (cacheIsFresh) {
+            if (cachedLevel != null) applyOfficialVigilanceButton(button, departmentCode, cachedLevel)
+            else applyOfficialVigilanceUnavailableButton(button, departmentCode)
+            comfortRiskPanel?.let { renderComfortRiskSection(it) }
             return
         }
 
         worker.execute {
-            val level = runCatching {
-                MeteoFranceVigilanceClient.fetchCurrentDayLevel(departmentCode)
+            val levels = runCatching {
+                MeteoFranceVigilanceClient.fetchCurrentAndNextDayLevels(
+                    departmentCode,
+                    currentVigilanceDate
+                )
             }.getOrNull()
             mainHandler.post {
                 if (isFinishing || isDestroyed ||
@@ -437,17 +446,263 @@ class MainActivity : Activity() {
                     button.parent == null
                 ) return@post
 
-                if (level != null) {
-                    prefs.edit()
-                        .putString("vigilance_level_department_code", departmentCode)
-                        .putString("vigilance_current_day_level", level.name)
-                        .putString("vigilance_current_day_date", currentVigilanceDate)
-                        .putLong("vigilance_current_day_checked_at", System.currentTimeMillis())
-                        .apply()
-                    applyOfficialVigilanceButton(button, departmentCode, level)
-                }
+                val checkedAt = System.currentTimeMillis()
+                val editor = prefs.edit()
+                    .putString("vigilance_level_department_code", departmentCode)
+                    .putString("vigilance_current_day_date", currentVigilanceDate.toString())
+                    .putString("vigilance_tomorrow_day_date", tomorrowVigilanceDate.toString())
+                    .putLong("vigilance_current_day_checked_at", checkedAt)
+                if (levels?.today != null) editor.putString("vigilance_current_day_level", levels.today.name)
+                else editor.remove("vigilance_current_day_level")
+                if (levels?.tomorrow != null) editor.putString("vigilance_tomorrow_day_level", levels.tomorrow.name)
+                else editor.remove("vigilance_tomorrow_day_level")
+                editor.apply()
+
+                if (levels?.today != null) applyOfficialVigilanceButton(button, departmentCode, levels.today)
+                else applyOfficialVigilanceUnavailableButton(button, departmentCode)
+                comfortRiskPanel?.let { renderComfortRiskSection(it) }
             }
         }
+    }
+
+    private fun applyOfficialVigilanceUnavailableButton(button: Button, departmentCode: String) {
+        button.text = "Niveau officiel indisponible · ouvrir la page du département $departmentCode"
+        button.setTextColor(Color.WHITE)
+        button.background = rounded(Color.rgb(105, 112, 124), 12)
+    }
+
+    private fun officialVigilanceForDate(
+        date: java.time.LocalDate,
+        departmentCode: String?
+    ): DepartmentVigilance? {
+        if (departmentCode.isNullOrBlank()) return null
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val today = java.time.LocalDate.now(ZoneId.of("Europe/Paris"))
+        val now = System.currentTimeMillis()
+        val checkedAt = prefs.getLong("vigilance_current_day_checked_at", 0L)
+        if (prefs.getString("vigilance_level_department_code", null) != departmentCode ||
+            prefs.getString("vigilance_current_day_date", null) != today.toString() ||
+            now - checkedAt !in 0..15L * 60L * 1000L
+        ) return null
+
+        val levelName = when (date) {
+            today -> prefs.getString("vigilance_current_day_level", null)
+            today.plusDays(1) -> if (
+                prefs.getString("vigilance_tomorrow_day_date", null) == date.toString()
+            ) prefs.getString("vigilance_tomorrow_day_level", null) else null
+            else -> null
+        }
+        return levelName?.let { runCatching { DepartmentVigilance.valueOf(it) }.getOrNull() }
+    }
+
+    private fun buildComfortRiskInputs(): List<ForecastAssessmentInput> =
+        latestForecastSources.flatMap { (provider, forecasts) ->
+            forecasts.mapNotNull { forecast -> forecast.toComfortRiskInput(provider) }
+        }
+
+    private fun buildComfortRiskWindows(
+        hours: List<HourComfortRisk>,
+        zone: ZoneId
+    ): List<Pair<ComfortRiskWindow, List<HourComfortRisk>>> {
+        val result = mutableListOf<Pair<ComfortRiskWindow, List<HourComfortRisk>>>()
+        val byLocalDate = hours.sortedBy { it.validAt }
+            .groupBy { it.validAt.atZone(zone).toLocalDate() }
+
+        byLocalDate.values.forEach { dayHours ->
+            val sorted = dayHours.sortedBy { it.validAt }
+            var index = 0
+            while (index < sorted.size) {
+                val remaining = sorted.size - index
+                if (remaining == 1) {
+                    // Rattacher l'heure restante au dernier bloc du même jour pour conserver
+                    // des créneaux d'au moins deux heures sans franchir minuit.
+                    val last = result.lastOrNull()
+                    if (last != null &&
+                        last.second.last().validAt.plusSeconds(3600L) == sorted[index].validAt &&
+                        last.second.last().validAt.atZone(zone).toLocalDate() ==
+                            sorted[index].validAt.atZone(zone).toLocalDate()
+                    ) {
+                        val merged = last.second + sorted[index]
+                        val summary = ComfortRiskAssessment.summarizeWindow(merged)
+                        if (summary != null) {
+                            result.removeAt(result.lastIndex)
+                            result += summary to merged
+                        }
+                    }
+                    index++
+                    continue
+                }
+
+                val blockSize = if (remaining == 3) 3 else 2
+                val group = sorted.subList(index, index + blockSize).toList()
+                ComfortRiskAssessment.summarizeWindow(group)?.let { result += it to group }
+                index += blockSize
+            }
+        }
+        return result
+    }
+
+    private fun renderComfortRiskSection(panel: LinearLayout) {
+        panel.removeAllViews()
+        panel.addView(title("Confort et risque sur 24 h", 15f).apply {
+            setTextColor(blue)
+            setPadding(0, 0, 0, dp(5))
+        })
+        panel.addView(label(
+            "Deux évaluations indépendantes. Chaque créneau couvre au moins deux heures et retient les conditions les moins favorables. Le risque ne peut jamais être inférieur à la vigilance officielle Météo-France.",
+            11f, muted
+        ).apply { setPadding(0, 0, 0, dp(8)) })
+
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val departmentCode = prefs.getString("vigilance_department_code", null)
+        val timezone = prefs.getString("timezone", "Europe/Paris") ?: "Europe/Paris"
+        val zone = runCatching { ZoneId.of(timezone) }.getOrDefault(ZoneId.of("Europe/Paris"))
+        val periodStart = java.time.ZonedDateTime.now(zone)
+            .withMinute(0).withSecond(0).withNano(0).toInstant()
+        val inputs = ComfortRiskAssessment.markPersistentRain(buildComfortRiskInputs())
+        if (inputs.isEmpty()) {
+            panel.addView(label(
+                "Les prévisions nécessaires à l'évaluation Confort/Risque ne sont pas encore disponibles.",
+                12f, muted
+            ))
+            return
+        }
+
+        val assessments = (0 until 24).map { index ->
+            val hourStart = periodStart.plusSeconds(index * 3600L)
+            val localDate = hourStart.atZone(zone).toLocalDate()
+            val official = officialVigilanceForDate(localDate, departmentCode)
+            ComfortRiskAssessment.assessHour(hourStart, inputs, official)
+        }
+        val windows = buildComfortRiskWindows(assessments, zone)
+
+        fun scoreTile(
+            titleText: String,
+            comfort: ComfortLevel?,
+            risk: RiskLevel?,
+            isRisk: Boolean
+        ): LinearLayout {
+            val rank = if (isRisk) risk?.rank else comfort?.rank
+            val scoreLabel = if (isRisk) risk?.label else comfort?.label
+            val backgroundColor = when {
+                rank == null -> Color.rgb(105, 112, 124)
+                isRisk -> when (rank) {
+                    1 -> Color.rgb(48, 113, 157)
+                    2 -> Color.rgb(69, 96, 164)
+                    3 -> Color.rgb(105, 78, 165)
+                    else -> Color.rgb(137, 61, 157)
+                }
+                else -> when (rank) {
+                    1 -> Color.rgb(24, 138, 111)
+                    2 -> Color.rgb(54, 149, 127)
+                    3 -> Color.rgb(83, 145, 128)
+                    else -> Color.rgb(111, 130, 116)
+                }
+            }
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = rounded(backgroundColor, 12)
+                addView(label(titleText, 10f, Color.WHITE, true))
+                addView(label(
+                    if (rank == null) "Non évaluable" else "$rank · $scoreLabel",
+                    13f, Color.WHITE, true
+                ).apply { setPadding(0, dp(3), 0, 0) })
+            }
+        }
+
+        if (windows.isEmpty()) {
+            panel.addView(label(
+                "Aucun créneau continu d'au moins deux heures avec un niveau de confort exploitable n'a pu être regroupé.",
+                12f, muted
+            ).apply { setPadding(0, 0, 0, dp(6)) })
+        } else {
+            windows.forEach { (window, group) ->
+                val windowCard = card()
+                windowCard.addView(title(
+                    "${formatDateTime(window.start, zone.id)} – ${formatDateTime(window.endExclusive, zone.id)}",
+                    13f
+                ).apply { setTextColor(blue) })
+                val scores = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                scores.addView(
+                    scoreTile("Confort", window.comfort, null, false),
+                    LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(6) }
+                )
+                scores.addView(
+                    scoreTile("Risque", null, window.risk, true),
+                    LinearLayout.LayoutParams(0, -2, 1f)
+                )
+                windowCard.addView(scores, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(6)
+                })
+
+                val officialMissing = group.any { it.officialVigilance == null }
+                if (officialMissing) {
+                    windowCard.addView(label(
+                        "Risque non évaluable — vigilance officielle indisponible.",
+                        11f, muted
+                    ).apply { setPadding(0, dp(6), 0, 0) })
+                } else {
+                    val officialMaximum = group.mapNotNull { it.officialVigilance }
+                        .maxByOrNull { it.ordinal }
+                    windowCard.addView(label(
+                        "Plancher officiel Météo-France : ${officialMaximum?.label ?: "indisponible"}.",
+                        11f, muted
+                    ).apply { setPadding(0, dp(6), 0, 0) })
+                    if (window.risk == null) {
+                        windowCard.addView(label(
+                            "Risque non évaluable — données météo insuffisantes.",
+                            11f, muted
+                        ).apply { setPadding(0, dp(4), 0, 0) })
+                    }
+                }
+                val phenomenonNotes = group.flatMap { it.models }
+                    .flatMap { it.phenomena.notes }.distinct()
+                if (phenomenonNotes.isNotEmpty()) {
+                    windowCard.addView(label(
+                        "Phénomènes signalés : ${phenomenonNotes.joinToString(" ")}",
+                        10f, muted
+                    ).apply { setPadding(0, dp(5), 0, 0) })
+                }
+                if (window.incomplete) {
+                    windowCard.addView(label(
+                        "Évaluation partielle : certaines variables ou sources sont indisponibles ou incompatibles.",
+                        10f, muted
+                    ).apply { setPadding(0, dp(4), 0, 0) })
+                }
+                panel.addView(windowCard, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(8)
+                })
+            }
+        }
+
+        val groupedInstants = windows.flatMap { it.second }.map { it.validAt }.toSet()
+        val isolatedSignals = assessments.filter { hour ->
+            hour.validAt !in groupedInstants &&
+                ((hour.comfort?.rank ?: 0) >= 3 || (hour.risk?.rank ?: 0) >= 3)
+        }
+        if (isolatedSignals.isNotEmpty()) {
+            panel.addView(title("Signaux ponctuels", 12f).apply {
+                setTextColor(ink)
+                setPadding(0, dp(4), 0, dp(4))
+            })
+            isolatedSignals.take(4).forEach { hour ->
+                val hazardNotes = hour.models.flatMap { it.phenomena.notes }.distinct()
+                val details = (listOfNotNull(
+                    hour.comfort?.takeIf { it.rank >= 3 }?.let { "Confort ${it.rank} · ${it.label}" },
+                    hour.risk?.takeIf { it.rank >= 3 }?.let { "Risque ${it.rank} · ${it.label}" }
+                ) + hazardNotes.take(2)).joinToString(" / ")
+                panel.addView(label(
+                    "${formatDateTime(hour.validAt, zone.id)} · $details",
+                    11f, muted
+                ).apply { setPadding(0, 0, 0, dp(3)) })
+            }
+        }
+
+        panel.addView(label(
+            "Les estimations automatiques ne remplacent pas les consignes officielles. Un bon confort ne compense jamais un risque.",
+            10f, muted
+        ).apply { setPadding(0, dp(5), 0, 0) })
     }
 
     private fun applyOfficialVigilanceButton(
@@ -607,7 +862,15 @@ class MainActivity : Activity() {
     private fun renderBestSlotsContent() {
         disposeVigilanceWebView()
         bestSlotsContainer.removeAllViews()
+        comfortRiskPanel = null
         addOfficialVigilanceCard()
+        val riskPanel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        comfortRiskPanel = riskPanel
+        bestSlotsContainer.addView(
+            riskPanel,
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+        )
+        renderComfortRiskSection(riskPanel)
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
         bestSlotsContainer.addView(label("En cours de développement — à utiliser avec prudence.", 11f, muted).apply { setPadding(0, 0, 0, dp(6)) })
         bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)

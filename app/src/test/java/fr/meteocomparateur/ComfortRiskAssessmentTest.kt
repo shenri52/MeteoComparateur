@@ -23,6 +23,7 @@ class ComfortRiskAssessmentTest {
         precipitationMm: Double? = 0.0,
         precipitationIntervalSeconds: Long? = 3600L,
         precipitationProbabilityPercent: Int? = 0,
+        weatherDescription: String? = "Pluie",
         precipitationStartAt: Instant? = validAt,
         precipitationEndAt: Instant? = validAt.plusSeconds(3600L)
     ) = ForecastAssessmentInput(
@@ -37,6 +38,7 @@ class ComfortRiskAssessmentTest {
         precipitationMm = precipitationMm,
         precipitationIntervalSeconds = precipitationIntervalSeconds,
         precipitationProbabilityPercent = precipitationProbabilityPercent,
+        weatherDescription = weatherDescription,
         precipitationStartAt = precipitationStartAt,
         precipitationEndAt = precipitationEndAt
     )
@@ -446,6 +448,107 @@ class ComfortRiskAssessmentTest {
         )
         assertEquals(RiskLevel.MODERATE, assessment.rain.risk)
         assertTrue(assessment.rain.incomplete)
+    }
+
+    @Test
+    fun thunderstormSignalRaisesRiskWithoutBeingAveragedAway() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Orage avec pluie")
+        )
+        assertEquals(RiskLevel.HIGH, assessment.phenomena.risk)
+        assertEquals(RiskLevel.HIGH, assessment.risk)
+        assertEquals(ComfortLevel.DISCOURAGED, assessment.comfort)
+        assertTrue(assessment.phenomena.incomplete)
+    }
+
+    @Test
+    fun hailSignalRaisesRiskAndRemainsExplicit() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Averses de grêle")
+        )
+        assertEquals(RiskLevel.HIGH, assessment.phenomena.risk)
+        assertTrue(assessment.phenomena.notes.any { it.contains("Grêle") })
+    }
+
+    @Test
+    fun freezingRainIsTreatedAsASeparateVeryHighRiskPhenomenon() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Pluie verglaçante", precipitationMm = 1.0)
+        )
+        assertEquals(RiskLevel.VERY_HIGH, assessment.phenomena.risk)
+        assertEquals(RiskLevel.VERY_HIGH, assessment.risk)
+        assertEquals(ComfortLevel.DISCOURAGED, assessment.phenomena.comfort)
+    }
+
+    @Test
+    fun snowAndMixedPrecipitationAreNotMisclassifiedAsRain() {
+        val snow = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Neige forte", precipitationMm = 12.0)
+        )
+        assertNull(snow.rain.risk)
+        assertEquals(RiskLevel.MODERATE, snow.phenomena.risk)
+        assertEquals(RiskLevel.MODERATE, snow.risk)
+        assertTrue(snow.rain.incomplete)
+
+        val mixed = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Pluie et neige", precipitationMm = 8.0)
+        )
+        assertNull(mixed.rain.risk)
+        assertEquals(RiskLevel.MODERATE, mixed.phenomena.risk)
+
+        val snowShowers = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Averses de neige", precipitationMm = 8.0)
+        )
+        assertNull(snowShowers.rain.risk)
+        assertEquals(RiskLevel.MODERATE, snowShowers.phenomena.risk)
+
+        val freezingSnow = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Neige et verglas", precipitationMm = 8.0)
+        )
+        assertNull(freezingSnow.rain.risk)
+        assertEquals(RiskLevel.VERY_HIGH, freezingSnow.risk)
+    }
+
+    @Test
+    fun ordinaryWeatherDescriptionsDoNotCreateAnArtificialHazard() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Ciel couvert")
+        )
+        assertNull(assessment.phenomena.risk)
+    }
+
+    @Test
+    fun unknownPrecipitationTypeKeepsTheRainSignalButMarksItIncomplete() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(
+                precipitationMm = 0.2,
+                weatherDescription = "Ciel couvert"
+            )
+        )
+        assertEquals(RiskLevel.MODERATE, assessment.rain.risk)
+        assertEquals(ComfortLevel.UNFAVORABLE, assessment.rain.comfort)
+        assertTrue(assessment.rain.incomplete)
+    }
+
+    @Test
+    fun keepsThunderstormAndHailSignalsWhenBothAreForecast() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Orage avec grêle")
+        )
+        assertEquals(RiskLevel.HIGH, assessment.phenomena.risk)
+        assertTrue(assessment.phenomena.notes.any { it.contains("Orage") })
+        assertTrue(assessment.phenomena.notes.any { it.contains("Grêle") })
+    }
+
+    @Test
+    fun hourlyAssessmentMarksUncertainHazardDescriptionAsPartial() {
+        val hour = ComfortRiskAssessment.assessHour(
+            t0,
+            listOf(input(weatherDescription = "Orage")),
+            DepartmentVigilance.GREEN
+        )
+        assertEquals(RiskLevel.HIGH, hour.risk)
+        assertTrue(hour.incomplete)
     }
 
 }
