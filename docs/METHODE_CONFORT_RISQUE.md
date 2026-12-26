@@ -39,15 +39,19 @@ Si le niveau officiel applicable n'est pas disponible ou ne peut pas être inter
 
 ### Vent
 
-Évaluer séparément le vent moyen et les rafales. Pour chaque heure, conserver le maximum des signaux de risque valides, sans substituer une moyenne de modèles au signal le plus défavorable. Distinguer inconfort et danger, et tenir compte de la durée du vent soutenu. Les seuils de MeteoFrance relatifs aux vents violents (vent moyen d'au moins 89 km/h) et aux rafales dangereuses varient selon le contexte et le territoire ; ils constituent des repères de danger météorologique, pas des seuils d'inconfort pour toute activité.
-
-
+Évaluer séparément le vent moyen et les rafales. Pour chaque heure, conserver le maximum des signaux de risque valides, sans substituer une moyenne de modèles au signal le plus défavorable. Distinguer inconfort et danger, et tenir compte de la durée du vent soutenu. Les seuils de Météo-France relatifs aux vents violents (vent moyen d'au moins 89 km/h) et aux rafales dangereuses varient selon le contexte et le territoire ; ils constituent des repères de danger météorologique, pas des seuils d'inconfort pour toute activité.
 
 ### Repères documentés et précautions de mesure
 
 Météo-France distingue le vent moyen (moyenne sur 10 minutes, mesurée à 10 m) et la rafale maximale. Un vent moyen atteignant 89 km/h correspond au début de la force 10 Beaufort et est qualifié de vent violent, mais Météo-France précise que le seuil varie selon les régions, notamment sur les littoraux et dans le Sud-Est. Pour les rafales, Météo-France indique environ 100 km/h dans l'intérieur des terres, avec des seuils plus élevés dans certaines régions. Ces valeurs sont des repères de danger, pas des seuils universels pour tous les départements ni des seuils d'inconfort.
 
-Depuis juin 2026, Météo-France qualifie les rafales observées à partir du maximum des moyennes sur 3 secondes. Les rafales fournies par les modèles numériques ne doivent pas être considérées automatiquement comme strictement équivalentes à cette mesure observée : la définition exacte et la méthode de calcul de la variable de rafale de chaque fournisseur doivent être vérifiées. En l'absence de correspondance documentée, comparer ces valeurs à titre indicatif seulement et conserver une marge de prudence.
+Depuis juin 2026, Météo-France qualifie les rafales observées à partir du maximum des moyennes sur 3 secondes. Les variables de vent utilisées par MeteoVerif n'ont toutefois pas toutes la même définition selon leur fournisseur :
+
+- **Open-Meteo** décrit `wind_speed_10m` comme une valeur instantanée à 10 m et `wind_gusts_10m` comme le maximum de l'heure précédente. Sa documentation générale ne précise pas la durée de moyennage utilisée pour cette rafale. Il ne faut donc pas lui attribuer automatiquement la définition Météo-France de 3 secondes.
+- **MET Norway / Locationforecast** décrit `wind_speed` comme un vent moyen sur 10 minutes à 10 m et `wind_speed_of_gust` comme la rafale maximale de la période, moyennée sur 3 secondes à 10 m. Cette définition de durée est cohérente avec la référence de rafale 3 secondes de Météo-France, mais elle ne garantit pas à elle seule une équivalence complète des méthodes de prévision, des échéances ou des conditions locales.
+- Pour toute autre source ou évolution d'API, vérifier la documentation de la variable réellement consommée avant de lui attribuer une définition.
+
+En conséquence, conserver la valeur, l'unité, l'heure, la source et la sémantique documentée de chaque variable. Ne pas comparer directement des valeurs de rafales dont les définitions sont inconnues ou différentes ; en l'absence de correspondance documentée, les traiter comme des indicateurs propres à leur source et conserver une marge de prudence.
 
 ### Proposition de traitement pour MeteoVerif
 
@@ -56,15 +60,17 @@ Depuis juin 2026, Météo-France qualifie les rafales observées à partir du ma
 - **Risque lié aux rafales :** traiter séparément les pointes, même courtes. Une rafale isolée ne doit pas être diluée dans la moyenne horaire. Le repère d'environ 100 km/h dans l'intérieur des terres est à contextualiser selon la région et la nature de l'épisode.
 - **Durée :** le vent moyen soutenu augmente la durée d'exposition ; une rafale peut toutefois créer un danger bref et immédiat. Les deux contributions doivent être évaluées séparément, puis le niveau le plus défavorable est retenu.
 - **Contexte local :** ne pas inventer une correction littorale, montagnarde ou régionale sans donnée géographique fiable et règle documentée. Le niveau officiel Météo-France prend déjà en compte la sensibilité du territoire ; il reste le plancher.
-- **Données des modèles :** conserver la valeur, l'unité, l'heure et la provenance. Convertir les unités si nécessaire, sans modifier la sémantique de la variable. Une absence de rafales chez un fournisseur ne signifie pas rafales nulles.
+- **Données des modèles :** convertir les unités si nécessaire, sans modifier la sémantique de la variable. Une absence de rafales chez un fournisseur ne signifie pas rafales nulles.
 
 **Conséquence pour les seuils :** les repères 89 km/h en vent moyen et environ 100 km/h en rafales intérieures ne suffisent pas à construire seuls les quatre niveaux de risque. Ils permettent de situer la zone de danger fort, mais les niveaux intermédiaires doivent être définis avec prudence, documentés et testés ; les seuils de confort doivent rester distincts.
 
-Sources officielles consultées :
+Sources consultées :
 - Météo-France, « Vent : quels dangers et comment s'en protéger » : https://meteofrance.com/vigilance-et-securite/vent-quels-dangers-et-comment-sen-proteger
 - Vigilance Météo-France, « Dangers météorologiques Vent » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-vent
 - Météo-France, « Comment la Vigilance est-elle élaborée ? » : https://meteofrance.com/vigilance-et-securite/comment-la-vigilance-de-meteo-france-est-elle-elaboree
-- Météo-France, « Météo-France adopte une nouvelle référence pour les rafales » (4 juin 2026) : https://meteofrance.fr/missions/observer-prevoir/meteo-france-adopte-une-nouvelle-reference-pour-les-rafales
+- Météo-France, « Météo-France adopte une nouvelle référence pour les rafales » : https://meteofrance.fr/missions/observer-prevoir/meteo-france-adopte-une-nouvelle-reference-pour-les-rafales
+- Open-Meteo, documentation des variables de prévision : https://open-meteo.com/en/docs
+- MET Norway, Locationforecast data model : https://docs.api.met.no/doc/locationforecast/datamodel
 
 ### Température
 
@@ -84,8 +90,8 @@ Sources officielles consultées :
 
 ## Données actuellement disponibles dans l'application
 
-- AROME HD, ARPEGE Europe, DWD ICON Europe et UKMO Global : température, température apparente, humidité, vent moyen, rafales, pluie horaire et probabilité de pluie.
-- MET Norway (flux ECMWF HRES) : température, humidité, vent moyen, rafales et précipitations par échéance ; pas de température apparente ni de probabilité de pluie dans l'intégration actuelle.
+- AROME HD, ARPEGE Europe, DWD ICON Europe et UKMO Global : température, température apparente, humidité, vent moyen, rafales, pluie horaire et probabilité de pluie via Open-Meteo. Pour les variables de vent, appliquer les réserves de définition Open-Meteo ci-dessus.
+- MET Norway (flux ECMWF HRES) : température, humidité, vent moyen, rafales et précipitations par échéance ; pas de température apparente ni de probabilité de pluie dans l'intégration actuelle. La documentation MET Norway définit le vent moyen sur 10 minutes et la rafale comme une moyenne sur 3 secondes.
 - Infoclimat GFS : température, humidité, vent moyen et cumul de pluie sur trois heures ; pas de rafales ni de température apparente dans l'intégration actuelle.
 
 Ces données doivent être vérifiées à chaque échéance et par variable. L'absence d'une donnée chez un fournisseur ne doit pas être compensée par une valeur inventée.
