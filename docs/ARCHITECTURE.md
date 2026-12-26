@@ -20,7 +20,7 @@ Les échéances sont affichées en heure locale et les comparaisons utilisent le
 
 ## Vigilance officielle Météo-France
 
-L'écran Synthèse affiche la vignette officielle départementale Météo-France dans une WebView. Le code départemental est déterminé à partir des coordonnées de la ville sélectionnée par l'API Découpage administratif de geo.api.gouv.fr, puis mémorisé localement. La vignette distante reste indépendante des évaluations de risque MeteoVerif et se met à jour selon le rythme du service officiel. Un bouton ouvre la vignette départementale dans le navigateur ; sa couleur reprend le niveau maximal officiel du jour lu sur la page accessible Météo-France. Le niveau est mis en cache 15 minutes. Si la page ne peut pas être interprétée de façon fiable, le bouton reste neutre plutôt que d'afficher un faux niveau vert.
+L'écran Synthèse affiche la vignette officielle départementale Météo-France dans une WebView. Le code départemental est déterminé à partir des coordonnées de la ville sélectionnée par l'API Découpage administratif de geo.api.gouv.fr, puis mémorisé localement. La vignette distante reste indépendante des évaluations de risque MeteoVerif et se met à jour selon le rythme du service officiel. Un bouton ouvre la page officielle du département dans le navigateur ; son adresse est construite à partir du nom officiel du département fourni par geo.api.gouv.fr. Sa couleur reprend le niveau maximal officiel du jour lu sur la page accessible Météo-France. Le niveau est mis en cache 15 minutes. Si la page ne peut pas être interprétée de façon fiable, le bouton reste neutre plutôt que d'afficher un faux niveau vert.
 
 ## Meilleurs créneaux
 
