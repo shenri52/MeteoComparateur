@@ -549,7 +549,9 @@ class MainActivity : Activity() {
                     // des créneaux d'au moins deux heures sans franchir minuit.
                     val last = result.lastOrNull()
                     if (last != null &&
-                        last.second.last().validAt.plusSeconds(3600L) == sorted[index].validAt
+                        last.second.last().validAt.plusSeconds(3600L) == sorted[index].validAt &&
+                        last.second.last().validAt.atZone(zone).toLocalDate() ==
+                            sorted[index].validAt.atZone(zone).toLocalDate()
                     ) {
                         val merged = last.second + sorted[index]
                         val summary = ComfortRiskAssessment.summarizeWindow(merged)
@@ -578,7 +580,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(5))
         })
         panel.addView(label(
-            "Deux évaluations indépendantes. Le risque ne peut jamais être inférieur à la vigilance officielle Météo-France.",
+            "Deux évaluations indépendantes. Chaque créneau couvre au moins deux heures et retient les conditions les moins favorables. Le risque ne peut jamais être inférieur à la vigilance officielle Météo-France.",
             11f, muted
         ).apply { setPadding(0, 0, 0, dp(8)) })
 
@@ -883,12 +885,13 @@ class MainActivity : Activity() {
         bestSlotsContainer.removeAllViews()
         comfortRiskPanel = null
         addOfficialVigilanceCard()
-        comfortRiskPanel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        val riskPanel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        comfortRiskPanel = riskPanel
         bestSlotsContainer.addView(
-            comfortRiskPanel,
+            riskPanel,
             LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
         )
-        renderComfortRiskSection(comfortRiskPanel!!)
+        renderComfortRiskSection(riskPanel)
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
         bestSlotsContainer.addView(label("En cours de développement — à utiliser avec prudence.", 11f, muted).apply { setPadding(0, 0, 0, dp(6)) })
         bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)
