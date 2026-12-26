@@ -23,7 +23,7 @@ class ComfortRiskAssessmentTest {
         precipitationMm: Double? = 0.0,
         precipitationIntervalSeconds: Long? = 3600L,
         precipitationProbabilityPercent: Int? = 0,
-        weatherDescription: String? = null,
+        weatherDescription: String? = "Pluie",
         precipitationStartAt: Instant? = validAt,
         precipitationEndAt: Instant? = validAt.plusSeconds(3600L)
     ) = ForecastAssessmentInput(
