@@ -7,9 +7,8 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ## Reste à faire
 
 ### Version 0.18.6 en préparation — versionCode 45
-- Finaliser la compatibilité des variables par fournisseur et valider la spécification Confort/Risque.
-- Implémenter la méthode validée, sans modifier l'algorithme actuel avant la réussite des tests.
-- Effectuer la revue complète, les contrôles CI/sécurité et les compilations Debug/Release.
+- Terminer l'intégration des cartes Confort/Risque et de la vigilance officielle d'aujourd'hui et de demain.
+- Effectuer la revue complète, les contrôles CI/sécurité et les compilations Debug/Release sur l'ensemble intégré.
 - Faire un seul cycle de test final sur le téléphone HONOR, après intégration de toutes les évolutions.
 - Publier la Release 0.18.6 après validation finale.
 
@@ -21,7 +20,7 @@ La méthode couvre les prochaines 24 heures et distingue, pour chaque créneau c
 1. **Confort** : quatre niveaux, de « Très favorable » à « Déconseillé ».
 2. **Risque** : quatre niveaux, de « Très faible » à « Très élevé ».
 
-La spécification détaillée est dans [docs/METHODE_CONFORT_RISQUE.md](METHODE_CONFORT_RISQUE.md). Elle documente maintenant les repères de vent, Humidex, Windchill et intensité de pluie, leurs limites, les définitions variables selon les fournisseurs et les tests obligatoires. Ces repères MeteoVerif ne sont pas des seuils officiels français et doivent encore être vérifiés par des cas de test avant toute activation.
+La spécification détaillée est dans [docs/METHODE_CONFORT_RISQUE.md](METHODE_CONFORT_RISQUE.md). Le moteur de calcul et ses tests unitaires sont intégrés dans la PR #121, fusionnée. Ils couvrent les seuils de vent moyen, Humidex, Windchill, pluie, intervalles réels, persistance, vigilance officielle, changement de date et phénomènes météo identifiés. La PR #122 intègre maintenant ce moteur à l'application, avec le mapping des fournisseurs, la récupération séparée des bulletins d'aujourd'hui et de demain et les cartes de créneaux d'au moins deux heures. Les seuils restent des repères MeteoVerif, pas des seuils officiels français ; les situations représentatives et l'affichage final restent à contrôler avant la Release.
 
 ### Règles impératives
 
@@ -53,10 +52,10 @@ Les définitions temporelles du vent diffèrent également : MET Norway fournit 
 ## Modification à contrôler lors du test final
 
 ### Contrôles effectués par l'assistant avant le test HONOR
-- Tests unitaires de tous les seuils, bornes et transitions.
+- Tests unitaires des seuils, bornes, transitions, phénomènes et mapping des fournisseurs.
 - Vérification des divergences entre modèles, des données manquantes et des variables de définition différente.
-- Vérification du plancher Météo-France, du changement de date locale et du comportement sans vigilance officielle.
-- Vérification des intervalles de pluie et de l'absence de ventilation artificielle des cumuls.
+- Vérification du plancher Météo-France, des dates des bulletins, du passage de minuit et du comportement sans vigilance officielle.
+- Vérification des intervalles de pluie, de la neige et des précipitations mélangées sans ventilation artificielle des cumuls.
 - Revue complète du code, CI, audit des dépendances, scan de secrets et compilations Debug/Release.
 
 ### Contrôles à effectuer sur le téléphone HONOR, une seule fois à la fin
@@ -64,7 +63,7 @@ Les définitions temporelles du vent diffèrent également : MET Norway fournit 
 - **Évolution sur 24 h :** « Vent max » affiché sur deux lignes, sans déformation.
 - **À propos :** titre « Modèles et sources écartés » et justification des paragraphes.
 - **Vigilance officielle :** vignette et page correspondant au département de la ville sélectionnée ; changement de ville ; comparaison avec le site officiel ; comportement en cas d'indisponibilité.
-- **Confort/Risque :** deux cartes distinctes, quatre niveaux numérotés et libellés, explications et créneaux d'au moins deux heures.
+- **Confort/Risque :** deux cartes distinctes, quatre niveaux numérotés et libellés, créneaux d'au moins deux heures, affichage des signaux orage/grêle/neige/verglas et mention des évaluations partielles.
 - **Plancher officiel :** aucun risque inférieur à la vigilance applicable ; risque égal accepté.
 
 ## Dernière Release publiée
