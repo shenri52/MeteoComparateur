@@ -1102,7 +1102,7 @@ class MainActivity : Activity() {
                 val infoDetail = align(infoclimatForecasts, detailInstants)
                 val metDetail = align(metNorwayForecasts, detailInstants)
                 val ukmoDetail = align(ukmoForecasts, detailInstants)
-                val comparisonSources = listOf("Météo-France" to arome, "AROME 15 min" to arome15, "ARPEGE" to arpege, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met)
+                val comparisonSources = listOf("Météo-France" to arome, "ARPEGE" to arpege, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met, "AROME 15 min" to arome15)
                 latestForecastSources = comparisonSources
                 renderComparison(periodStart, comparisonSources)
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
@@ -1413,7 +1413,7 @@ class MainActivity : Activity() {
     ) : View(this@MainActivity) {
         private val modelColors = listOf(
             Color.rgb(38, 112, 220), Color.rgb(225, 126, 40), Color.rgb(35, 150, 100),
-            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190), Color.rgb(190, 105, 150)
+            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190), Color.rgb(190, 105, 150), Color.rgb(125, 125, 125)
         )
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val labelWidth = dp(100).toFloat()
