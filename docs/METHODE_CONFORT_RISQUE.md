@@ -242,16 +242,18 @@ La règle numérique est donc : **confort final = niveau le moins favorable ; ri
 
 Ces données doivent être vérifiées à chaque échéance et par variable. L'absence d'une donnée chez un fournisseur ne doit pas être compensée par une valeur inventée.
 
-## Points de méthode restant à verrouiller avant implémentation
+## Points à vérifier avant activation en Release
 
-- Les seuils de confort du vent et de pluie sont des repères de gêne générale ; leur effet exact sur le confort global doit être vérifié par des cas de test.
+Le moteur de calcul et ses tests unitaires de seuils sont intégrés dans le dépôt. La PR d'intégration à l'application ajoute le mapping des sources, les bulletins quotidiens et les cartes. Avant activation en Release, il reste à vérifier le comportement sur des situations météo représentatives et l'affichage final sur l'application.
+
+- Les seuils de confort du vent et de pluie sont des repères de gêne générale ; leur effet exact sur le confort global doit être vérifié sur des cas représentatifs.
 - Les seuils de risque du vent moyen s'appuient sur Beaufort ; le niveau 4 des rafales s'appuie sur le repère Météo-France d'environ 100 km/h dans l'intérieur des terres. Les seuils intermédiaires de rafales ne sont pas universalisés.
 - Les catégories Humidex et Windchill sont des références canadiennes de confort/exposition, pas des seuils français. Leur domaine d'application et la qualité des données d'entrée doivent être respectés.
 - Les seuils de pluie sont des catégories d'intensité, pas une prévision hydrologique ; le niveau 4 ne signifie pas automatiquement une inondation.
 - Vérifier les limites de chaque fournisseur, la cohérence des unités, la durée de validité et les intervalles réels avant de transformer ces propositions en code.
 - En cas de doute, retenir le niveau de confort inférieur et le niveau de risque supérieur. Le plancher Météo-France prime toujours.
 
-## Tests obligatoires avant activation
+## Tests obligatoires avant activation complète
 
 - Tests unitaires de chaque seuil, borne et transition de niveau, y compris les valeurs exactement égales aux limites.
 - Tests avec un modèle très défavorable et tous les autres favorables : le signal dangereux ne doit pas disparaître.
