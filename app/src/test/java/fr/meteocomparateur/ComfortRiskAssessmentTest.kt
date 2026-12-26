@@ -1,6 +1,7 @@
 package fr.meteocomparateur
 
 import java.time.Instant
+import kotlin.math.exp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -386,6 +387,65 @@ class ComfortRiskAssessmentTest {
             assertEquals("temperature=$temperature comfort", expectedComfort, assessment.temperature.comfort)
             assertEquals("temperature=$temperature risk", expectedRisk, assessment.temperature.risk)
         }
+    }
+
+    private fun humidityForHumidex(temperatureC: Double, targetHumidex: Double): Double {
+        val vapourPressure = 10.0 + (targetHumidex - temperatureC) / 0.5555
+        val saturation = 6.112 * exp(17.62 * temperatureC / (243.12 + temperatureC))
+        return vapourPressure / saturation * 100.0
+    }
+
+    @Test
+    fun appliesExactHumidexComfortAndRiskBoundaries() {
+        val cases = listOf(
+            Triple(29.9, ComfortLevel.VERY_FAVORABLE, RiskLevel.VERY_LOW),
+            Triple(30.1, ComfortLevel.FAVORABLE, RiskLevel.MODERATE),
+            Triple(39.9, ComfortLevel.FAVORABLE, RiskLevel.MODERATE),
+            Triple(40.1, ComfortLevel.UNFAVORABLE, RiskLevel.HIGH),
+            Triple(45.9, ComfortLevel.UNFAVORABLE, RiskLevel.HIGH),
+            Triple(46.1, ComfortLevel.DISCOURAGED, RiskLevel.VERY_HIGH)
+        )
+        cases.forEach { (targetHumidex, expectedComfort, expectedRisk) ->
+            val humidity = humidityForHumidex(30.0, targetHumidex)
+            val assessment = ComfortRiskAssessment.assessModel(
+                input(temperatureC = 30.0, humidityPercent = humidity)
+            )
+            assertEquals("Humidex=$targetHumidex comfort", expectedComfort, assessment.temperature.comfort)
+            assertEquals("Humidex=$targetHumidex risk", expectedRisk, assessment.temperature.risk)
+        }
+    }
+
+    @Test
+    fun officialVigilanceLevelsAreAnAbsoluteRiskFloor() {
+        val cases = listOf(
+            DepartmentVigilance.GREEN to RiskLevel.VERY_LOW,
+            DepartmentVigilance.YELLOW to RiskLevel.MODERATE,
+            DepartmentVigilance.ORANGE to RiskLevel.HIGH,
+            DepartmentVigilance.RED to RiskLevel.VERY_HIGH
+        )
+        cases.forEach { (official, expected) ->
+            val result = ComfortRiskAssessment.assessHour(t0, listOf(input()), official)
+            assertEquals("official=$official", expected, result.risk)
+        }
+    }
+
+    @Test
+    fun nonZeroRainProbabilityWithZeroAmountRemainsUnevaluated() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(precipitationMm = 0.0, precipitationProbabilityPercent = 60)
+        )
+        assertNull(assessment.rain.comfort)
+        assertNull(assessment.rain.risk)
+        assertTrue(assessment.rain.incomplete)
+    }
+
+    @Test
+    fun positiveRainAmountIsNotCancelledByZeroProbability() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(precipitationMm = 5.0, precipitationProbabilityPercent = 0)
+        )
+        assertEquals(RiskLevel.MODERATE, assessment.rain.risk)
+        assertTrue(assessment.rain.incomplete)
     }
 
 }
