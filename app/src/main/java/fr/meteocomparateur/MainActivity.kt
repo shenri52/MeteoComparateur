@@ -776,7 +776,6 @@ class MainActivity : Activity() {
             listOf(
                 "AROME 15 min" to "Variante AROME France distribuée par Open-Meteo : prévisions à pas de 15 minutes sur six heures, avec température, vent moyen et précipitations. Résolution spatiale d'environ 2,5 km. Aucune clé ni aucun compte à créer. Données sous licence CC BY 4.0 ; attribution Météo-France et Open-Meteo, avec lien vers la licence."
             )
-            )
         )
         val sourceLinkTargets = mapOf(
             "AROME 15 min" to listOf(
