@@ -28,7 +28,7 @@ Pour les horizons de 6 h et 12 h, les températures et les vents affichent les m
 
 ## Meilleurs créneaux
 
-L'écran utilise les quatre sources fournissant des précipitations horaires : AROME, ICON, UKMO et MET Norway. Infoclimat GFS reste dans la comparaison détaillée, mais ses cumuls sur trois heures ne sont pas convertis artificiellement en valeurs horaires.
+L'écran utilise les cinq sources fournissant des précipitations horaires : AROME, ARPEGE, ICON, UKMO et MET Norway. Infoclimat GFS reste dans la comparaison détaillée, mais ses cumuls sur trois heures ne sont pas convertis artificiellement en valeurs horaires.
 
 Le calcul repère des plages continues d'au moins deux heures. Il demande au moins trois modèles avec une donnée de pluie, au moins 75 % de ces modèles sans pluie annoncée, au moins trois modèles avec une donnée de vent et un vent maximal prévu inférieur ou égal à 30 km/h. Les seuils sont affichés dans l'écran. La température est présentée comme information complémentaire et ne décide pas à elle seule du classement.
 
