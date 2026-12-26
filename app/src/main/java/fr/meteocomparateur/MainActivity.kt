@@ -1371,13 +1371,17 @@ class MainActivity : Activity() {
                 validAt != null && !validAt.isBefore(start) && !validAt.isAfter(horizonEnd)
             }
             val t = withinHorizon.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
-            val p = values.filter { forecast ->
-                val intervalStart = forecast.precipitationStartInstant
-                val intervalEnd = forecast.precipitationEndInstant
-                intervalStart != null && intervalEnd != null &&
-                    !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
-                    intervalStart.isBefore(intervalEnd)
-            }.mapNotNull { it.precipitationMmValidated }
+            val p = if (name == "AROME 15 min") {
+                values.mapNotNull { it.precipitationMmValidated }
+            } else {
+                values.filter { forecast ->
+                    val intervalStart = forecast.precipitationStartInstant
+                    val intervalEnd = forecast.precipitationEndInstant
+                    intervalStart != null && intervalEnd != null &&
+                        !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
+                        intervalStart.isBefore(intervalEnd)
+                }.mapNotNull { it.precipitationMmValidated }
+            }
             val w = withinHorizon.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
