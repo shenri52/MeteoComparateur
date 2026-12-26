@@ -9,7 +9,7 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ### Corrections en cours — v0.18.5
 - Corriger les derniers détails de présentation du Résumé : titre « En Bref » et descriptifs des deux cartes « Prochaine ».
 - Retirer le titre redondant « Détail ».
-- Supprimer complètement AROME 15 min après les tests API infructueux : code, cache, affichage, calculs, tests et documentation.
+
 - Signaler dans l'écran « Synthèse » et dans le README que cette fonctionnalité est en phase de construction et de test et doit être utilisée avec prudence.
 - Effectuer la revue complète, les tests, la compilation, l'audit de maintenance et le scan de secrets.
 
@@ -20,7 +20,7 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 
 ## Évolution des meilleurs créneaux
 
-L'algorithme actuel reste strictement inchangé dans la PR #113. AROME 15 min est exclu de ce calcul.
+L'algorithme actuel reste strictement inchangé dans la PR #113.
 
 Pour une étude ultérieure, voici les sujets conservés :
 
@@ -28,7 +28,7 @@ Pour une étude ultérieure, voici les sujets conservés :
 2. **Vent** : étudier séparément vent moyen et rafales, avec des seuils d'inconfort et de risque.
 3. **Température** : étudier chaleur, froid, température ressentie et durée d'exposition.
 4. **Vigilance officielle** : étudier l'intégration de la vigilance Météo-France, sans la confondre avec une alerte calculée par l'application.
-5. **Consensus des modèles** : éviter de compter AROME HD et AROME 15 min comme deux familles indépendantes.
+5. **Consensus des modèles** : éviter de compter deux variantes d'une même famille comme deux familles indépendantes.
 6. **Validation** : tester les règles sur des situations réelles avant toute modification du calcul.
 
 ## Dernière Release publiée
