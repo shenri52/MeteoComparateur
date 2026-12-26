@@ -724,7 +724,7 @@ class MainActivity : Activity() {
         val identity = card().apply { gravity = Gravity.CENTER_HORIZONTAL }
         identity.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Logo MeteoVerif" }, LinearLayout.LayoutParams(dp(92), dp(78)).apply { bottomMargin = dp(6) })
         identity.addView(label("MeteoVerif", 18f, blue, true).apply { gravity = Gravity.CENTER })
-        identity.addView(label("Compare six modèles météo sur 24 heures, avec une variante AROME à pas de 15 minutes pour affiner les six premières heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
+        identity.addView(label("Compare six familles de modèles météo sur 24 heures, avec une variante AROME à pas de 15 minutes pour affiner les six premières heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
         pageContent.addView(identity, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val privacy = card()
         privacy.addView(title("Confidentialité", 15f).apply { setTextColor(blue) })
