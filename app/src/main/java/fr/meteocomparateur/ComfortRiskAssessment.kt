@@ -508,31 +508,45 @@ internal object ComfortRiskAssessment {
     }
 
     private fun assessPhenomena(input: ForecastAssessmentInput): PhenomenonAssessment {
-        val kind = precipitationKind(input.weatherDescription)
-        return when (kind) {
-            PrecipitationKind.FREEZING_RAIN -> PhenomenonAssessment(
-                ComfortLevel.DISCOURAGED, RiskLevel.VERY_HIGH, true,
-                listOf("Pluie ou bruine verglaçante signalée : risque de verglas, température de chaussée non connue.")
-            )
-            PrecipitationKind.HAIL -> PhenomenonAssessment(
-                ComfortLevel.DISCOURAGED, RiskLevel.HIGH, true,
-                listOf("Grêle ou grésil signalé : taille et intensité non quantifiées.")
-            )
-            PrecipitationKind.THUNDERSTORM -> PhenomenonAssessment(
-                ComfortLevel.DISCOURAGED, RiskLevel.HIGH, true,
-                listOf("Orage signalé : phénomène localisé, intensité et trajectoire incertaines.")
-            )
-            PrecipitationKind.SNOW -> PhenomenonAssessment(
-                ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE, true,
-                listOf("Neige signalée : quantité de neige et tenue au sol non disponibles.")
-            )
-            PrecipitationKind.MIXED -> PhenomenonAssessment(
-                ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE, true,
-                listOf("Pluie et neige signalées : cumul non ventilé par type de précipitation.")
-            )
-            PrecipitationKind.RAIN, PrecipitationKind.UNKNOWN ->
-                PhenomenonAssessment(null, null, false)
-        }
+        val text = input.weatherDescription?.lowercase(java.util.Locale.FRENCH)?.trim().orEmpty()
+        if (text.isBlank()) return PhenomenonAssessment(null, null, false)
+
+        val signals = mutableListOf<PhenomenonAssessment>()
+        val hasSnow = "neige" in text || "snow" in text
+        val hasRain = "pluie" in text || "rain" in text || "bruine" in text
+        val hasFreezing = "verglaçante" in text || "verglas" in text ||
+            "freezing rain" in text || "freezing drizzle" in text
+        val hasHail = "grêle" in text || "grele" in text || "grésil" in text || "hail" in text
+        val hasThunderstorm = "orage" in text || "thunder" in text
+
+        if (hasFreezing) signals += PhenomenonAssessment(
+            ComfortLevel.DISCOURAGED, RiskLevel.VERY_HIGH, true,
+            listOf("Pluie ou bruine verglaçante signalée : risque de verglas, température de chaussée non connue.")
+        )
+        if (hasHail) signals += PhenomenonAssessment(
+            ComfortLevel.DISCOURAGED, RiskLevel.HIGH, true,
+            listOf("Grêle ou grésil signalé : taille et intensité non quantifiées.")
+        )
+        if (hasThunderstorm) signals += PhenomenonAssessment(
+            ComfortLevel.DISCOURAGED, RiskLevel.HIGH, true,
+            listOf("Orage signalé : phénomène localisé, intensité et trajectoire incertaines.")
+        )
+        if (hasSnow && hasRain) signals += PhenomenonAssessment(
+            ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE, true,
+            listOf("Pluie et neige signalées : cumul non ventilé par type de précipitation.")
+        )
+        else if (hasSnow) signals += PhenomenonAssessment(
+            ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE, true,
+            listOf("Neige signalée : quantité de neige et tenue au sol non disponibles.")
+        )
+
+        if (signals.isEmpty()) return PhenomenonAssessment(null, null, false)
+        return PhenomenonAssessment(
+            comfort = signals.mapNotNull { it.comfort }.maxByOrNull { it.rank },
+            risk = signals.mapNotNull { it.risk }.maxByOrNull { it.rank },
+            incomplete = signals.any { it.incomplete },
+            notes = signals.flatMap { it.notes }
+        )
     }
 
     private fun DepartmentVigilance.toRiskLevel(): RiskLevel = when (this) {
