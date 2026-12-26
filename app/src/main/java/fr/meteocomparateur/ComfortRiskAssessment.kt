@@ -234,7 +234,7 @@ internal object ComfortRiskAssessment {
             risk = finalRisk,
             officialVigilance = officialVigilance,
             incomplete = models.isEmpty() || !hasWindCoverage || !hasTemperatureCoverage ||
-                !hasRainCoverage || finalRisk == null,
+                !hasRainCoverage || finalRisk == null || models.any { it.phenomena.incomplete },
             models = models
         )
     }
