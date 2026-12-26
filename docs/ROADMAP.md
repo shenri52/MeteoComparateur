@@ -7,9 +7,9 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ## Reste à faire — MeteoVerif
 
 ### Corrections en cours — v0.18.5
-- Corriger les derniers détails de présentation du Résumé : titre « En Bref », descriptifs des deux cartes « Prochaine », et taille du texte AROME 15 min dans « Prochaine 12h ».
+- Corriger les derniers détails de présentation du Résumé : titre « En Bref » et descriptifs des deux cartes « Prochaine ».
 - Retirer le titre redondant « Détail ».
-- Clarifier la disponibilité réelle d'AROME 15 min : afficher ses seules échéances utiles, distinguer une erreur API d'une absence de fenêtre horaire complète et vérifier pourquoi certaines villes peuvent ne pas afficher de données.
+- Supprimer complètement AROME 15 min après les tests API infructueux : code, cache, affichage, calculs, tests et documentation.
 - Signaler dans l'écran « Synthèse » et dans le README que cette fonctionnalité est en phase de construction et de test et doit être utilisée avec prudence.
 - Effectuer la revue complète, les tests, la compilation, l'audit de maintenance et le scan de secrets.
 
