@@ -10,6 +10,7 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 - Préparer la publication de la Release signée après validation de la PR #122.
 - Vérifier l'APK signé, son certificat, son identifiant Android et son fichier SHA-256 après déclenchement du workflow Release.
 - Faire un seul cycle de test final sur le téléphone HONOR, après disponibilité de l'APK signé.
+- Vérifier dans À propos la nouvelle explication de « En Bref » et des meilleurs créneaux.
 
 ## Évolution à terminer — Confort / Risque
 
