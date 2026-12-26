@@ -43,6 +43,7 @@ internal data class ForecastAssessmentInput(
     val precipitationIntervalSeconds: Long?,
     val precipitationProbabilityPercent: Int? = null,
     val apparentTemperatureC: Double? = null,
+    val weatherDescription: String? = null,
     val precipitationStartAt: Instant? = null,
     val precipitationEndAt: Instant? = null,
     val rainPersistent: Boolean = false
@@ -63,6 +64,7 @@ internal data class ModelComfortRisk(
     val wind: PhenomenonAssessment,
     val temperature: PhenomenonAssessment,
     val rain: PhenomenonAssessment,
+    val phenomena: PhenomenonAssessment,
     val incomplete: Boolean
 )
 
@@ -131,9 +133,10 @@ internal object ComfortRiskAssessment {
         val wind = assessWind(input)
         val temperature = assessTemperature(input)
         val rain = assessRain(input)
-        val comfort = listOfNotNull(wind.comfort, temperature.comfort, rain.comfort)
+        val phenomena = assessPhenomena(input)
+        val comfort = listOfNotNull(wind.comfort, temperature.comfort, rain.comfort, phenomena.comfort)
             .maxByOrNull { it.rank }
-        val risk = listOfNotNull(wind.risk, temperature.risk, rain.risk)
+        val risk = listOfNotNull(wind.risk, temperature.risk, rain.risk, phenomena.risk)
             .maxByOrNull { it.rank }
         return ModelComfortRisk(
             provider = input.provider,
@@ -143,7 +146,8 @@ internal object ComfortRiskAssessment {
             wind = wind,
             temperature = temperature,
             rain = rain,
-            incomplete = wind.incomplete || temperature.incomplete || rain.incomplete
+            phenomena = phenomena,
+            incomplete = wind.incomplete || temperature.incomplete || rain.incomplete || phenomena.incomplete
         )
     }
 
@@ -152,11 +156,12 @@ internal object ComfortRiskAssessment {
         validAt: Instant,
         wind: PhenomenonAssessment,
         temperature: PhenomenonAssessment,
-        rain: PhenomenonAssessment
+        rain: PhenomenonAssessment,
+        phenomena: PhenomenonAssessment
     ): ModelComfortRisk {
-        val comfort = listOfNotNull(wind.comfort, temperature.comfort, rain.comfort)
+        val comfort = listOfNotNull(wind.comfort, temperature.comfort, rain.comfort, phenomena.comfort)
             .maxByOrNull { it.rank }
-        val risk = listOfNotNull(wind.risk, temperature.risk, rain.risk)
+        val risk = listOfNotNull(wind.risk, temperature.risk, rain.risk, phenomena.risk)
             .maxByOrNull { it.rank }
         return ModelComfortRisk(
             provider = provider,
@@ -166,7 +171,8 @@ internal object ComfortRiskAssessment {
             wind = wind,
             temperature = temperature,
             rain = rain,
-            incomplete = wind.incomplete || temperature.incomplete || rain.incomplete
+            phenomena = phenomena,
+            incomplete = wind.incomplete || temperature.incomplete || rain.incomplete || phenomena.incomplete
         )
     }
 
@@ -183,6 +189,8 @@ internal object ComfortRiskAssessment {
                 ?: PhenomenonAssessment(null, null, true, listOf("Prévision de vent horaire indisponible."))
             val temperature = point?.let(::assessTemperature)
                 ?: PhenomenonAssessment(null, null, true, listOf("Prévision de température horaire indisponible."))
+            val phenomena = point?.let(::assessPhenomena)
+                ?: PhenomenonAssessment(null, null, false)
             val rainScores = inputs.filter { input ->
                 input.provider == provider &&
                     input.precipitationStartAt != null &&
@@ -200,7 +208,7 @@ internal object ComfortRiskAssessment {
                     notes = rainScores.flatMap { it.notes }
                 )
             }
-            combineModel(provider, validAt, wind, temperature, rain)
+            combineModel(provider, validAt, wind, temperature, rain, phenomena)
         }
         val comfort = models.mapNotNull { it.comfort }.maxByOrNull { it.rank }
         val modelRisk = models.mapNotNull { it.risk }.maxByOrNull { it.rank }
@@ -403,8 +411,15 @@ internal object ComfortRiskAssessment {
     }
 
     private fun assessRain(input: ForecastAssessmentInput): PhenomenonAssessment {
+        val precipitationKind = precipitationKind(input.weatherDescription)
         val amount = input.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
             ?: return PhenomenonAssessment(null, null, true, listOf("Cumul de pluie absent ou invalide."))
+        if (precipitationKind == PrecipitationKind.SNOW || precipitationKind == PrecipitationKind.MIXED) {
+            return PhenomenonAssessment(
+                null, null, true,
+                listOf("Précipitations solides ou mélangées : le cumul total n'est pas assimilé à un cumul de pluie.")
+            )
+        }
         val intervalSeconds = input.precipitationIntervalSeconds
             ?.takeIf { it > 0L }
             ?: return PhenomenonAssessment(null, null, true, listOf("Durée réelle du cumul de pluie inconnue."))
@@ -451,9 +466,60 @@ internal object ComfortRiskAssessment {
         return PhenomenonAssessment(
             comfort = comfort,
             risk = risk,
-            incomplete = probability == null || probability == 0 && amount > 0.0 || intervalSeconds > HOUR_SECONDS,
+            incomplete = probability == null || probability == 0 && amount > 0.0 ||
+                intervalSeconds > HOUR_SECONDS || precipitationKind == PrecipitationKind.UNKNOWN && amount > 0.0,
             notes = notes
         )
+    }
+
+    private enum class PrecipitationKind {
+        RAIN, SNOW, MIXED, FREEZING_RAIN, HAIL, THUNDERSTORM, UNKNOWN
+    }
+
+    private fun precipitationKind(description: String?): PrecipitationKind {
+        val text = description?.lowercase(java.util.Locale.FRENCH)?.trim().orEmpty()
+        if (text.isBlank()) return PrecipitationKind.UNKNOWN
+        return when {
+            "verglaçante" in text || "verglas" in text || "freezing rain" in text ||
+                "freezing drizzle" in text -> PrecipitationKind.FREEZING_RAIN
+            ("neige" in text || "snow" in text) &&
+                ("pluie" in text || "rain" in text || "bruine" in text) -> PrecipitationKind.MIXED
+            "grêle" in text || "grele" in text || "grésil" in text ||
+                "hail" in text -> PrecipitationKind.HAIL
+            "orage" in text || "thunder" in text -> PrecipitationKind.THUNDERSTORM
+            "neige" in text || "snow" in text -> PrecipitationKind.SNOW
+            "pluie" in text || "bruine" in text || "averse" in text ||
+                "rain" in text || "drizzle" in text || "shower" in text -> PrecipitationKind.RAIN
+            else -> PrecipitationKind.UNKNOWN
+        }
+    }
+
+    private fun assessPhenomena(input: ForecastAssessmentInput): PhenomenonAssessment {
+        val kind = precipitationKind(input.weatherDescription)
+        return when (kind) {
+            PrecipitationKind.FREEZING_RAIN -> PhenomenonAssessment(
+                ComfortLevel.DISCOURAGED, RiskLevel.VERY_HIGH, true,
+                listOf("Pluie ou bruine verglaçante signalée : risque de verglas, température de chaussée non connue.")
+            )
+            PrecipitationKind.HAIL -> PhenomenonAssessment(
+                ComfortLevel.DISCOURAGED, RiskLevel.HIGH, true,
+                listOf("Grêle ou grésil signalé : taille et intensité non quantifiées.")
+            )
+            PrecipitationKind.THUNDERSTORM -> PhenomenonAssessment(
+                ComfortLevel.DISCOURAGED, RiskLevel.HIGH, true,
+                listOf("Orage signalé : phénomène localisé, intensité et trajectoire incertaines.")
+            )
+            PrecipitationKind.SNOW -> PhenomenonAssessment(
+                ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE, true,
+                listOf("Neige signalée : quantité de neige et tenue au sol non disponibles.")
+            )
+            PrecipitationKind.MIXED -> PhenomenonAssessment(
+                ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE, true,
+                listOf("Pluie et neige signalées : cumul non ventilé par type de précipitation.")
+            )
+            PrecipitationKind.RAIN, PrecipitationKind.UNKNOWN ->
+                PhenomenonAssessment(null, null, false)
+        }
     }
 
     private fun DepartmentVigilance.toRiskLevel(): RiskLevel = when (this) {
@@ -496,6 +562,7 @@ internal fun ForecastCardData.toComfortRiskInput(provider: String): ForecastAsse
         precipitationIntervalSeconds = precipitationIntervalSeconds,
         precipitationProbabilityPercent = precipitationProbabilityForDisplay,
         apparentTemperatureC = feelsLike,
+        weatherDescription = description,
         precipitationStartAt = precipitationStartInstant,
         precipitationEndAt = precipitationEndInstant
     )
