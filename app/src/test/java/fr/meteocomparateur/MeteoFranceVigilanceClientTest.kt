@@ -50,6 +50,15 @@ class MeteoFranceVigilanceClientTest {
         assertEquals(DepartmentVigilance.GREEN, MeteoFranceVigilanceClient.parseCurrentDayLevel(text, "52"))
     }
 
+
+    @Test
+    fun usesOfficialSpecialWidgetRoutesForReunionAndMayotte() {
+        assertEquals("vigilance/reunion", meteoFranceWidgetPath("974"))
+        assertEquals("vigilance/mayotte", meteoFranceWidgetPath("976"))
+        assertEquals("vigilance-departement/52", meteoFranceWidgetPath("52"))
+        assertNull(meteoFranceWidgetPath("XX"))
+    }
+
     @Test
     fun returnsNullWhenPageCannotBeReliablyParsed() {
         assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel("Page indisponible", "52"))
