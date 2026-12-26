@@ -25,8 +25,20 @@ internal fun meteoFranceWidgetPath(departmentCode: String): String? {
  * vigilance page. If the page structure cannot be recognized, returns null rather
  * than assuming green.
  */
+internal data class DepartmentVigilanceDays(
+    val today: DepartmentVigilance?,
+    val tomorrow: DepartmentVigilance?
+)
+
 internal object MeteoFranceVigilanceClient {
-    fun fetchCurrentDayLevel(departmentCode: String): DepartmentVigilance? {
+    fun fetchCurrentDayLevel(departmentCode: String): DepartmentVigilance? =
+        fetchCurrentAndNextDayLevels(departmentCode)?.today
+
+    /**
+     * Reads both official daily bulletins in one request. A missing or unreadable
+     * tomorrow section remains null; it must never be copied from today's level.
+     */
+    fun fetchCurrentAndNextDayLevels(departmentCode: String): DepartmentVigilanceDays? {
         if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
 
         val connection = (URL("https://vigilance.meteofrance.fr/fr/vigilance-accessible")
@@ -44,7 +56,7 @@ internal object MeteoFranceVigilanceClient {
             if (status !in 200..299) return null
             val html = BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L)
             val plainText = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-            return parseCurrentDayLevel(plainText, departmentCode)
+            return parseCurrentAndNextDayLevels(plainText, departmentCode)
         } finally {
             connection.disconnect()
         }
@@ -53,7 +65,12 @@ internal object MeteoFranceVigilanceClient {
     internal fun parseCurrentDayLevel(
         pageText: String,
         departmentCode: String
-    ): DepartmentVigilance? {
+    ): DepartmentVigilance? = parseCurrentAndNextDayLevels(pageText, departmentCode)?.today
+
+    internal fun parseCurrentAndNextDayLevels(
+        pageText: String,
+        departmentCode: String
+    ): DepartmentVigilanceDays? {
         if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
 
         val text = pageText.replace('\u00A0', ' ')
@@ -61,17 +78,26 @@ internal object MeteoFranceVigilanceClient {
             .findAll(text).toList()
         if (headings.isEmpty()) return null
 
-        // The accessible page contains today's bulletin first, then tomorrow's.
-        val todayStart = headings.first().range.first
+        val todayStart = headings[0].range.first
         val todayEnd = headings.getOrNull(1)?.range?.first ?: text.length
-        val today = text.substring(todayStart, todayEnd)
+        val today = parseDayLevel(text.substring(todayStart, todayEnd), departmentCode)
+
+        val tomorrow = headings.getOrNull(1)?.let { heading ->
+            val tomorrowEnd = headings.getOrNull(2)?.range?.first ?: text.length
+            parseDayLevel(text.substring(heading.range.first, tomorrowEnd), departmentCode)
+        }
+
+        return DepartmentVigilanceDays(today, tomorrow)
+    }
+
+    private fun parseDayLevel(dayText: String, departmentCode: String): DepartmentVigilance? {
         val codePattern = Regex("\\(\\s*" + Regex.escape(departmentCode) + "\\s*\\)", RegexOption.IGNORE_CASE)
 
         fun section(startMarker: String, endMarker: String): String? {
-            val start = today.indexOf(startMarker, ignoreCase = true)
+            val start = dayText.indexOf(startMarker, ignoreCase = true)
             if (start < 0) return null
-            val end = today.indexOf(endMarker, start + startMarker.length, ignoreCase = true)
-            return today.substring(start, if (end >= 0) end else today.length)
+            val end = dayText.indexOf(endMarker, start + startMarker.length, ignoreCase = true)
+            return dayText.substring(start, if (end >= 0) end else dayText.length)
         }
 
         val red = section(
@@ -86,13 +112,13 @@ internal object MeteoFranceVigilanceClient {
         val yellowCountStart = Regex(
             "\\b[0-9]+\\s+départements?\\s+en\\s+jaune\\b",
             RegexOption.IGNORE_CASE
-        ).find(today)?.range?.first
-        val yellowListStart = today.indexOf(
+        ).find(dayText)?.range?.first
+        val yellowListStart = dayText.indexOf(
             "nom des départements en vigilance jaune",
             ignoreCase = true
         ).takeIf { it >= 0 }
         val yellowStart = listOfNotNull(yellowCountStart, yellowListStart).minOrNull() ?: return null
-        val yellow = today.substring(yellowStart)
+        val yellow = dayText.substring(yellowStart)
 
         return when {
             codePattern.containsMatchIn(red) -> DepartmentVigilance.RED
