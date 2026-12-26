@@ -30,6 +30,29 @@ La nouvelle méthode devra couvrir les prochaines 24 heures et distinguer, pour 
 
 La correspondance est directe : **vert → risque 1 (Très faible), jaune → risque 2 (Modéré), orange → risque 3 (Élevé), rouge → risque 4 (Très élevé)**. Le niveau départemental maximal officiel du jour constitue donc le plancher du risque affiché pour les créneaux de cette journée : le risque MeteoVerif peut être égal ou supérieur, jamais inférieur. Cette règle est volontairement prudente ; la vigilance officielle est départementale et peut concerner des phénomènes précis, elle ne fournit pas une prévision horaire locale. Les explications devront donc distinguer clairement le niveau officiel départemental du risque météo estimé pour chaque créneau.
 
+
+
+### Pourquoi le plancher Météo-France est obligatoire
+
+MeteoVerif agrège des prévisions numériques automatisées et ne dispose d'aucune relecture ni validation par un prévisionniste humain. La concordance de plusieurs modèles ne remplace donc pas une expertise météorologique humaine. À l'inverse, Météo-France indique que ses niveaux de Vigilance sont déterminés de manière collégiale par ses prévisionnistes, qui croisent les modèles, les scénarios et la sensibilité locale des territoires. Le plancher officiel est ainsi une règle de sécurité non négociable, et non un simple indicateur à afficher.
+
+**Conséquence technique :** le niveau de vigilance applicable doit être recherché pour la date locale de chaque heure évaluée. La méthode couvre 24 heures et peut franchir minuit : le niveau d'aujourd'hui ne doit pas être réutilisé automatiquement pour demain. Le client actuel ne lit que le bulletin du jour ; il devra être étendu pour extraire séparément le niveau de demain.
+
+Si le niveau officiel correspondant à la date et au département ne peut pas être déterminé de façon fiable, MeteoVerif ne doit ni supposer le vert ni afficher un niveau de risque numérique qui pourrait être inférieur à la vigilance réelle. Le risque devra être signalé comme **non évaluable faute de référence officielle**, jusqu'à obtention d'une donnée exploitable. Les autres informations météo pourront rester visibles, avec une explication claire.
+
+### Données météo actuellement disponibles
+
+| Source / modèle | Température | Ressenti | Humidité | Vent moyen | Rafales | Pluie | Limite connue |
+|---|---:|---:|---:|---:|---:|---:|---|
+| AROME HD | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle Météo-France distribué par Open-Meteo |
+| ARPEGE Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle Météo-France distinct d'AROME |
+| DWD ICON Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle DWD distribué par Open-Meteo |
+| UKMO Global | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle UK Met Office distribué par Open-Meteo |
+| MET Norway / ECMWF HRES | Oui | Non fourni dans l'intégration | Oui | Oui | Oui | Quantité par échéance | Pas de probabilité de pluie dans l'intégration actuelle |
+| Infoclimat / GFS | Oui | Non | Oui | Oui | Non fourni | Cumul sur 3 h | Ne pas répartir artificiellement le cumul sur les heures |
+
+Les sources ne doivent pas être comptées comme six votes indépendants sans nuance : AROME et ARPEGE sont deux modèles de Météo-France ; MET Norway distribue ici ECMWF HRES ; Infoclimat fournit GFS avec une granularité de pluie différente. La méthode doit conserver l'identité du modèle et la disponibilité de chaque variable, sans créer de consensus artificiel.
+
 ### Phénomènes à intégrer
 
 - **Vent :** évaluer séparément vent moyen et rafales, avec seuils d'inconfort et de risque.
