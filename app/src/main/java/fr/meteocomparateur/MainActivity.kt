@@ -865,6 +865,22 @@ class MainActivity : Activity() {
             sourceButtons.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
         displaySource(sourceRows.first().first().first, sourceRows.first().first().second)
+
+        val excludedModels = card()
+        excludedModels.addView(title("Modèles et sources écartés", 15f).apply { setTextColor(blue) })
+        excludedModels.addView(label("Abandonnés", 13f, blue, true).apply { setPadding(0, dp(8), 0, dp(3)) })
+        excludedModels.addView(label(
+            "• Plein Champ — aucune API publique documentée utilisable gratuitement identifiée ; les données passent par Meteomatics, avec accès professionnel et conditions tarifaires.\n\n" +
+            "• Météociel — aucune API officielle publique identifiée ; l'intégration envisagée reposait sur une extraction HTML non officielle, fragile et dépendante d'un projet communautaire.\n\n" +
+            "• AROME France 15 min (standard) — tests Open-Meteo répétés avec température et précipitations à null, y compris sur les échéances passées ; seul le vent était partiellement renseigné. Les données ne permettaient pas une comparaison complète.",
+            12f, ink
+        ).apply { setPadding(0, 0, 0, dp(6)) })
+        excludedModels.addView(label("Variante non retenue", 13f, blue, true).apply { setPadding(0, dp(6), 0, dp(3)) })
+        excludedModels.addView(label(
+            "• AROME France HD à pas de 15 minutes — variante plus fine, mais sans vent à 10 m. Elle ne permettait donc pas de comparer ensemble température, précipitations et vent.",
+            12f, ink
+        ))
+        pageContent.addView(excludedModels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
     }
 
     private fun toggleCitySearch() {
