@@ -774,15 +774,8 @@ class MainActivity : Activity() {
                 "MET Norway" to "Prévisions du service météorologique MET Norway. Pour la France, elles reposent notamment sur le modèle global ECMWF HRES.\n\nConditions : données ouvertes sous CC BY 4.0 et NLOD 2.0. Afficher « Données de MET Norway » avec un lien vers la source et la licence. Chaque requête doit identifier l'application et fournir un moyen de contact dans le User-Agent. Respecter les en-têtes de cache (Expires), ne pas répéter une requête avant son expiration et limiter les appels ; pour Locationforecast hors pays nordiques, attendre au moins 3 heures entre deux demandes identiques. L'application utilise un cache local et un User-Agent identifiant le dépôt public. Confidentialité : MET Norway recommande un proxy pour masquer l'adresse IP et les coordonnées. Sa FAQ autorise l'accès direct pour un trafic modéré ; l'application personnelle l'utilise à faible volume, sans appels en arrière-plan.",
                 "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute."
             ),
-            listOf(
-                "" to "Variante AROME France distribuée par Open-Meteo : prévisions à pas de 15 minutes sur six heures, avec température, vent moyen et précipitations. Résolution spatiale d'environ 2,5 km. Aucune clé ni aucun compte à créer. Données sous licence CC BY 4.0 ; attribution Météo-France et Open-Meteo, avec lien vers la licence."
-            )
         )
         val sourceLinkTargets = mapOf(
-            "" to listOf(
-                "Licence CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
-                "Documentation Open-Meteo" to "https://open-meteo.com/en/docs/meteofrance-api"
-            ),
             "Météo-France" to listOf(
                 "Licence CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
                 "Documentation Open-Meteo" to "https://open-meteo.com/en/docs/meteofrance-api"
@@ -984,7 +977,6 @@ class MainActivity : Activity() {
                 aromeStatus = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
 
-            try {
             try {
                 val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arpege_europe", forceRefresh)
                 arpegeForecasts = weather.hourly.map {
@@ -1347,7 +1339,7 @@ class MainActivity : Activity() {
         matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
         matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
         matrixCard.addView(justifiedLabel(
-            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts.  : couverture limitée aux 6 premières heures.",
+            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts.",
             10f, muted
         ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
         comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1360,7 +1352,7 @@ class MainActivity : Activity() {
     ) : View(this@MainActivity) {
         private val modelColors = listOf(
             Color.rgb(38, 112, 220), Color.rgb(225, 126, 40), Color.rgb(35, 150, 100),
-            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190), Color.rgb(190, 105, 150), Color.rgb(125, 125, 125)
+            Color.rgb(145, 90, 190), Color.rgb(40, 150, 190), Color.rgb(190, 105, 150)
         )
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val labelWidth = dp(100).toFloat()
