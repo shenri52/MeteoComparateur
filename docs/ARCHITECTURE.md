@@ -6,11 +6,11 @@ Application Android native Kotlin, sans serveur applicatif personnel. Les prévi
 
 ## Application Android
 
-- `MainActivity.kt` : navigation, écrans Résumé, Détail horaire, Meilleurs créneaux, À propos, recherche de ville et localisation ponctuelle. La présentation et les parcours restent gérés ici.
+- `MainActivity.kt` : navigation, écrans Résumé, Détail, Synthèse, À propos, recherche de ville et localisation ponctuelle. La présentation et les parcours restent gérés ici.
 - `ForecastCardData.kt` : préparation commune des échéances, normalisation des précipitations, intervalles et signal pluie, sans dépendance Android ni interface.
 - `WeatherValueValidation.kt` : contrôles partagés des nombres reçus des fournisseurs météo et de leurs caches.
 - `CitySearchClient.kt` : géocodage Open-Meteo pour les communes françaises.
-- `OpenMeteoClient.kt` : prévisions AROME France HD, ICON EU et UKMO Global, avec timestamps Unix/UTC, unités explicites, validation numérique et récupération après cache invalide.
+- `OpenMeteoClient.kt` : prévisions AROME France HD, AROME France 15 min, ICON EU et UKMO Global, avec timestamps Unix/UTC, unités explicites, validation numérique et récupération après cache invalide.
 - `InfoclimatClient.kt` : prévisions GFS Infoclimat et cumuls de précipitations sur trois heures ; l'actualisation manuelle peut contourner le cache local, tout en conservant la limitation de fréquence du fournisseur.
 - `MetNorwayClient.kt` : prévisions MET Norway, avec conversion des vitesses de vent, validation des valeurs, récupération après cache invalide et respect de l'expiration HTTP annoncée par le fournisseur.
 - `UpdateSecurity.kt` et `BoundedIo.kt` : validation cryptographique des mises à jour et lecture réseau bornée.
@@ -46,3 +46,7 @@ L'autorisation `REQUEST_INSTALL_PACKAGES` sert uniquement à l'installation guid
 - Vérifier les dépendances Gradle et les actions GitHub référencées.
 - Contrôler les erreurs réseau, valeurs nulles, unités et fuseaux.
 - Valider les parcours et les dimensions sur un appareil Android réel.
+
+## Variante AROME à 15 minutes
+
+Open-Meteo fournit AROME France à pas de 15 minutes sur six heures. Le client conserve une entrée de cache distincte avec la même durée de 20 minutes et les mêmes règles de récupération après cache invalide. Les pas de 15 minutes sont regroupés en fenêtres horaires complètes se terminant à l'heure pile. Chaque fenêtre exige quatre horodatages consécutifs espacés de 15 minutes ; une fenêtre incomplète ou décalée est écartée. Les tableaux et cartes utilisent la température moyenne, le vent moyen et le cumul de précipitations de cette même heure. Cette variante est affichée comme source supplémentaire, mais elle est exclue du calcul existant des meilleurs créneaux afin de ne pas modifier celui-ci ni donner deux voix indépendantes à la famille AROME.
