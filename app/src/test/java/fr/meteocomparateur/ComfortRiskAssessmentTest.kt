@@ -518,4 +518,14 @@ class ComfortRiskAssessmentTest {
         assertTrue(assessment.rain.incomplete)
     }
 
+    @Test
+    fun keepsThunderstormAndHailSignalsWhenBothAreForecast() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Orage avec grêle")
+        )
+        assertEquals(RiskLevel.HIGH, assessment.phenomena.risk)
+        assertTrue(assessment.phenomena.notes.any { it.contains("Orage") })
+        assertTrue(assessment.phenomena.notes.any { it.contains("Grêle") })
+    }
+
 }
