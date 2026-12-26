@@ -421,12 +421,14 @@ class MainActivity : Activity() {
         level: DepartmentVigilance
     ) {
         val backgroundColor = when (level) {
-            DepartmentVigilance.GREEN -> Color.rgb(0, 125, 62)
-            DepartmentVigilance.YELLOW -> Color.rgb(255, 220, 0)
-            DepartmentVigilance.ORANGE -> Color.rgb(205, 95, 0)
-            DepartmentVigilance.RED -> Color.rgb(190, 25, 40)
+            DepartmentVigilance.GREEN -> Color.rgb(0, 132, 61)
+            DepartmentVigilance.YELLOW -> Color.rgb(255, 237, 0)
+            DepartmentVigilance.ORANGE -> Color.rgb(245, 130, 32)
+            DepartmentVigilance.RED -> Color.rgb(227, 30, 36)
         }
-        val foregroundColor = if (level == DepartmentVigilance.YELLOW) Color.BLACK else Color.WHITE
+        val foregroundColor = if (
+            level == DepartmentVigilance.YELLOW || level == DepartmentVigilance.ORANGE
+        ) Color.BLACK else Color.WHITE
         button.text = "Vigilance : ${level.label} · département $departmentCode"
         button.setTextColor(foregroundColor)
         button.background = rounded(backgroundColor, 12)
