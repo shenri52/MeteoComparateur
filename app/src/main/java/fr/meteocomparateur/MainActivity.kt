@@ -655,6 +655,14 @@ class MainActivity : Activity() {
                         11f, muted
                     ).apply { setPadding(0, dp(6), 0, 0) })
                 }
+                val phenomenonNotes = group.flatMap { it.models }
+                    .flatMap { it.phenomena.notes }.distinct()
+                if (phenomenonNotes.isNotEmpty()) {
+                    windowCard.addView(label(
+                        "Phénomènes signalés : ${phenomenonNotes.joinToString(" ")}",
+                        10f, muted
+                    ).apply { setPadding(0, dp(5), 0, 0) })
+                }
                 if (window.incomplete) {
                     windowCard.addView(label(
                         "Évaluation partielle : certaines variables ou sources sont indisponibles ou incompatibles.",
@@ -678,10 +686,11 @@ class MainActivity : Activity() {
                 setPadding(0, dp(4), 0, dp(4))
             })
             isolatedSignals.take(4).forEach { hour ->
-                val details = listOfNotNull(
+                val hazardNotes = hour.models.flatMap { it.phenomena.notes }.distinct()
+                val details = (listOfNotNull(
                     hour.comfort?.takeIf { it.rank >= 3 }?.let { "Confort ${it.rank} · ${it.label}" },
                     hour.risk?.takeIf { it.rank >= 3 }?.let { "Risque ${it.rank} · ${it.label}" }
-                ).joinToString(" / ")
+                ) + hazardNotes.take(2)).joinToString(" / ")
                 panel.addView(label(
                     "${formatDateTime(hour.validAt, timezone)} · $details",
                     11f, muted
