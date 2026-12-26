@@ -22,6 +22,13 @@ class DepartmentLookupTest {
     }
 
     @Test
+    fun createsDepartmentPageSlugsFromOfficialNames() {
+        assertEquals("haute-marne", DepartmentLookup.parseDepartmentPageSlug("""{"nom":"Haute-Marne"}"""))
+        assertEquals("cotes-d-armor", DepartmentLookup.parseDepartmentPageSlug("""{"nom":"Côtes-d'Armor"}"""))
+        assertEquals("val-d-oise", DepartmentLookup.parseDepartmentPageSlug("""{"nom":"Val-d’Oise"}"""))
+    }
+
+    @Test
     fun rejectsMissingOrInvalidDepartmentCode() {
         assertNull(DepartmentLookup.parseDepartmentCode("[]"))
         assertNull(DepartmentLookup.parseDepartmentCode("""[{"code":"99999","codeDepartement":"XX"}]"""))
