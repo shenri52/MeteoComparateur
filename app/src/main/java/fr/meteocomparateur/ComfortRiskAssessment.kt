@@ -338,7 +338,7 @@ internal object ComfortRiskAssessment {
         return PhenomenonAssessment(
             comfort = comfort,
             risk = listOfNotNull(meanRisk, gustRisk).maxByOrNull { it.rank },
-            incomplete = comfort == null || gustRisk == null,
+            incomplete = comfort == null || gustRisk == null || input.gustDefinition == GustDefinition.UNKNOWN,
             notes = notes
         )
     }
