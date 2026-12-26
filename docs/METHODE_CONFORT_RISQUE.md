@@ -246,13 +246,13 @@ Ces données doivent être vérifiées à chaque échéance et par variable. L'a
 
 ## Points à vérifier avant activation en Release
 
-Le moteur de calcul et ses tests unitaires de seuils sont intégrés dans le dépôt. La PR d'intégration à l'application ajoute le mapping des sources, les bulletins quotidiens et les cartes. Avant activation en Release, il reste à vérifier le comportement sur des situations météo représentatives et l'affichage final sur l'application.
+Le moteur de calcul et ses tests unitaires sont intégrés par la PR #121, fusionnée. L'intégration à l'application, le mapping des sources, les bulletins officiels d'aujourd'hui et de demain et les cartes de créneaux sont intégrés par la PR #122, également fusionnée. Les tests, la CI, l'audit des dépendances et le scan de secrets de la PR #122 ont réussi. Avant la Release, il reste à vérifier le comportement sur des situations météo représentatives et l'affichage final sur le téléphone HONOR.
 
 - Les seuils de confort du vent et de pluie sont des repères de gêne générale ; leur effet exact sur le confort global doit être vérifié sur des cas représentatifs.
 - Les seuils de risque du vent moyen s'appuient sur Beaufort ; le niveau 4 des rafales s'appuie sur le repère Météo-France d'environ 100 km/h dans l'intérieur des terres. Les seuils intermédiaires de rafales ne sont pas universalisés.
 - Les catégories Humidex et Windchill sont des références canadiennes de confort/exposition, pas des seuils français. Leur domaine d'application et la qualité des données d'entrée doivent être respectés.
 - Les seuils de pluie sont des catégories d'intensité, pas une prévision hydrologique ; le niveau 4 ne signifie pas automatiquement une inondation.
-- Vérifier les limites de chaque fournisseur, la cohérence des unités, la durée de validité et les intervalles réels avant de transformer ces propositions en code.
+- Conserver les vérifications des limites de chaque fournisseur, de la cohérence des unités, de la durée de validité et des intervalles réels dans les tests et lors de toute évolution des API.
 - En cas de doute, retenir le niveau de confort inférieur et le niveau de risque supérieur. Le plancher Météo-France prime toujours.
 
 ## Tests obligatoires avant activation complète
