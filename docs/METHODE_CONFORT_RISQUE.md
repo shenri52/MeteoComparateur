@@ -8,6 +8,8 @@ La fonctionnalité évalue les conditions météo prévues sur les prochaines 24
 
 MeteoVerif ne dispose d'aucune relecture ou validation par un prévisionniste. Plusieurs modèles concordants ne remplacent pas cette expertise. À l'inverse, Météo-France indique que la Vigilance est déterminée de manière collégiale par ses prévisionnistes, en croisant les modèles, les scénarios et la sensibilité locale des territoires. Le niveau officiel est donc un garde-fou de sécurité obligatoire.
 
+Les niveaux MeteoVerif sont des indicateurs météorologiques généraux. Ils ne constituent pas un avis médical, ne garantissent pas la sécurité d'une activité et ne remplacent pas les consignes officielles.
+
 ## Deux évaluations indépendantes
 
 - **Confort :** quatre niveaux, de Très favorable à Déconseillé. Il décrit l'agrément des conditions.
@@ -35,36 +37,47 @@ Si le niveau officiel applicable n'est pas disponible ou ne peut pas être inter
 6. Ne pas traiter les modèles comme des votes statistiquement indépendants : identifier le modèle réel derrière chaque flux et ses limites.
 7. Évaluer la durée : un phénomène bref et un phénomène persistant ne doivent pas être décrits comme équivalents, sans pour autant ignorer une rafale ou un épisode intense de courte durée.
 
-## Phénomènes
+## Phénomènes et repères chiffrés proposés
+
+Les seuils ci-dessous sont des repères opérationnels proposés pour MeteoVerif. Ils ne sont pas des seuils officiels français de vigilance, ne prédisent pas à eux seuls les dommages et devront être testés sur des cas réels avant toute activation. Les seuils de confort et de risque sont distincts.
 
 ### Vent
 
-Évaluer séparément le vent moyen et les rafales. Pour chaque heure, conserver le maximum des signaux de risque valides, sans substituer une moyenne de modèles au signal le plus défavorable. Distinguer inconfort et danger, et tenir compte de la durée du vent soutenu. Les seuils de Météo-France relatifs aux vents violents (vent moyen d'au moins 89 km/h) et aux rafales dangereuses varient selon le contexte et le territoire ; ils constituent des repères de danger météorologique, pas des seuils d'inconfort pour toute activité.
-
-### Repères documentés et précautions de mesure
+Évaluer séparément le vent moyen et les rafales. Pour chaque heure, conserver le maximum des signaux de risque valides, sans substituer une moyenne de modèles au signal le plus défavorable. Distinguer inconfort et danger, et tenir compte de la durée du vent soutenu.
 
 Météo-France distingue le vent moyen (moyenne sur 10 minutes, mesurée à 10 m) et la rafale maximale. Un vent moyen atteignant 89 km/h correspond au début de la force 10 Beaufort et est qualifié de vent violent, mais Météo-France précise que le seuil varie selon les régions, notamment sur les littoraux et dans le Sud-Est. Pour les rafales, Météo-France indique environ 100 km/h dans l'intérieur des terres, avec des seuils plus élevés dans certaines régions. Ces valeurs sont des repères de danger, pas des seuils universels pour tous les départements ni des seuils d'inconfort.
 
 Depuis juin 2026, Météo-France qualifie les rafales observées à partir du maximum des moyennes sur 3 secondes. Les variables de vent utilisées par MeteoVerif n'ont toutefois pas toutes la même définition selon leur fournisseur :
 
 - **Open-Meteo** décrit `wind_speed_10m` comme une valeur instantanée à 10 m et `wind_gusts_10m` comme le maximum de l'heure précédente. Sa documentation générale ne précise pas la durée de moyennage utilisée pour cette rafale. Il ne faut donc pas lui attribuer automatiquement la définition Météo-France de 3 secondes.
-- **MET Norway / Locationforecast** décrit `wind_speed` comme un vent moyen sur 10 minutes à 10 m et `wind_speed_of_gust` comme la rafale maximale de la période, moyennée sur 3 secondes à 10 m. Cette définition de durée est cohérente avec la référence de rafale 3 secondes de Météo-France, mais elle ne garantit pas à elle seule une équivalence complète des méthodes de prévision, des échéances ou des conditions locales.
+- **MET Norway / Locationforecast** décrit `wind_speed` comme un vent moyen sur 10 minutes à 10 m et `wind_speed_of_gust` comme la rafale maximale de la période, moyennée sur 3 secondes à 10 m. Cette définition de durée est cohérente avec la référence de rafale 3 secondes de Météo-France, mais ne garantit pas une équivalence complète des méthodes de prévision.
 - Pour toute autre source ou évolution d'API, vérifier la documentation de la variable réellement consommée avant de lui attribuer une définition.
 
-En conséquence, conserver la valeur, l'unité, l'heure, la source et la sémantique documentée de chaque variable. Ne pas comparer directement des valeurs de rafales dont les définitions sont inconnues ou différentes ; en l'absence de correspondance documentée, les traiter comme des indicateurs propres à leur source et conserver une marge de prudence.
+**Confort lié au vent moyen — repères Beaufort :**
 
-### Proposition de traitement pour MeteoVerif
+| Niveau | Vent moyen | Libellé MeteoVerif |
+|---|---:|---|
+| 1 | 0 à 19 km/h | Très favorable |
+| 2 | 20 à 28 km/h | Favorable |
+| 3 | 29 à 38 km/h | Peu favorable |
+| 4 | 39 km/h et plus | Très gênant |
 
-- **Confort lié au vent moyen :** utiliser des plages progressives inspirées des forces Beaufort, car le vent soutenu détermine largement la gêne continue. Les limites exactes restent à calibrer et ne sont pas encore validées.
-- **Risque lié au vent moyen :** considérer 89 km/h comme repère fort de danger météorologique, jamais comme un seuil en dessous duquel tout risque serait nul. Le plancher de vigilance départementale continue de s'appliquer.
-- **Risque lié aux rafales :** traiter séparément les pointes, même courtes. Une rafale isolée ne doit pas être diluée dans la moyenne horaire. Le repère d'environ 100 km/h dans l'intérieur des terres est à contextualiser selon la région et la nature de l'épisode.
-- **Durée :** le vent moyen soutenu augmente la durée d'exposition ; une rafale peut toutefois créer un danger bref et immédiat. Les deux contributions doivent être évaluées séparément, puis le niveau le plus défavorable est retenu.
-- **Contexte local :** ne pas inventer une correction littorale, montagnarde ou régionale sans donnée géographique fiable et règle documentée. Le niveau officiel Météo-France prend déjà en compte la sensibilité du territoire ; il reste le plancher.
-- **Données des modèles :** convertir les unités si nécessaire, sans modifier la sémantique de la variable. Une absence de rafales chez un fournisseur ne signifie pas rafales nulles.
+Ces limites reprennent des plages de la force Beaufort à titre de repères de gêne générale. Elles ne signifient pas qu'une activité est automatiquement déconseillée à partir de 39 km/h.
 
-**Conséquence pour les seuils :** les repères 89 km/h en vent moyen et environ 100 km/h en rafales intérieures ne suffisent pas à construire seuls les quatre niveaux de risque. Ils permettent de situer la zone de danger fort, mais les niveaux intermédiaires doivent être définis avec prudence, documentés et testés ; les seuils de confort doivent rester distincts.
+**Risque lié au vent moyen — repères Beaufort et danger :**
 
-Sources consultées :
+| Niveau | Vent moyen |
+|---|---:|
+| 1 | Moins de 50 km/h |
+| 2 | 50 à 61 km/h |
+| 3 | 62 à 88 km/h |
+| 4 | 89 km/h et plus |
+
+Une rafale prévue d'environ 100 km/h ou plus dans l'intérieur des terres constitue un signal de danger fort et peut relever le risque au niveau 4. Ce repère doit être contextualisé selon la région. Les rafales inférieures restent conservées comme signal séparé ; aucune moyenne horaire ne doit effacer leur maximum. Les seuils intermédiaires propres aux rafales ne sont pas fixés tant que leur définition n'est pas homogène entre fournisseurs.
+
+Conserver la valeur, l'unité, l'heure, la source et la sémantique documentée de chaque variable. Une absence de rafales chez un fournisseur ne signifie pas rafales nulles. Ne pas inventer une correction littorale, montagnarde ou régionale sans donnée géographique fiable et règle documentée. Le niveau officiel Météo-France reste le plancher.
+
+Sources vent :
 - Météo-France, « Vent : quels dangers et comment s'en protéger » : https://meteofrance.com/vigilance-et-securite/vent-quels-dangers-et-comment-sen-proteger
 - Vigilance Météo-France, « Dangers météorologiques Vent » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-vent
 - Météo-France, « Comment la Vigilance est-elle élaborée ? » : https://meteofrance.com/vigilance-et-securite/comment-la-vigilance-de-meteo-france-est-elle-elaboree
@@ -72,13 +85,104 @@ Sources consultées :
 - Open-Meteo, documentation des variables de prévision : https://open-meteo.com/en/docs
 - MET Norway, Locationforecast data model : https://docs.api.met.no/doc/locationforecast/datamodel
 
-### Température
+### Température : chaleur et froid
 
-Évaluer chaleur et froid à partir de la température de l'air et, lorsqu'elle est fournie, de la température apparente. L'humidité est utile pour la chaleur ; le vent pour le refroidissement éolien. Tenir compte de la durée d'exposition. Ne pas inventer une température ressentie pour les sources qui ne la fournissent pas ; une formule calculée par MeteoVerif devra être documentée et testée séparément avant utilisation.
+La température ressentie dépend de la température de l'air, du vent, de l'humidité, du rayonnement solaire, mais aussi des vêtements, de l'activité et de l'acclimatation. Un indice ressenti reste donc une approximation pour une personne moyenne.
+
+La température apparente Open-Meteo combine refroidissement éolien, humidité relative et rayonnement solaire. Elle n'est pas identique à l'Humidex ni au Windchill. Pour éviter de compter deux fois le vent ou l'humidité, ne pas additionner ces indices ni les traiter comme des mesures interchangeables.
+
+**Chaleur — Humidex comme repère complémentaire :**
+
+L'Humidex combine température de l'air et humidité (via le point de rosée). La formule de référence d'Environnement et Changement climatique Canada est :
+
+- Humidex = T + 0,5555 × (e − 10)
+- e = 6,11 × exp(5417,753 × (1/273,15 − 1/Td))
+- T est la température de l'air en °C ; Td est le point de rosée en kelvins ; e est la pression de vapeur en hPa.
+
+Le point de rosée peut être calculé à partir de la température et de l'humidité relative disponibles. L'Humidex ne prend pas en compte le rayonnement solaire ni le vent. Il sert donc d'indicateur de chaleur humide, pas de mesure complète du stress thermique. Les catégories canadiennes grand public fournissent les repères suivants :
+
+| Niveau | Humidex | Interprétation |
+|---|---:|---|
+| 1 | Moins de 30 | Peu ou pas d'inconfort lié à la chaleur humide |
+| 2 | 30 à 39 | Inconfort |
+| 3 | 40 à 45 | Grand inconfort ; efforts à limiter |
+| 4 | 46 et plus | Danger possible lié à la chaleur |
+
+Ces repères proviennent d'Environnement Canada ; ils ne sont pas les seuils de vigilance canicule français. Ils ne remplacent pas les seuils biométéorologiques départementaux de Météo-France.
+
+**Froid — Windchill comme repère d'exposition :**
+
+Le Windchill combine température de l'air et vitesse du vent à 10 m. La formule canadienne standard est documentée pour une température de l'air inférieure ou égale à 0 °C et un vent d'au moins 5 km/h :
+
+W = 13,12 + 0,6215 × T − 11,37 × V^0,16 + 0,3965 × T × V^0,16
+
+T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h. Le résultat est un indice sans unité, exprimé sur une échelle comparable à des degrés Celsius. Ne pas appliquer la formule hors de son domaine documenté. Les catégories canadiennes de risque d'exposition au froid donnent les repères suivants :
+
+| Niveau de risque | Windchill |
+|---|---:|
+| 1 — faible | 0 à −9 |
+| 2 — modéré | −10 à −27 |
+| 3 — élevé | −28 à −39 |
+| 4 — très élevé ou plus | −40 et moins |
+
+Ces catégories concernent le risque d'exposition au froid, notamment pour la peau exposée ; elles ne sont pas une vigilance française et ne remplacent pas les protections adaptées à la durée d'exposition.
+
+**Application dans MeteoVerif :**
+
+- Calculer Humidex uniquement lorsque les données nécessaires sont disponibles et que la chaleur le justifie (référence canadienne à partir d'environ 20 °C).
+- Calculer Windchill uniquement dans son domaine documenté. Ne jamais utiliser les rafales à la place du vent moyen dans cette formule.
+- Évaluer séparément chaleur et froid ; retenir le signal thermique le plus défavorable pour le niveau de confort et le plus élevé pour le risque.
+- Les sources Open-Meteo fournissent aussi une température apparente, mais cet indice n'est pas interchangeable avec Humidex ou Windchill. Le conserver comme information de contrôle, sans lui appliquer directement les seuils de ces deux indices ni additionner leurs effets.
+- MET Norway et Infoclimat ne fournissent pas actuellement de température apparente dans l'intégration. L'absence de cette variable ne vaut pas absence de risque ; les indices calculables à partir des autres variables disponibles restent évalués.
+- La vigilance canicule et grand froid est départementale et prend en compte la durée, le climat local et les conséquences sanitaires. La vigilance officielle reste le plancher obligatoire.
+
+Sources température :
+- Météo-France, « Qu'est-ce que la température ressentie ? » : https://meteofrance.com/meteo-a-z/quest-ce-que-la-temperature-ressentie
+- Météo-France, « Qu'est-ce que la Vigilance canicule ? » : https://meteofrance.com/vigilance-et-securite/quest-ce-que-la-vigilance-canicule
+- Ministère de la Santé, gestion sanitaire des vagues de chaleur : https://sante.gouv.fr/sante-et-environnement/risques-climatiques/article/la-gestion-sanitaire-des-vagues-de-chaleur
+- Météo-France, « Qu'est-ce qu'une vague de froid ? » : https://meteofrance.com/meteo-a-z/quest-ce-quune-vague-de-froid
+- Vigilance Météo-France, dangers météorologiques grand froid : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-grand-froid
+- Environnement et Changement climatique Canada, Humidex : https://www.canada.ca/fr/services/environnement/meteo/conditionsdangereuses/humidex.html
+- Environnement et Changement climatique Canada, formule Humidex et Windchill : https://www.canada.ca/en/environment-climate-change/services/climate-change/canadian-centre-climate-services/display-download/technical-documentation-climate-normals.html
+- Environnement et Changement climatique Canada, risques liés au Windchill : https://www.canada.ca/en/services/environment/weather/severeweather/wind-chill-index.html
 
 ### Pluie et phénomènes associés
 
-Évaluer quantité, intensité, probabilité et durée avec les intervalles réels de chaque source. Ne pas convertir un cumul Infoclimat sur trois heures en trois valeurs horaires artificielles. Les pluies fortes et orages peuvent produire des effets dangereux localisés ; les seuls cumuls météo ne suffisent toutefois pas à diagnostiquer un risque d'inondation, qui dépend aussi des sols, des bassins versants et des cours d'eau.
+La pluie doit être évaluée selon son intensité, son cumul sur la durée réellement fournie, sa persistance et, lorsqu'elle existe, sa probabilité. La classification de référence utilisée ici pour l'intensité de pluie est un repère international d'observation, pas une prévision d'inondation :
+
+| Intensité moyenne | Cumul équivalent sur une heure |
+|---|---:|
+| Faible | Jusqu'à 2,5 mm/h |
+| Modérée | Plus de 2,5 à moins de 7,6 mm/h |
+| Forte | 7,6 à moins de 50 mm/h |
+| Très forte | 50 mm/h et plus |
+
+Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes très intenses ; Météo-France indique que les événements les plus violents peuvent atteindre 100 mm en une heure. Ces repères ne constituent pas des seuils universels d'inondation. Les conséquences dépendent notamment des sols, du relief, de l'état des bassins versants, des cours d'eau, de l'urbanisation et des réseaux d'évacuation.
+
+**Traitement des sources et des intervalles :**
+
+- Open-Meteo fournit un cumul de précipitations sur l'heure précédente ; la probabilité correspond à une probabilité de dépasser 0,1 mm sur cette même heure.
+- MET Norway fournit des quantités et probabilités pour des périodes de 1, 6 ou 12 heures selon l'échéance. Le cumul appartient à l'intervalle indiqué à partir de l'horodatage.
+- Infoclimat / GFS fournit actuellement un cumul sur trois heures. Le conserver comme cumul de trois heures ; ne jamais le répartir artificiellement sur trois heures horaires.
+- Pour comparer les intensités, un cumul peut être rapporté à la durée réelle de son intervalle comme **intensité moyenne de période**. Cette moyenne ne doit jamais être présentée comme une intensité instantanée ni masquer un pic possible.
+- Conserver en parallèle le cumul réel de la période et sa durée. Les cumuls sur 3 h, 6 h ou 12 h ne sont pas interchangeables avec un cumul horaire.
+- La probabilité est une information distincte du cumul. Ne jamais multiplier le cumul par la probabilité et ne jamais assimiler une faible probabilité à une absence de pluie. Une probabilité indisponible doit être signalée comme telle.
+
+**Proposition de classement MeteoVerif pour la pluie :**
+
+- Confort : niveau 1 sans pluie notable ; niveau 2 pour une pluie faible ; niveau 3 pour une pluie modérée ; niveau 4 pour une pluie forte ou persistante.
+- Risque : niveau 1 jusqu'à 2,5 mm/h ; niveau 2 de plus de 2,5 à moins de 7,6 mm/h ; niveau 3 de 7,6 à moins de 50 mm/h ; niveau 4 à partir de 50 mm/h. Appliquer ce classement à l'intensité réellement documentée pour l'intervalle et conserver le cumul de période comme signal distinct.
+- Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important.
+- Ne jamais traduire directement ces seuils en « risque d'inondation ». Seule la vigilance officielle fournit le contexte territorial et hydrologique dont MeteoVerif ne dispose pas.
+- Orages, grêle, pluie verglaçante et neige sont des phénomènes distincts. Ne les déduire que si une variable ou un code météo fiable les identifie ; ne pas les inventer à partir du seul cumul de pluie.
+
+Sources pluie :
+- Vigilance Météo-France, « Dangers météorologiques Pluie-Inondation » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-pluie-inondation
+- Météo-France, « Pluie-inondation : quels dangers et comment se protéger ? » : https://meteofrance.com/vigilance-et-securite/pluie-inondation-quels-dangers-et-comment-se-proteger
+- Open-Meteo, documentation des variables horaires : https://open-meteo.com/en/docs
+- MET Norway, Locationforecast data model : https://docs.api.met.no/doc/locationforecast/datamodel
+- MET Norway, format JSON et intervalles de prévision : https://api.met.no/doc/ForecastJSON
+- NOAA, définitions de l'intensité des précipitations : https://repository.library.noaa.gov/view/noaa/56579/noaa_56579_DS1.pdf
 
 ## Créneaux
 
@@ -86,7 +190,8 @@ Sources consultées :
 - Durée minimale : deux heures continues.
 - Confort du créneau : retenir la condition la moins favorable rencontrée pendant la fenêtre.
 - Risque du créneau : retenir le niveau le plus élevé rencontré pendant la fenêtre, puis appliquer le plancher officiel correspondant à chaque date couverte.
-- Un risque élevé ou très élevé ne peut pas être compensé par un confort favorable. Les règles exactes de sélection et de classement des créneaux restent à définir avec les seuils chiffrés.
+- Un risque élevé ou très élevé ne peut pas être compensé par un confort favorable.
+- Un phénomène bref dangereux (rafale, pluie très intense, orage identifié) ne doit pas être éliminé au motif qu'il ne dure pas deux heures ; il peut relever le risque du créneau concerné, même si le créneau de confort exige deux heures.
 
 ## Données actuellement disponibles dans l'application
 
@@ -96,28 +201,26 @@ Sources consultées :
 
 Ces données doivent être vérifiées à chaque échéance et par variable. L'absence d'une donnée chez un fournisseur ne doit pas être compensée par une valeur inventée.
 
-## Seuils encore à définir et valider
+## Points de méthode restant à verrouiller avant implémentation
 
-Aucun seuil d'inconfort ou de risque spécifique à MeteoVerif n'est considéré comme définitivement validé dans ce document. Il reste à établir, avec sources et tests :
-
-- vent moyen : inconfort, gêne importante et danger ;
-- rafales : gêne, danger bref et danger extrême ;
-- chaleur : température apparente, humidité et durée ;
-- froid : température apparente, vent et durée ;
-- pluie : intensité, cumul sur 1 h et 3 h, persistance ;
-- gestion des données manquantes, divergences et signaux isolés ;
-- seuils de confort distincts des seuils de risque.
-
-Les seuils officiels de Vigilance Météo-France ne doivent pas être présentés comme une grille universelle d'inconfort ou de sécurité pour toutes les activités.
+- Les seuils de confort du vent et de pluie sont des repères de gêne générale ; leur effet exact sur le confort global doit être vérifié par des cas de test.
+- Les seuils de risque du vent moyen s'appuient sur Beaufort ; le niveau 4 des rafales s'appuie sur le repère Météo-France d'environ 100 km/h dans l'intérieur des terres. Les seuils intermédiaires de rafales ne sont pas universalisés.
+- Les catégories Humidex et Windchill sont des références canadiennes de confort/exposition, pas des seuils français. Leur domaine d'application et la qualité des données d'entrée doivent être respectés.
+- Les seuils de pluie sont des catégories d'intensité, pas une prévision hydrologique ; le niveau 4 ne signifie pas automatiquement une inondation.
+- Vérifier les limites de chaque fournisseur, la cohérence des unités, la durée de validité et les intervalles réels avant de transformer ces propositions en code.
+- En cas de doute, retenir le niveau de confort inférieur et le niveau de risque supérieur. Le plancher Météo-France prime toujours.
 
 ## Tests obligatoires avant activation
 
-- Tests unitaires de chaque seuil, borne et transition de niveau.
+- Tests unitaires de chaque seuil, borne et transition de niveau, y compris les valeurs exactement égales aux limites.
 - Tests avec un modèle très défavorable et tous les autres favorables : le signal dangereux ne doit pas disparaître.
 - Tests avec données manquantes : aucune valeur manquante ne devient « zéro » ou « aucun danger ».
 - Tests des quatre niveaux officiels, y compris égalité exacte et relèvement d'un niveau calculé inférieur.
 - Tests de changement de date locale et de créneau traversant minuit, avec vigilances différentes aujourd'hui et demain.
 - Tests de vigilance absente, périmée, mal formée ou impossible à associer au département : aucun niveau numérique ne doit être affiché.
-- Tests de pluie Infoclimat sur trois heures sans ventilation horaire artificielle.
+- Tests de vent moyen et de rafales séparés, y compris une rafale brève et une divergence de sémantique entre fournisseurs.
+- Tests Humidex, Windchill, limites de validité des formules et non-double-comptage de la température apparente.
+- Tests de pluie sur une heure, trois heures, six heures et douze heures ; aucune ventilation artificielle d'un cumul de période.
+- Tests de probabilité indépendante du cumul, et de pluie intense brève.
 - Vérifier que le confort et le risque restent indépendants.
 - Conserver l'algorithme actuel jusqu'à réussite de l'ensemble des tests et revue du code.
