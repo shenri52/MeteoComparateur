@@ -468,3 +468,36 @@ internal object ComfortRiskAssessment {
 
     private fun Double.powPointOneSix(): Double = Math.pow(this, 0.16)
 }
+
+internal fun ForecastCardData.toComfortRiskInput(provider: String): ForecastAssessmentInput? {
+    val validAt = runCatching { Instant.parse(slotKey) }.getOrNull() ?: return null
+    val windDefinition = when (provider) {
+        "MET Norway" -> WindMeanDefinition.TEN_MINUTE_MEAN_AT_10M
+        "Météo-France", "ARPEGE", "DWD / ICON EU", "UKMO Global" ->
+            WindMeanDefinition.INSTANTANEOUS_AT_10M
+        else -> WindMeanDefinition.UNKNOWN
+    }
+    val gustDefinition = when (provider) {
+        "MET Norway" -> GustDefinition.THREE_SECOND_MAX_AT_10M
+        "Météo-France", "ARPEGE", "DWD / ICON EU", "UKMO Global" ->
+            GustDefinition.PREVIOUS_HOUR_MAX_UNKNOWN_DURATION
+        else -> GustDefinition.UNKNOWN
+    }
+    return ForecastAssessmentInput(
+        provider = provider,
+        validAt = validAt,
+        temperatureC = temperature,
+        humidityPercent = humidityPercent?.toDouble(),
+        windKmh = windKmh,
+        windDefinition = windDefinition,
+        gustKmh = gustKmh,
+        gustDefinition = gustDefinition,
+        precipitationMm = precipitationMmValidated,
+        precipitationIntervalSeconds = precipitationIntervalSeconds,
+        precipitationProbabilityPercent = precipitationProbabilityForDisplay,
+        apparentTemperatureC = feelsLike,
+        precipitationStartAt = precipitationStartInstant,
+        precipitationEndAt = precipitationEndInstant
+    )
+}
+
