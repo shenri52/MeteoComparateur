@@ -7,7 +7,7 @@ Application Android native, gratuite et légère, destinée à comparer les pré
 ## 2. Fonctions de l'application
 
 - Une ville active à la fois, sélectionnée par recherche ou localisation ponctuelle.
-- Prévisions sur 24 heures issues de six familles de modèles, avec AROME France HD et une variante AROME France à pas de 15 minutes sur les six premières heures via Open-Meteo, ARPEGE Europe, ICON EU, Infoclimat GFS, MET Norway et UKMO Global.
+- Prévisions sur 24 heures issues de six familles de modèles : Météo-France AROME HD, ARPEGE Europe, ICON EU, Infoclimat GFS, MET Norway et UKMO Global.
 - Résumé comparatif sur 6 h et 12 h, tableaux des modèles, graphique des températures et détail horaire par source.
 - Comparaison des cumuls de pluie en respectant les fenêtres temporelles réelles de chaque source.
 - Repérage de meilleurs créneaux de sortie à partir des prévisions horaires disponibles, avec critères simples et explicités.
