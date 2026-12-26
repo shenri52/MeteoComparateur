@@ -1108,7 +1108,7 @@ class MainActivity : Activity() {
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "AROME HD · Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
-                    ProviderSection("AROME 15 min", "AROME France · pas de 15 min · 6 h · Open-Meteo", arome15Detail, arome15Status, arome15UpdatedAt),
+                    ProviderSection("AROME 15 min", "AROME France · 2,5 km · pas de 15 min · 6 h · Open-Meteo", arome15Detail, arome15Status, arome15UpdatedAt),
                     ProviderSection("ARPEGE Europe", "Modèle Météo-France · 11 km · Open-Meteo", arpegeDetail, arpegeStatus, arpegeUpdatedAt),
                     ProviderSection("ICON", "Modèle DWD · Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
