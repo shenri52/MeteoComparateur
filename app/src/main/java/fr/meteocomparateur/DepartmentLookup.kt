@@ -61,7 +61,7 @@ object DepartmentLookup {
     }
 
     internal fun parseDepartmentPageSlug(response: String): String? {
-        val name = Regex("\\\"nom\\\"\\\\s*:\\\\s*\\\"([^\\\"]+)\\\"")
+        val name = Regex(""""nom"\s*:\s*"([^"]+)"""")
             .find(response)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
             ?: return null
         val normalized = Normalizer.normalize(name, Normalizer.Form.NFD)
