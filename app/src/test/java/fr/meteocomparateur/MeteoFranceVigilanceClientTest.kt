@@ -5,55 +5,74 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MeteoFranceVigilanceClientTest {
-    private fun page(today: String, tomorrow: String = "") = """
+    private fun page(
+        redToday: String = "",
+        orangeToday: String = "",
+        yellowToday: String = "",
+        redTomorrow: String = "",
+        yellowTomorrow: String = ""
+    ) = """
         Vigilance météo et crues pour Samedi 26 décembre
         Définition de la vigilance rouge
         Nom des départements en vigilance rouge:
-        $today
+        $redToday
+        Définition de la vigilance orange
+        Nom des départements en vigilance orange:
+        $orangeToday
+        1 département en Jaune
+        Définition de la vigilance jaune
+        Nom des départements en vigilance jaune:
+        $yellowToday
+        Vigilance météo et crues pour Dimanche 27 décembre
+        Définition de la vigilance rouge
+        Nom des départements en vigilance rouge:
+        $redTomorrow
         Définition de la vigilance orange
         Nom des départements en vigilance orange:
         Définition de la vigilance jaune
         1 département en Jaune
-        $tomorrow
-        Vigilance météo et crues pour Dimanche 27 décembre
-        Définition de la vigilance rouge
-        Nom des départements en vigilance rouge:
-        Haute-Marne (52)
+        Nom des départements en vigilance jaune:
+        $yellowTomorrow
     """.trimIndent()
 
     @Test
     fun returnsRedWhenDepartmentIsInCurrentRedList() {
-        val text = page("Haute-Marne (52)", "Ariège (09)")
-        assertEquals(DepartmentVigilance.RED, MeteoFranceVigilanceClient.parseCurrentDayLevel(text, "52"))
+        assertEquals(
+            DepartmentVigilance.RED,
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(redToday = "Haute-Marne (52)"), "52")
+        )
     }
 
     @Test
     fun returnsOrangeWhenDepartmentIsInCurrentOrangeList() {
-        val text = page(today = "", tomorrow = "")
-            .replace(
-                "Nom des départements en vigilance orange:\nDéfinition",
-                "Nom des départements en vigilance orange:\nHaute-Marne (52)\nDéfinition"
-            )
-        assertEquals(DepartmentVigilance.ORANGE, MeteoFranceVigilanceClient.parseCurrentDayLevel(text, "52"))
+        assertEquals(
+            DepartmentVigilance.ORANGE,
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(orangeToday = "Haute-Marne (52)"), "52")
+        )
     }
 
     @Test
     fun returnsYellowWhenDepartmentIsInCurrentYellowList() {
-        val text = page(today = "", tomorrow = "")
-            .replace("1 département en Jaune", "1 département en Jaune\nHaute-Marne (52)")
-        assertEquals(DepartmentVigilance.YELLOW, MeteoFranceVigilanceClient.parseCurrentDayLevel(text, "52"))
+        assertEquals(
+            DepartmentVigilance.YELLOW,
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(yellowToday = "Haute-Marne (52)"), "52")
+        )
     }
 
     @Test
     fun ignoresTomorrowAndReturnsGreenWhenCurrentDayHasNoAlert() {
-        val text = page(today = "", tomorrow = "Ariège (09)")
-        assertEquals(DepartmentVigilance.GREEN, MeteoFranceVigilanceClient.parseCurrentDayLevel(text, "52"))
+        assertEquals(
+            DepartmentVigilance.GREEN,
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(
+                page(redTomorrow = "Ariège (09)", yellowTomorrow = "Haute-Marne (52)"),
+                "52"
+            )
+        )
     }
-
 
     @Test
     fun doesNotInferGreenForOverseasDepartmentsOutsideTheMainlandLists() {
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page("", ""), "974"))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "974"))
     }
 
     @Test
@@ -67,6 +86,6 @@ class MeteoFranceVigilanceClientTest {
     @Test
     fun returnsNullWhenPageCannotBeReliablyParsed() {
         assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel("Page indisponible", "52"))
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page("", ""), "XX"))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "XX"))
     }
 }
