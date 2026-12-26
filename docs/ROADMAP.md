@@ -7,7 +7,7 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ## Reste à faire
 
 ### Version 0.18.6 en préparation — versionCode 45
-- Finaliser et valider la spécification Confort/Risque.
+- Finaliser la compatibilité des variables par fournisseur et valider la spécification Confort/Risque.
 - Implémenter la méthode validée, sans modifier l'algorithme actuel avant la réussite des tests.
 - Effectuer la revue complète, les contrôles CI/sécurité et les compilations Debug/Release.
 - Faire un seul cycle de test final sur le téléphone HONOR, après intégration de toutes les évolutions.
@@ -47,6 +47,8 @@ Correspondance du plancher officiel : **vert → risque 1, jaune → risque 2, o
 | Infoclimat / GFS | Oui | Non | Oui | Oui | Non dans l'intégration | Cumul sur 3 h | Ne pas répartir artificiellement le cumul |
 
 Les sources ne sont pas six votes indépendants : AROME et ARPEGE sont deux modèles de Météo-France ; MET Norway distribue ici ECMWF HRES ; Infoclimat fournit GFS avec une granularité de pluie différente. La méthode doit conserver l'identité du modèle et la disponibilité de chaque variable.
+
+Les définitions temporelles du vent diffèrent également : MET Norway fournit un vent moyen sur 10 minutes ; Open-Meteo fournit une vitesse instantanée et des rafales maximales sur l'heure précédente dont la durée de moyennage n'est pas précisée. Les seuils Beaufort et la formule Windchill ne doivent donc pas être appliqués sans vérifier la compatibilité de la variable. Une donnée disponible mais incompatible avec un seuil ne doit pas être assimilée à une donnée sûre.
 
 ## Modification à contrôler lors du test final
 
