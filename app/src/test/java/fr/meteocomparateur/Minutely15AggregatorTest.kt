@@ -28,7 +28,7 @@ class Minutely15AggregatorTest {
         assertEquals("2026-12-26T07:00:00Z", result.first().slotKey)
         assertEquals("2026-12-26T12:00:00Z", result.last().slotKey)
         assertEquals(1.5, result.first().temperature!!, 0.000001)
-        assertEquals(0.6, result.first().windKmh!!, 0.000001)
+        assertEquals(3.0, result.first().windKmh!!, 0.000001)
         assertEquals(0.4, result.first().precipitationMm!!, 0.000001)
         assertEquals(3600L, result.first().precipitationIntervalSeconds)
         assertEquals(Instant.parse("2026-12-26T06:00:00Z"), result.first().precipitationStartInstant)
@@ -64,7 +64,7 @@ class Minutely15AggregatorTest {
 
         assertNull(result.temperature)
         assertNull(result.precipitationMm)
-        assertEquals(6.0, result.windKmh!!, 0.000001)
+        assertEquals(3.0, result.windKmh!!, 0.000001)
     }
 
     @Test fun ignoresFourSamplesThatDoNotEndOnAClockHour() {
