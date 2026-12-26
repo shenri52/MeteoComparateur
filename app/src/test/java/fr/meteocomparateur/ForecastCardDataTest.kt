@@ -84,4 +84,35 @@ class ForecastCardDataTest {
         assertNull(invalid.precipitationIntervalSeconds)
         assertNull(invalid.precipitationDisplayInstant())
     }
+    @Test fun assessmentMappingPreservesProviderWindDefinitionsAndRawRain() {
+        val metNorway = forecast(amount = 0.099).toComfortRiskInput("MET Norway")!!
+        assertEquals(WindMeanDefinition.TEN_MINUTE_MEAN_AT_10M, metNorway.windDefinition)
+        assertEquals(GustDefinition.THREE_SECOND_MAX_AT_10M, metNorway.gustDefinition)
+        assertEquals(0.099, metNorway.precipitationMm!!, 0.000001)
+        assertEquals(3600L, metNorway.precipitationIntervalSeconds)
+
+        val openMeteo = forecast(amount = 0.099).toComfortRiskInput("Météo-France")!!
+        assertEquals(WindMeanDefinition.INSTANTANEOUS_AT_10M, openMeteo.windDefinition)
+        assertEquals(GustDefinition.PREVIOUS_HOUR_MAX_UNKNOWN_DURATION, openMeteo.gustDefinition)
+
+        val infoclimat = forecast(amount = 0.099).toComfortRiskInput("Infoclimat")!!
+        assertEquals(WindMeanDefinition.UNKNOWN, infoclimat.windDefinition)
+        assertEquals(GustDefinition.UNKNOWN, infoclimat.gustDefinition)
+    }
+
+    @Test fun assessmentMappingRejectsAnInvalidForecastTimestamp() {
+        val invalid = ForecastCardData(
+            time = "invalid",
+            temperature = 8.0,
+            humidityPercent = 80,
+            windKmh = 12.0,
+            precipitationMm = 0.2,
+            precipitationProbability = null,
+            feelsLike = null,
+            description = null,
+            slotKey = "not-a-date"
+        )
+        assertNull(invalid.toComfortRiskInput("MET Norway"))
+    }
+
 }
