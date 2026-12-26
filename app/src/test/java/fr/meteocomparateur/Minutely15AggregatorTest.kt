@@ -35,6 +35,17 @@ class Minutely15AggregatorTest {
         assertEquals(Instant.parse("2026-12-26T07:00:00Z"), result.first().precipitationEndInstant)
     }
 
+    @Test fun buildsSixCompleteHoursWhenTwentyFiveSamplesStartOnTheHour() {
+        val result = Minutely15Aggregator.aggregate(
+            samples("2026-12-26T06:00:00Z", 25),
+            "Europe/Paris"
+        )
+
+        assertEquals(6, result.size)
+        assertEquals("2026-12-26T07:00:00Z", result.first().slotKey)
+        assertEquals("2026-12-26T12:00:00Z", result.last().slotKey)
+    }
+
     @Test fun doesNotCreateShiftedHourWhenSamplesStartOnTheHour() {
         val result = Minutely15Aggregator.aggregate(
             samples("2026-12-26T06:00:00Z", 24),
