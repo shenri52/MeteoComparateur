@@ -1423,7 +1423,9 @@ class MainActivity : Activity() {
 
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
         comparisonContainer.addView(sectionTitle("En Bref").apply {
-            setPadding(0, dp(8), 0, dp(10))
+            // 8 dp below the source-status label + 4 dp title top padding
+            // matches the 12 dp gap below the navigation buttons above it.
+            setPadding(0, dp(4), 0, dp(10))
         })
 
         fun addHorizonSummary(titleText: String, hours: Long) {
