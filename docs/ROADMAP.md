@@ -7,20 +7,19 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ## Reste à faire
 
 ### Version 0.18.6 en préparation — versionCode 45
-- Terminer l'intégration des cartes Confort/Risque et de la vigilance officielle d'aujourd'hui et de demain.
-- Effectuer la revue complète, les contrôles CI/sécurité et les compilations Debug/Release sur l'ensemble intégré.
-- Faire un seul cycle de test final sur le téléphone HONOR, après intégration de toutes les évolutions.
-- Publier la Release 0.18.6 après validation finale.
+- Préparer la publication de la Release signée après validation de la PR #122.
+- Vérifier l'APK signé, son certificat, son identifiant Android et son fichier SHA-256 après déclenchement du workflow Release.
+- Faire un seul cycle de test final sur le téléphone HONOR, après disponibilité de l'APK signé.
 
 ## Évolution à terminer — Confort / Risque
 
-L'algorithme actuel reste strictement inchangé jusqu'à validation complète de la nouvelle méthode. AROME 15 min est retiré de l'application et ne participe plus à aucun calcul.
+L'algorithme actuel des meilleurs créneaux reste strictement inchangé. Le moteur Confort/Risque et ses cartes sont maintenant intégrés dans l'application : PR #121 (moteur et tests) et PR #122 (interface, sources et vigilance quotidienne) sont fusionnées. AROME 15 min est retiré de l'application et ne participe plus à aucun calcul. La méthode est intégrée mais sa validation finale sur le téléphone HONOR reste à faire.
 
 La méthode couvre les prochaines 24 heures et distingue, pour chaque créneau continu d'au moins deux heures, deux évaluations indépendantes :
 1. **Confort** : quatre niveaux, de « Très favorable » à « Déconseillé ».
 2. **Risque** : quatre niveaux, de « Très faible » à « Très élevé ».
 
-La spécification détaillée est dans [docs/METHODE_CONFORT_RISQUE.md](METHODE_CONFORT_RISQUE.md). Le moteur de calcul et ses tests unitaires sont intégrés dans la PR #121, fusionnée. Ils couvrent les seuils de vent moyen, Humidex, Windchill, pluie, intervalles réels, persistance, vigilance officielle, changement de date et phénomènes météo identifiés. La PR #122 intègre maintenant ce moteur à l'application, avec le mapping des fournisseurs, la récupération séparée des bulletins d'aujourd'hui et de demain et les cartes de créneaux d'au moins deux heures. Les seuils restent des repères MeteoVerif, pas des seuils officiels français ; les situations représentatives et l'affichage final restent à contrôler avant la Release.
+La spécification détaillée est dans [docs/METHODE_CONFORT_RISQUE.md](METHODE_CONFORT_RISQUE.md). Le moteur et l'interface sont intégrés. Les tests unitaires couvrent les seuils de vent moyen, Humidex, Windchill, pluie, intervalles réels, persistance, vigilance officielle, changement de date, mapping des fournisseurs et phénomènes météo identifiés. Les CI, l'audit des dépendances et le scan de secrets de la PR #122 ont réussi. Les seuils restent des repères MeteoVerif, pas des seuils officiels français ; la validation visuelle et fonctionnelle finale reste à effectuer sur le téléphone HONOR.
 
 ### Règles impératives
 
@@ -53,14 +52,15 @@ Les définitions temporelles du vent diffèrent également : MET Norway fournit 
 
 ## Modification à contrôler lors du test final
 
-### Contrôles effectués par l'assistant avant le test HONOR
-- Tests unitaires des seuils, bornes, transitions, phénomènes et mapping des fournisseurs.
-- Vérification des divergences entre modèles, des données manquantes et des variables de définition différente.
+### Contrôles effectués par l'assistant
+- PR #121 et PR #122 fusionnées après revue.
+- Tests unitaires des seuils, bornes, transitions, phénomènes et mapping des fournisseurs : réussis.
+- CI, audit des dépendances et scan de secrets de la PR #122 : réussis.
 - Vérification du plancher Météo-France, des dates des bulletins, du passage de minuit et du comportement sans vigilance officielle.
 - Vérification des intervalles de pluie, de la neige et des précipitations mélangées sans ventilation artificielle des cumuls.
-- Revue complète du code, CI, audit des dépendances, scan de secrets et compilations Debug/Release.
+- À la publication : vérifier l'APK signé, le certificat, l'identifiant Android et SHA256SUMS avant de demander le test HONOR.
 
-### Contrôles à effectuer sur le téléphone HONOR, une seule fois à la fin
+### Contrôles à effectuer sur le téléphone HONOR, une seule fois après publication de l'APK signé
 - **Résumé :** espacement entre l'état des sources et « En Bref ».
 - **Évolution sur 24 h :** « Vent max » affiché sur deux lignes, sans déformation.
 - **À propos :** titre « Modèles et sources écartés » et justification des paragraphes.
@@ -80,16 +80,15 @@ Les définitions temporelles du vent diffèrent également : MET Norway fournit 
 
 **A — Assistant**
 1. Terminer les modifications convenues et effectuer une revue complète du code.
-2. Exécuter les tests Kotlin/Python, les compilations Debug/Release, l'audit des dépendances et le scan complet de secrets.
+2. Exécuter les tests Kotlin/Python, la CI, l'audit des dépendances et le scan complet de secrets.
 3. Ne fusionner qu'après réussite des contrôles et vérification du diff complet.
-4. Vérifier le build signé sur `main`, le certificat attendu et l'identifiant Android inchangé.
-5. Fournir le **titre exact** et le **tag exact** de la Release.
+4. Fournir le **titre exact** et le **tag exact** de la Release.
 
 **B — Utilisateur**
 1. Créer et publier la Release GitHub avec le titre et le tag fournis.
-2. Laisser GitHub Actions joindre automatiquement `MeteoVerif.apk` et `SHA256SUMS.txt` ; ne pas téléverser l'APK manuellement.
+2. Laisser GitHub Actions générer et joindre automatiquement `MeteoVerif.apk` et `SHA256SUMS.txt` ; ne pas téléverser l'APK manuellement.
 
 **C — Assistant puis utilisateur**
-1. Vérifier la Release, les deux fichiers et la somme SHA-256.
-2. Confirmer que l'APK est prêt pour le test sur le téléphone HONOR.
-3. Effectuer le test final sur le téléphone après intégration complète ; corriger les éventuels problèmes avant le chantier suivant.
+1. Vérifier la Release, l'APK signé, le certificat, l'identifiant Android et la somme SHA-256.
+2. Confirmer que l'APK est prêt pour le test final sur le téléphone HONOR.
+3. Effectuer ce test une seule fois, puis vérifier le résultat et actualiser la feuille de route.
