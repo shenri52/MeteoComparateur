@@ -642,11 +642,6 @@ class MainActivity : Activity() {
                         "Risque non évaluable — vigilance officielle indisponible.",
                         11f, muted
                     ).apply { setPadding(0, dp(6), 0, 0) })
-                } else if (window.risk == null) {
-                    windowCard.addView(label(
-                        "Risque non évaluable — données météo insuffisantes.",
-                        11f, muted
-                    ).apply { setPadding(0, dp(6), 0, 0) })
                 } else {
                     val officialMaximum = group.mapNotNull { it.officialVigilance }
                         .maxByOrNull { it.ordinal }
@@ -654,6 +649,12 @@ class MainActivity : Activity() {
                         "Plancher officiel Météo-France : ${officialMaximum?.label ?: "indisponible"}.",
                         11f, muted
                     ).apply { setPadding(0, dp(6), 0, 0) })
+                    if (window.risk == null) {
+                        windowCard.addView(label(
+                            "Risque non évaluable — données météo insuffisantes.",
+                            11f, muted
+                        ).apply { setPadding(0, dp(4), 0, 0) })
+                    }
                 }
                 val phenomenonNotes = group.flatMap { it.models }
                     .flatMap { it.phenomena.notes }.distinct()
