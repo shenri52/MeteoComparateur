@@ -148,7 +148,7 @@ Sources température :
 
 ### Pluie et phénomènes associés
 
-La pluie doit être évaluée selon son intensité, son cumul sur la durée réellement fournie, sa persistance et, lorsqu'elle existe, sa probabilité. La classification de référence utilisée ici pour l'intensité de pluie est un repère international d'observation, pas une prévision d'inondation :
+La pluie doit être évaluée selon son intensité, son cumul sur la durée réellement fournie, sa persistance et, lorsqu'elle existe, sa probabilité. La classification de référence utilisée ici pour l'intensité de pluie est un repère opérationnel d'observation, pas une prévision d'inondation :
 
 | Intensité moyenne | Cumul équivalent sur une heure |
 |---|---:|
@@ -182,7 +182,8 @@ Sources pluie :
 - Open-Meteo, documentation des variables horaires : https://open-meteo.com/en/docs
 - MET Norway, Locationforecast data model : https://docs.api.met.no/doc/locationforecast/datamodel
 - MET Norway, format JSON et intervalles de prévision : https://api.met.no/doc/ForecastJSON
-- NOAA, définitions de l'intensité des précipitations : https://repository.library.noaa.gov/view/noaa/56579/noaa_56579_DS1.pdf
+- NOAA, définitions de l'intensité des précipitations : https://psl.noaa.gov/data/obs/instruments/OpticalDisdrometer.pdf
+- DWD, classification des intensités de précipitations : https://dgk.badw.de/fileadmin/user_upload/Files/DGK/docs/c-814.pdf
 
 ## Créneaux
 
