@@ -1344,7 +1344,6 @@ class MainActivity : Activity() {
         }
         renderHomeSummary(start, sources)
         comparisonContainer.addView(sectionTitle("Évolution sur 24 h"))
-        comparisonContainer.addView(sectionTitle("Synthèse des modèles"))
         val table = card()
         fun tableRow(values: List<String>, header: Boolean = false, shaded: Boolean = false) {
             val row = LinearLayout(this).apply {
