@@ -1243,17 +1243,27 @@ class MainActivity : Activity() {
             val temperatureSpread = temperaturesByHour.values.filter { it.size >= 2 }
                 .maxOfOrNull { (it.maxOrNull() ?: 0.0) - (it.minOrNull() ?: 0.0) }
 
-            val rainTotals = inWindow.mapNotNull { (_, forecasts) ->
+            val rainTotals = inWindow.mapNotNull { (name, forecasts) ->
                 val intervals = forecasts.mapNotNull { forecast ->
                     val intervalStart = forecast.precipitationStartInstant ?: return@mapNotNull null
                     val intervalEnd = forecast.precipitationEndInstant ?: return@mapNotNull null
                     val amount = forecast.precipitationMmValidated ?: return@mapNotNull null
-                    if (intervalStart.isBefore(start) || intervalEnd.isAfter(end) || !intervalStart.isBefore(intervalEnd)) null
+                    val insideWindow = if (name == "AROME 15 min") {
+                        !intervalStart.isBefore(start.minusSeconds(900L)) && !intervalEnd.isAfter(end.plusSeconds(900L))
+                    } else {
+                        !intervalStart.isBefore(start) && !intervalEnd.isAfter(end)
+                    }
+                    if (!insideWindow || !intervalStart.isBefore(intervalEnd)) null
                     else Triple(intervalStart, intervalEnd, amount)
                 }.sortedBy { it.first }
-                val complete = intervals.isNotEmpty() && intervals.first().first == start &&
-                    intervals.last().second == end &&
+                val contiguous = intervals.isNotEmpty() &&
                     intervals.zipWithNext().all { (current, next) -> current.second == next.first }
+                val complete = if (name == "AROME 15 min") {
+                    contiguous && intervals.size == 6 &&
+                        intervals.sumOf { it.second.epochSecond - it.first.epochSecond } == hours * 3600L
+                } else {
+                    contiguous && intervals.first().first == start && intervals.last().second == end
+                }
                 if (complete) intervals.sumOf { it.third } else null
             }
             val windsByHour = inWindow.flatMap { (_, forecasts) ->
@@ -1369,7 +1379,7 @@ class MainActivity : Activity() {
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
-            tableRow(listOf(displayModelName(name), temp, rain, wind), shaded = index % 2 == 1)
+            tableRow(listOf(if (name == "AROME 15 min") "AROME 15 min (6h)" else displayModelName(name), temp, rain, wind), shaded = index % 2 == 1)
         }
         comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         comparisonContainer.addView(sectionTitle("Évolution sur 24 h par heure"))
@@ -1383,7 +1393,7 @@ class MainActivity : Activity() {
         matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
         matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
         matrixCard.addView(justifiedLabel(
-            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts.",
+            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts. AROME 15 min : couverture limitée aux 6 premières heures.",
             10f, muted
         ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
         comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
