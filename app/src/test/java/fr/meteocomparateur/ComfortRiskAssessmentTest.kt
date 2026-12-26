@@ -528,4 +528,15 @@ class ComfortRiskAssessmentTest {
         assertTrue(assessment.phenomena.notes.any { it.contains("Grêle") })
     }
 
+    @Test
+    fun hourlyAssessmentMarksUncertainHazardDescriptionAsPartial() {
+        val hour = ComfortRiskAssessment.assessHour(
+            t0,
+            listOf(input(weatherDescription = "Orage")),
+            DepartmentVigilance.GREEN
+        )
+        assertEquals(RiskLevel.HIGH, hour.risk)
+        assertTrue(hour.incomplete)
+    }
+
 }
