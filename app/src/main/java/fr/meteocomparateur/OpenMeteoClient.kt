@@ -120,12 +120,9 @@ object OpenMeteoClient {
             val temperatures = data.optJSONArray("temperature_2m")
             val winds = data.optJSONArray("wind_speed_10m")
             val rains = data.optJSONArray("precipitation")
-            val now = Instant.now().minusSeconds(900L)
-            val end = Instant.now().plusSeconds(6 * 3600L)
             val forecasts = buildList {
                 for (i in 0 until times.length()) {
                     val instant = runCatching { Instant.ofEpochSecond(times.getLong(i)) }.getOrNull() ?: continue
-                    if (instant.isBefore(now) || instant.isAfter(end)) continue
                     fun read(array: JSONArray?, validate: (Double?) -> Double?): Double? {
                         if (array == null || i >= array.length() || array.isNull(i)) return null
                         return validate(array.optDouble(i))
