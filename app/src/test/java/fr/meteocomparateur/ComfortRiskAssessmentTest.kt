@@ -234,4 +234,158 @@ class ComfortRiskAssessmentTest {
         assertNull(window?.risk)
         assertTrue(window?.incomplete == true)
     }
+    @Test
+    fun rainIntervalsAreAssignedToEveryHourTheyActuallyCover() {
+        val openMeteoPreviousHour = input(
+            provider = "AROME",
+            validAt = t0.plusSeconds(3600L),
+            windDefinition = WindMeanDefinition.INSTANTANEOUS_AT_10M,
+            gustDefinition = GustDefinition.PREVIOUS_HOUR_MAX_UNKNOWN_DURATION,
+            precipitationMm = 10.0,
+            precipitationIntervalSeconds = 3600L,
+            precipitationProbabilityPercent = 80,
+            precipitationStartAt = t0,
+            precipitationEndAt = t0.plusSeconds(3600L)
+        )
+        val result = ComfortRiskAssessment.assessHour(
+            t0, listOf(openMeteoPreviousHour), DepartmentVigilance.GREEN
+        )
+        assertEquals(RiskLevel.HIGH, result.models.single().rain.risk)
+        assertEquals(RiskLevel.HIGH, result.risk)
+    }
+
+    @Test
+    fun oneThreeHourInfoclimatTotalCoversItsPeriodWithoutHourlySplitting() {
+        val infoclimat = input(
+            provider = "Infoclimat",
+            validAt = t0.plusSeconds(3L * 3600L),
+            windDefinition = WindMeanDefinition.UNKNOWN,
+            gustKmh = null,
+            gustDefinition = GustDefinition.UNKNOWN,
+            precipitationMm = 30.0,
+            precipitationIntervalSeconds = 3L * 3600L,
+            precipitationProbabilityPercent = null,
+            precipitationStartAt = t0,
+            precipitationEndAt = t0.plusSeconds(3L * 3600L)
+        )
+        val middleHour = ComfortRiskAssessment.assessHour(
+            t0.plusSeconds(3600L), listOf(infoclimat), DepartmentVigilance.GREEN
+        )
+        assertEquals(RiskLevel.HIGH, middleHour.models.single().rain.risk)
+        assertTrue(middleHour.models.single().rain.notes.any { it.contains("10.0 mm/h") })
+    }
+
+    @Test
+    fun unknownGustDefinitionDoesNotDiscardAOneHundredKmhSignal() {
+        val assessment = ComfortRiskAssessment.assessModel(
+            input(
+                windDefinition = WindMeanDefinition.INSTANTANEOUS_AT_10M,
+                gustKmh = 100.0,
+                gustDefinition = GustDefinition.UNKNOWN
+            )
+        )
+        assertEquals(RiskLevel.VERY_HIGH, assessment.wind.risk)
+        assertTrue(assessment.wind.incomplete)
+    }
+
+    @Test
+    fun persistentRainRaisesRiskAtLeastToModerate() {
+        val first = input(
+            provider = "AROME",
+            validAt = t0,
+            precipitationMm = 0.2,
+            precipitationStartAt = t0,
+            precipitationEndAt = t0.plusSeconds(3600L)
+        )
+        val second = input(
+            provider = "AROME",
+            validAt = t0.plusSeconds(3600L),
+            precipitationMm = 0.2,
+            precipitationStartAt = t0.plusSeconds(3600L),
+            precipitationEndAt = t0.plusSeconds(7200L)
+        )
+        val marked = ComfortRiskAssessment.markPersistentRain(listOf(first, second))
+        val firstHour = ComfortRiskAssessment.assessHour(t0, marked, DepartmentVigilance.GREEN)
+        assertEquals(RiskLevel.MODERATE, firstHour.models.single().rain.risk)
+        assertEquals(ComfortLevel.DISCOURAGED, firstHour.models.single().rain.comfort)
+    }
+
+    @Test
+    fun appliesDifferentOfficialFloorsToHoursAcrossMidnight() {
+        val today = ComfortRiskAssessment.assessHour(
+            t0, listOf(input()), DepartmentVigilance.GREEN
+        )
+        val tomorrowInstant = t0.plusSeconds(3600L)
+        val tomorrow = ComfortRiskAssessment.assessHour(
+            tomorrowInstant,
+            listOf(input(validAt = tomorrowInstant)),
+            DepartmentVigilance.ORANGE
+        )
+        assertEquals(RiskLevel.VERY_LOW, today.risk)
+        assertEquals(RiskLevel.HIGH, tomorrow.risk)
+    }
+
+    @Test
+    fun appliesExactWindMeanComfortAndRiskBoundaries() {
+        val cases = listOf(
+            Triple(19.0, ComfortLevel.VERY_FAVORABLE, RiskLevel.VERY_LOW),
+            Triple(20.0, ComfortLevel.FAVORABLE, RiskLevel.VERY_LOW),
+            Triple(28.0, ComfortLevel.FAVORABLE, RiskLevel.VERY_LOW),
+            Triple(29.0, ComfortLevel.UNFAVORABLE, RiskLevel.VERY_LOW),
+            Triple(38.0, ComfortLevel.UNFAVORABLE, RiskLevel.VERY_LOW),
+            Triple(39.0, ComfortLevel.DISCOURAGED, RiskLevel.VERY_LOW),
+            Triple(49.9, ComfortLevel.DISCOURAGED, RiskLevel.VERY_LOW),
+            Triple(50.0, ComfortLevel.DISCOURAGED, RiskLevel.MODERATE),
+            Triple(61.0, ComfortLevel.DISCOURAGED, RiskLevel.MODERATE),
+            Triple(62.0, ComfortLevel.DISCOURAGED, RiskLevel.HIGH),
+            Triple(88.0, ComfortLevel.DISCOURAGED, RiskLevel.HIGH),
+            Triple(89.0, ComfortLevel.DISCOURAGED, RiskLevel.VERY_HIGH)
+        )
+        cases.forEach { (wind, expectedComfort, expectedRisk) ->
+            val assessment = ComfortRiskAssessment.assessModel(input(windKmh = wind))
+            assertEquals("wind=$wind comfort", expectedComfort, assessment.wind.comfort)
+            assertEquals("wind=$wind risk", expectedRisk, assessment.wind.risk)
+        }
+    }
+
+    @Test
+    fun appliesExactRainRiskBoundaries() {
+        val cases = listOf(
+            2.5 to RiskLevel.VERY_LOW,
+            2.51 to RiskLevel.MODERATE,
+            7.6 to RiskLevel.HIGH,
+            49.99 to RiskLevel.HIGH,
+            50.0 to RiskLevel.VERY_HIGH
+        )
+        cases.forEach { (rate, expected) ->
+            val assessment = ComfortRiskAssessment.assessModel(
+                input(precipitationMm = rate, precipitationIntervalSeconds = 3600L)
+            )
+            assertEquals("rain rate=$rate", expected, assessment.rain.risk)
+        }
+    }
+
+    @Test
+    fun appliesExactColdWindChillComfortAndRiskBoundaries() {
+        val cases = listOf(
+            Triple(-9.0, ComfortLevel.FAVORABLE, RiskLevel.VERY_LOW),
+            Triple(-10.0, ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE),
+            Triple(-27.0, ComfortLevel.UNFAVORABLE, RiskLevel.MODERATE),
+            Triple(-28.0, ComfortLevel.DISCOURAGED, RiskLevel.HIGH),
+            Triple(-39.0, ComfortLevel.DISCOURAGED, RiskLevel.HIGH),
+            Triple(-40.0, ComfortLevel.DISCOURAGED, RiskLevel.VERY_HIGH)
+        )
+        cases.forEach { (temperature, expectedComfort, expectedRisk) ->
+            val assessment = ComfortRiskAssessment.assessModel(
+                input(
+                    temperatureC = temperature,
+                    windKmh = 0.0,
+                    windDefinition = WindMeanDefinition.TEN_MINUTE_MEAN_AT_10M
+                )
+            )
+            assertEquals("temperature=$temperature comfort", expectedComfort, assessment.temperature.comfort)
+            assertEquals("temperature=$temperature risk", expectedRisk, assessment.temperature.risk)
+        }
+    }
+
 }
