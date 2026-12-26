@@ -88,4 +88,32 @@ class MeteoFranceVigilanceClientTest {
         assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel("Page indisponible", "52"))
         assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "XX"))
     }
+    @Test
+    fun parsesTodayAndTomorrowIndependently() {
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(
+            page(redToday = "Haute-Marne (52)", yellowTomorrow = "Haute-Marne (52)"),
+            "52"
+        )
+        assertEquals(DepartmentVigilance.RED, levels?.today)
+        assertEquals(DepartmentVigilance.YELLOW, levels?.tomorrow)
+    }
+
+    @Test
+    fun doesNotCopyTodaysVigilanceIntoTomorrow() {
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(
+            page(redToday = "Haute-Marne (52)"),
+            "52"
+        )
+        assertEquals(DepartmentVigilance.RED, levels?.today)
+        assertEquals(DepartmentVigilance.GREEN, levels?.tomorrow)
+    }
+
+    @Test
+    fun missingTomorrowBulletinRemainsUnknown() {
+        val todayOnly = page().substringBefore("Vigilance météo et crues pour Dimanche")
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(todayOnly, "52")
+        assertEquals(DepartmentVigilance.GREEN, levels?.today)
+        assertNull(levels?.tomorrow)
+    }
+
 }
