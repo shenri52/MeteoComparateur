@@ -489,7 +489,15 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
             }
         } else {
-            val widgetUrl = "https://vigilance.meteofrance.fr/fr/widget-vigilance/vigilance-departement/$departmentCode"
+            val widgetPath = meteoFranceWidgetPath(departmentCode)
+            if (widgetPath == null) {
+                panel.addView(label("Code départemental non pris en charge par le widget Météo-France.", 12f, muted))
+                bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(8)
+                })
+                return
+            }
+            val widgetUrl = "https://vigilance.meteofrance.fr/fr/widget-vigilance/$widgetPath"
             val webView = WebView(this).apply {
                 setBackgroundColor(Color.TRANSPARENT)
                 isVerticalScrollBarEnabled = false
