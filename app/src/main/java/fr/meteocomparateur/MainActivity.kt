@@ -1210,7 +1210,12 @@ class MainActivity : Activity() {
             val end = start.plusSeconds(hours * 3600L)
             val inWindow = sources.map { (name, forecasts) ->
                 val selected = if (name == "AROME 15 min") {
-                    forecasts.filter { it.temperature != null || it.windKmh != null || it.precipitationMmValidated != null }.take(6)
+                    if (hours != 6L) emptyList()
+                    else forecasts.filter { forecast ->
+                        val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
+                        instant != null && !instant.isBefore(start) && instant.isBefore(end) &&
+                            (forecast.temperature != null || forecast.windKmh != null || forecast.precipitationMmValidated != null)
+                    }.take(6)
                 } else {
                     forecasts.filter { forecast ->
                         val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
@@ -1297,7 +1302,7 @@ class MainActivity : Activity() {
             panel.addView(table, LinearLayout.LayoutParams(-1, -2))
             panel.addView(label("Écart : différence maximale entre modèles à une même heure ; pour la pluie, différence entre les cumuls.", 9f, muted).apply { setPadding(0, dp(5), 0, 0) })
             if (hours == 12L) {
-                panel.addView(label("AROME 15 min : données disponibles uniquement sur les 6 premières heures.", 10f, muted).apply {
+                panel.addView(label("AROME 15 min n'est pas inclus dans cette synthèse : sa couverture est limitée aux 6 premières heures.", 10f, muted).apply {
                     setPadding(0, dp(6), 0, 0)
                 })
             }
