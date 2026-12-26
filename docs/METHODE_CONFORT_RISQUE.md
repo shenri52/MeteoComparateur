@@ -183,7 +183,26 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 - Risque : niveau 1 jusqu'à 2,5 mm/h ; niveau 2 de plus de 2,5 à moins de 7,6 mm/h ; niveau 3 de 7,6 à moins de 50 mm/h ; niveau 4 à partir de 50 mm/h. Appliquer ce classement à l'intensité réellement documentée pour l'intervalle et conserver le cumul de période comme signal distinct.
 - Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important. Lorsque deux intervalles distincts et contigus indiquent chacun des précipitations mesurables, le risque pluie est relevé au minimum au niveau 2 ; cela signale une persistance météorologique, pas un risque d'inondation.
 - Ne jamais traduire directement ces seuils en « risque d'inondation ». Seule la vigilance officielle fournit le contexte territorial et hydrologique dont MeteoVerif ne dispose pas.
-- Orages, grêle, pluie verglaçante et neige sont des phénomènes distincts. Ne les déduire que si une variable ou un code météo fiable les identifie ; ne pas les inventer à partir du seul cumul de pluie.
+**Phénomènes distincts identifiés par la description météo :**
+
+Les descriptions des fournisseurs peuvent signaler un phénomène dangereux même lorsque le cumul de pluie est faible ou absent. MeteoVerif conserve ces signaux séparément du calcul de pluie :
+
+| Phénomène signalé | Confort minimal | Risque minimal | Limite et prudence |
+|---|---:|---:|---|
+| Orage | 4 — Déconseillé | 3 — Élevé | Phénomène localisé ; intensité, trajectoire et activité électrique ne sont pas quantifiées. |
+| Grêle ou grésil | 4 — Déconseillé | 3 — Élevé | Taille des grêlons et intensité non connues. |
+| Pluie ou bruine verglaçante | 4 — Déconseillé | 4 — Très élevé | Température de la chaussée et formation réelle du verglas non disponibles. |
+| Neige | 3 — Peu favorable | 2 — Modéré | Quantité de neige, tenue au sol et état des routes non disponibles. |
+| Pluie et neige mêlées | 3 — Peu favorable | 2 — Modéré | Le cumul total n'est pas ventilé par type de précipitation ; il n'est pas assimilé à un cumul de pluie. |
+
+Ces niveaux sont des **marqueurs qualitatifs prudents proposés par MeteoVerif**, pas des seuils officiels de vigilance ni une localisation certaine du phénomène. Ils sont déclenchés uniquement lorsque la description d'un fournisseur identifie explicitement le phénomène. Le niveau officiel Météo-France reste le plancher obligatoire.
+
+Lorsqu'une description identifie de la neige ou un mélange pluie-neige, le cumul total n'est pas évalué avec les seuils de pluie. Faute de quantité de neige et de données sur le sol, le niveau reste incomplet. Si le cumul est positif mais que son type n'est pas identifiable, il reste évalué à titre de pluie avec un indicateur d'évaluation incomplète ; il ne doit pas être présenté comme une certitude sur la nature des précipitations.
+
+Sources phénomènes :
+- Vigilance Météo-France, « Dangers météorologiques Orages » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-orages
+- Vigilance Météo-France, « Dangers météorologiques Neige-Verglas » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-neige-verglas
+- Météo-France rappelle que les orages peuvent associer foudre, rafales, pluies intenses et grêle, et que la neige ou le verglas peuvent rendre les déplacements dangereux. <Cite refs={["turn183423search0","turn183423search1"]}/>
 
 Sources pluie :
 - Vigilance Météo-France, « Dangers météorologiques Pluie-Inondation » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-pluie-inondation
