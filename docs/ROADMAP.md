@@ -43,7 +43,9 @@ Correspondance du plancher officiel : **vert → risque 1, jaune → risque 2, o
 | DWD ICON Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | DWD via Open-Meteo |
 | UKMO Global | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | UK Met Office via Open-Meteo |
 | MET Norway / ECMWF HRES | Oui | Non dans l'intégration | Oui | Oui | Oui | Par période | Pas de probabilité de pluie dans l'intégration actuelle |
-| Infoclimat / GFS | Oui | Non | Oui | Oui | Non dans l'intégration | Cumul sur 3 h | Ne pas répartir artificiellement le cumul |
+| Infoclimat / GFS | Oui | Non | Oui | Oui | Non dans l'intégration | Cumul sur 3 h | Champ traité comme pluie ; ne pas répartir artificiellement le cumul |
+
+Les descriptions météo WMO d'Open-Meteo et les symboles MET Norway servent à repérer les orages, la grêle, la neige et le verglas lorsqu'ils sont explicitement signalés. La description Infoclimat actuelle est uniquement le libellé du cumul de pluie sur trois heures ; elle n'est pas utilisée pour détecter ces phénomènes.
 
 Les sources ne sont pas six votes indépendants : AROME et ARPEGE sont deux modèles de Météo-France ; MET Norway distribue ici ECMWF HRES ; Infoclimat fournit GFS avec une granularité de pluie différente. La méthode doit conserver l'identité du modèle et la disponibilité de chaque variable.
 
