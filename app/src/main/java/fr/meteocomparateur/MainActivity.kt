@@ -998,9 +998,9 @@ class MainActivity : Activity() {
                     val hour = intervalEnd.truncatedTo(java.time.temporal.ChronoUnit.HOURS)
                     ForecastCardData(
                         formatHour(hour, timezone),
-                        temperatures.takeIf { it.isNotEmpty() }?.average(),
+                        temperatures.takeIf { it.size == ordered.size }?.average(),
                         null,
-                        winds.takeIf { it.isNotEmpty() }?.average(),
+                        winds.takeIf { it.size == ordered.size }?.average(),
                         rainValues.takeIf { it.size == ordered.size }?.sum(),
                         null, null, "Données AROME 15 min agrégées à l'heure",
                         hour.toString(), null, intervalEnd.toString(), intervalStart.toString()
