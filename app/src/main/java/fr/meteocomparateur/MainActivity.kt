@@ -497,38 +497,7 @@ class MainActivity : Activity() {
 
     private fun buildComfortRiskInputs(): List<ForecastAssessmentInput> =
         latestForecastSources.flatMap { (provider, forecasts) ->
-            forecasts.mapNotNull { forecast ->
-                val validAt = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
-                    ?: return@mapNotNull null
-                val windDefinition = when (provider) {
-                    "MET Norway" -> WindMeanDefinition.TEN_MINUTE_MEAN_AT_10M
-                    "Météo-France", "ARPEGE", "DWD / ICON EU", "UKMO Global" ->
-                        WindMeanDefinition.INSTANTANEOUS_AT_10M
-                    else -> WindMeanDefinition.UNKNOWN
-                }
-                val gustDefinition = when (provider) {
-                    "MET Norway" -> GustDefinition.THREE_SECOND_MAX_AT_10M
-                    "Météo-France", "ARPEGE", "DWD / ICON EU", "UKMO Global" ->
-                        GustDefinition.PREVIOUS_HOUR_MAX_UNKNOWN_DURATION
-                    else -> GustDefinition.UNKNOWN
-                }
-                ForecastAssessmentInput(
-                    provider = provider,
-                    validAt = validAt,
-                    temperatureC = forecast.temperature,
-                    humidityPercent = forecast.humidityPercent?.toDouble(),
-                    windKmh = forecast.windKmh,
-                    windDefinition = windDefinition,
-                    gustKmh = forecast.gustKmh,
-                    gustDefinition = gustDefinition,
-                    precipitationMm = forecast.precipitationMmForDisplay,
-                    precipitationIntervalSeconds = forecast.precipitationIntervalSeconds,
-                    precipitationProbabilityPercent = forecast.precipitationProbabilityForDisplay,
-                    apparentTemperatureC = forecast.feelsLike,
-                    precipitationStartAt = forecast.precipitationStartInstant,
-                    precipitationEndAt = forecast.precipitationEndInstant
-                )
-            }
+            forecasts.mapNotNull { forecast -> forecast.toComfortRiskInput(provider) }
         }
 
     private fun buildComfortRiskWindows(
