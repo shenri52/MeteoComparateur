@@ -6,7 +6,7 @@ Application Android native et gratuite qui compare les prévisions météo de pl
 
 ## Application Android
 
-- Prévisions sur 24 heures avec six familles de modèles : Météo-France AROME HD et ARPEGE Europe via Open-Meteo, ICON (DWD), Infoclimat GFS, MET Norway et UKMO Global. Une variante AROME France à pas de 15 minutes via Open-Meteo complète AROME HD sur les six premières heures ; elle est affichée séparément mais ne constitue pas une famille de modèle indépendante.
+- Prévisions sur 24 heures avec six familles de modèles : Météo-France AROME HD et ARPEGE Europe via Open-Meteo, ICON (DWD), Infoclimat GFS, MET Norway et UKMO Global.
 - Accueil avec des synthèses des six et douze prochaines heures (température, pluie, vent, min/max et écarts entre prévisions), puis résumé comparatif, matrice horaire colorée (température par couleur, pluie par point) et détail horaire par fournisseur. Pour Infoclimat, les points de pluie couvrent les trois heures concernées par le cumul GFS ; ils ne représentent pas trois cumuls horaires distincts. L'heure de dernière récupération des données en cache est affichée pour chaque source.
 - Écran « Synthèse » (meilleurs créneaux) : fonctionnalité en phase de construction et de test, à utiliser avec prudence. Elle repère des périodes d'au moins deux heures avec peu de pluie annoncée et un vent modéré, à partir des cinq sources horaires (Météo-France AROME, ARPEGE, ICON, MET Norway et UKMO). Infoclimat GFS, qui fournit des cumuls sur trois heures, reste visible dans la comparaison détaillée mais n'est pas utilisé pour ce calcul horaire.
 - Recherche de commune, sélection par toucher et localisation ponctuelle.
