@@ -1,5 +1,6 @@
 package fr.meteocomparateur
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -39,7 +40,7 @@ class MeteoFranceVigilanceClientTest {
     fun returnsRedWhenDepartmentIsInCurrentRedList() {
         assertEquals(
             DepartmentVigilance.RED,
-            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(redToday = "Haute-Marne (52)"), "52")
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(redToday = "Haute-Marne (52)"), "52", LocalDate.of(2026, 12, 26))
         )
     }
 
@@ -47,7 +48,7 @@ class MeteoFranceVigilanceClientTest {
     fun returnsOrangeWhenDepartmentIsInCurrentOrangeList() {
         assertEquals(
             DepartmentVigilance.ORANGE,
-            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(orangeToday = "Haute-Marne (52)"), "52")
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(orangeToday = "Haute-Marne (52)"), "52", LocalDate.of(2026, 12, 26))
         )
     }
 
@@ -55,7 +56,7 @@ class MeteoFranceVigilanceClientTest {
     fun returnsYellowWhenDepartmentIsInCurrentYellowList() {
         assertEquals(
             DepartmentVigilance.YELLOW,
-            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(yellowToday = "Haute-Marne (52)"), "52")
+            MeteoFranceVigilanceClient.parseCurrentDayLevel(page(yellowToday = "Haute-Marne (52)"), "52", LocalDate.of(2026, 12, 26))
         )
     }
 
@@ -65,14 +66,15 @@ class MeteoFranceVigilanceClientTest {
             DepartmentVigilance.GREEN,
             MeteoFranceVigilanceClient.parseCurrentDayLevel(
                 page(redTomorrow = "Ariège (09)", yellowTomorrow = "Haute-Marne (52)"),
-                "52"
+                "52",
+                LocalDate.of(2026, 12, 26)
             )
         )
     }
 
     @Test
     fun doesNotInferGreenForOverseasDepartmentsOutsideTheMainlandLists() {
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "974"))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "974", LocalDate.of(2026, 12, 26)))
     }
 
     @Test
@@ -85,7 +87,57 @@ class MeteoFranceVigilanceClientTest {
 
     @Test
     fun returnsNullWhenPageCannotBeReliablyParsed() {
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel("Page indisponible", "52"))
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "XX"))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel("Page indisponible", "52", LocalDate.of(2026, 12, 26)))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "XX", LocalDate.of(2026, 12, 26)))
     }
+    @Test
+    fun parsesTodayAndTomorrowIndependently() {
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(
+            page(redToday = "Haute-Marne (52)", yellowTomorrow = "Haute-Marne (52)"),
+            "52", LocalDate.of(2026, 12, 26)
+        )
+        assertEquals(DepartmentVigilance.RED, levels?.today)
+        assertEquals(DepartmentVigilance.YELLOW, levels?.tomorrow)
+    }
+
+    @Test
+    fun doesNotCopyTodaysVigilanceIntoTomorrow() {
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(
+            page(redToday = "Haute-Marne (52)"),
+            "52", LocalDate.of(2026, 12, 26)
+        )
+        assertEquals(DepartmentVigilance.RED, levels?.today)
+        assertEquals(DepartmentVigilance.GREEN, levels?.tomorrow)
+    }
+
+    @Test
+    fun missingTomorrowBulletinRemainsUnknown() {
+        val todayOnly = page().substringBefore("Vigilance météo et crues pour Dimanche")
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(todayOnly, "52", LocalDate.of(2026, 12, 26))
+        assertEquals(DepartmentVigilance.GREEN, levels?.today)
+        assertNull(levels?.tomorrow)
+    }
+
+    @Test
+    fun rejectsBulletinsWhoseHeadingDateDoesNotMatchTheExpectedDay() {
+        val stalePage = page().replace("Samedi 26 décembre", "Vendredi 25 décembre")
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(
+            stalePage, "52", LocalDate.of(2026, 12, 26)
+        )
+        assertNull(levels?.today)
+        assertEquals(DepartmentVigilance.GREEN, levels?.tomorrow)
+    }
+
+    @Test
+    fun validatesTomorrowAcrossTheYearBoundary() {
+        val yearEndPage = page()
+            .replace("Samedi 26 décembre", "Jeudi 31 décembre")
+            .replace("Dimanche 27 décembre", "Vendredi 1 janvier")
+        val levels = MeteoFranceVigilanceClient.parseCurrentAndNextDayLevels(
+            yearEndPage, "52", LocalDate.of(2026, 12, 31)
+        )
+        assertEquals(DepartmentVigilance.GREEN, levels?.today)
+        assertEquals(DepartmentVigilance.GREEN, levels?.tomorrow)
+    }
+
 }

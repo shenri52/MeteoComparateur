@@ -23,7 +23,7 @@ Correspondance directe de la vigilance départementale maximale : vert → risqu
 
 Pour chaque heure, le risque MeteoVerif est au minimum égal au niveau officiel applicable à la date locale et au département. Il peut lui être égal ou supérieur, jamais inférieur. Si les modèles calculent un niveau inférieur, il est relevé au niveau officiel. Une bonne moyenne ou l'accord de plusieurs modèles ne peut pas abaisser ce plancher.
 
-Le calcul doit sélectionner le bulletin du bon jour. Un créneau qui traverse minuit doit utiliser la vigilance d'aujourd'hui pour les heures d'aujourd'hui et celle de demain pour les heures de demain. Ne jamais prolonger automatiquement le bulletin du jour au lendemain.
+Le calcul doit sélectionner le bulletin du bon jour et vérifier la date inscrite dans l'en-tête de chaque bulletin. Un en-tête absent, périmé ou dont la date ne correspond pas au jour attendu rend ce niveau indisponible. Un créneau qui traverse minuit doit utiliser la vigilance d'aujourd'hui pour les heures d'aujourd'hui et celle de demain pour les heures de demain, y compris au changement d'année. Ne jamais prolonger automatiquement le bulletin du jour au lendemain.
 
 Si le niveau officiel applicable n'est pas disponible ou ne peut pas être interprété sans ambiguïté, ne pas supposer le vert et ne pas afficher de niveau de risque numérique : afficher « Risque non évaluable — vigilance officielle indisponible ». Les données de prévision peuvent rester consultables, mais aucune carte ne doit laisser croire que le plancher a été vérifié.
 
@@ -103,7 +103,7 @@ L'Humidex combine température de l'air et humidité (via le point de rosée). L
 - e = 6,11 × exp(5417,753 × (1/273,15 − 1/Td))
 - T est la température de l'air en °C ; Td est le point de rosée en kelvins ; e est la pression de vapeur en hPa.
 
-Le point de rosée peut être calculé à partir de la température et de l'humidité relative disponibles. L'Humidex ne prend pas en compte le rayonnement solaire ni le vent. Il sert donc d'indicateur de chaleur humide, pas de mesure complète du stress thermique. Les catégories canadiennes grand public fournissent les repères suivants :
+Le point de rosée peut être calculé à partir de la température et de l'humidité relative disponibles. L'implémentation peut calculer directement la pression de vapeur par l'approximation de Magnus : e = (HR / 100) × 6,112 × exp(17,62 × T / (243,12 + T)), avec HR en pourcentage et T en °C. Cette approximation est ensuite injectée dans la formule Humidex ci-dessus. L'Humidex ne prend pas en compte le rayonnement solaire ni le vent. Il sert donc d'indicateur de chaleur humide, pas de mesure complète du stress thermique. Les catégories canadiennes grand public fournissent les repères suivants :
 
 | Niveau | Humidex | Interprétation |
 |---|---:|---|
@@ -120,7 +120,11 @@ Le Windchill combine température de l'air et vitesse du vent à 10 m. La formul
 
 W = 13,12 + 0,6215 × T − 11,37 × V^0,16 + 0,3965 × T × V^0,16
 
-T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h. Le résultat est un indice sans unité, exprimé sur une échelle comparable à des degrés Celsius. Ne pas appliquer la formule hors de son domaine documenté. Les catégories canadiennes de risque d'exposition au froid donnent les repères suivants :
+Pour un vent supérieur à 0 et inférieur à 5 km/h, Environnement Canada documente une formule distincte :
+
+W = T + [(-1,59 + 0,1345 × T) / 5] × V
+
+Par vent nul, W = T. T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h. Le résultat est un indice sans unité, exprimé sur une échelle comparable à des degrés Celsius. Ne pas appliquer les formules hors de leur domaine documenté. Les catégories canadiennes de risque d'exposition au froid donnent les repères suivants :
 
 | Niveau de risque | Windchill |
 |---|---:|
@@ -129,12 +133,12 @@ T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h
 | 3 — élevé | −28 à −39 |
 | 4 — très élevé ou plus | −40 et moins |
 
-Ces catégories concernent le risque d'exposition au froid, notamment pour la peau exposée ; elles ne sont pas une vigilance française et ne remplacent pas les protections adaptées à la durée d'exposition. Pour le seul classement du confort, utiliser les repères plus progressifs suivants : niveau 1 au-dessus de 0 ; niveau 2 de −1 à −9 ; niveau 3 de −10 à −27 ; niveau 4 à −28 et moins. Cette transposition décrit l'inconfort thermique, pas le niveau de risque sanitaire.
+Ces catégories concernent le risque d'exposition au froid, notamment pour la peau exposée ; elles ne sont pas une vigilance française et ne remplacent pas les protections adaptées à la durée d'exposition. Pour le seul classement du confort, utiliser les repères plus progressifs suivants : niveau 1 au-dessus de 0 ; niveau 2 de −1 à −9 ; niveau 3 de −10 à −27 ; niveau 4 à −28 et moins. Cette transposition décrit l'inconfort thermique, pas le niveau de risque sanitaire. Entre 0 °C et 20 °C (bornes exclues), faute d'un indice froid ou chaud adapté dans cette méthode, la contribution thermique est neutre par convention MeteoVerif : confort 2 et risque 1. Cette convention n'est pas un seuil officiel et ne signifie pas que les autres phénomènes sont sans danger.
 
 **Application dans MeteoVerif :**
 
 - Calculer Humidex uniquement lorsque les données nécessaires sont disponibles et que la chaleur le justifie (référence canadienne à partir d'environ 20 °C).
-- Calculer Windchill uniquement dans son domaine documenté et uniquement avec une vitesse du vent à 10 m dont la définition temporelle est compatible avec la formule. Dans l'intégration actuelle, la variable MET Norway est compatible ; la vitesse instantanée Open-Meteo ne doit pas être utilisée directement dans cette formule. Vérifier la sémantique Infoclimat avant utilisation. Ne jamais utiliser les rafales à la place du vent moyen.
+- Calculer Windchill uniquement dans son domaine documenté et uniquement avec une vitesse du vent à 10 m dont la définition temporelle est compatible avec la formule. Utiliser la formule standard à partir de 5 km/h, la formule basse vitesse entre 0 et 5 km/h et la température de l'air par vent nul. Dans l'intégration actuelle, la variable MET Norway est compatible ; la vitesse instantanée Open-Meteo ne doit pas être utilisée directement dans cette formule. Vérifier la sémantique Infoclimat avant utilisation. Ne jamais utiliser les rafales à la place du vent moyen.
 - Pour les sources sans vent moyen compatible, ne pas inventer de Windchill numérique. La température apparente Open-Meteo reste un signal de contrôle, mais ses seuils ne sont pas ceux du Windchill ; si elle diverge fortement des autres indicateurs, signaler l'incertitude sans la convertir arbitrairement en niveau.
 - Évaluer séparément chaleur et froid ; retenir le signal thermique le plus défavorable pour le niveau de confort et le plus élevé pour le risque.
 - Les sources Open-Meteo fournissent aussi une température apparente, mais cet indice n'est pas interchangeable avec Humidex ou Windchill. Le conserver comme information de contrôle, sans lui appliquer directement les seuils de ces deux indices ni additionner leurs effets.
@@ -166,18 +170,18 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 
 **Traitement des sources et des intervalles :**
 
-- Open-Meteo fournit un cumul de précipitations sur l'heure précédente ; la probabilité correspond à une probabilité de dépasser 0,1 mm sur cette même heure.
-- MET Norway fournit des quantités et probabilités pour des périodes de 1, 6 ou 12 heures selon l'échéance. Le cumul appartient à l'intervalle indiqué à partir de l'horodatage.
+- Open-Meteo fournit un cumul de précipitations sur l'heure précédente, pour l'intervalle qui se termine à l'horodatage ; la probabilité correspond à une probabilité de dépasser 0,1 mm sur cette même heure.
+- La documentation MET Norway prévoit des périodes de 1, 6 ou 12 heures selon l'échéance. **L'intégration actuelle de MeteoVerif ne lit toutefois que `next_1_hours` pour la quantité de pluie** ; cet intervalle commence à l'horodatage. Elle ne consomme pas actuellement la probabilité de pluie MET Norway. Ne pas supposer que les périodes de 6 ou 12 heures sont déjà intégrées.
 - Infoclimat / GFS fournit actuellement un cumul sur trois heures. Le conserver comme cumul de trois heures ; ne jamais le répartir artificiellement sur trois heures horaires.
-- Pour comparer les intensités, un cumul peut être rapporté à la durée réelle de son intervalle comme **intensité moyenne de période**. Cette moyenne ne doit jamais être présentée comme une intensité instantanée ni masquer un pic possible.
+- Pour comparer les intensités, un cumul peut être rapporté à la durée réelle de son intervalle comme **intensité moyenne de période**. Cette moyenne ne doit jamais être présentée comme une intensité instantanée ni masquer un pic possible. Le niveau calculé sur un intervalle est associé aux heures réellement couvertes par cet intervalle ; le cumul lui-même n'est jamais ventilé artificiellement sur ces heures.
 - Conserver en parallèle le cumul réel de la période et sa durée. Les cumuls sur 3 h, 6 h ou 12 h ne sont pas interchangeables avec un cumul horaire.
 - La probabilité est une information distincte du cumul. Ne jamais multiplier le cumul par la probabilité et ne jamais assimiler une faible probabilité à une absence de pluie. Une probabilité indisponible doit être signalée comme telle.
 
 **Proposition de classement MeteoVerif pour la pluie :**
 
-- Confort : niveau 1 sans pluie notable ; niveau 2 pour une pluie faible ; niveau 3 pour une pluie modérée ; niveau 4 pour une pluie forte ou persistante (au moins deux heures consécutives avec précipitations prévues).
+- Confort : niveau 1 sans pluie notable ; niveau 2 pour une pluie faible ; niveau 3 pour une pluie modérée ; niveau 4 pour une pluie forte ou persistante. La persistance n'est retenue que si au moins deux intervalles consécutifs distincts indiquent des précipitations ; un seul cumul sur trois heures ne prouve pas une pluie continue et ne suffit pas à lui seul à déclencher le critère de persistance.
 - Risque : niveau 1 jusqu'à 2,5 mm/h ; niveau 2 de plus de 2,5 à moins de 7,6 mm/h ; niveau 3 de 7,6 à moins de 50 mm/h ; niveau 4 à partir de 50 mm/h. Appliquer ce classement à l'intensité réellement documentée pour l'intervalle et conserver le cumul de période comme signal distinct.
-- Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important.
+- Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important. Lorsque deux intervalles distincts et contigus indiquent chacun des précipitations mesurables, le risque pluie est relevé au minimum au niveau 2 ; cela signale une persistance météorologique, pas un risque d'inondation.
 - Ne jamais traduire directement ces seuils en « risque d'inondation ». Seule la vigilance officielle fournit le contexte territorial et hydrologique dont MeteoVerif ne dispose pas.
 - Orages, grêle, pluie verglaçante et neige sont des phénomènes distincts. Ne les déduire que si une variable ou un code météo fiable les identifie ; ne pas les inventer à partir du seul cumul de pluie.
 
@@ -198,7 +202,7 @@ Pour chaque heure locale, appliquer les règles dans cet ordre :
 2. Pour une même source et une même heure, retenir le **niveau de confort le moins favorable** parmi les phénomènes évaluables (numéro le plus élevé) et le **niveau de risque le plus élevé**.
 3. Entre les sources, retenir le signal crédible le plus défavorable pour le confort et le risque. Ne pas faire de moyenne, de vote majoritaire ni de compensation entre modèles.
 4. Appliquer ensuite le plancher de vigilance Météo-France à chaque heure et à sa date locale.
-5. Si une variable manque ou si sa définition n'est pas compatible avec le seuil, ne pas lui attribuer le niveau 1. Marquer l'évaluation de ce phénomène/source comme incomplète ; les autres signaux valides restent utilisables. Si la vigilance officielle est indisponible, aucun niveau de risque numérique ne peut être affiché.
+5. Si une variable manque ou si sa définition n'est pas compatible avec le seuil, ne pas lui attribuer le niveau 1. Marquer l'évaluation de ce phénomène/source comme incomplète ; les autres signaux valides restent utilisables. Si un phénomène entier ne peut être évalué par aucune source, signaler une couverture incomplète. Si la vigilance officielle est indisponible, aucun niveau de risque numérique ne peut être affiché. Si la vigilance est verte et qu'aucun modèle ne fournit de signal de risque exploitable, ne pas afficher artificiellement le risque 1 ; le risque reste non évaluable.
 
 La règle numérique est donc : **confort final = niveau le moins favorable ; risque final = niveau le plus élevé, puis plancher officiel**. Les niveaux de confort et de risque restent indépendants.
 

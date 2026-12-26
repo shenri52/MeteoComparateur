@@ -3,6 +3,9 @@ package fr.meteocomparateur
 import android.text.Html
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 internal enum class DepartmentVigilance(val label: String) {
     GREEN("Vert"),
@@ -25,8 +28,23 @@ internal fun meteoFranceWidgetPath(departmentCode: String): String? {
  * vigilance page. If the page structure cannot be recognized, returns null rather
  * than assuming green.
  */
+internal data class DepartmentVigilanceDays(
+    val today: DepartmentVigilance?,
+    val tomorrow: DepartmentVigilance?
+)
+
 internal object MeteoFranceVigilanceClient {
-    fun fetchCurrentDayLevel(departmentCode: String): DepartmentVigilance? {
+    fun fetchCurrentDayLevel(departmentCode: String): DepartmentVigilance? =
+        fetchCurrentAndNextDayLevels(departmentCode)?.today
+
+    /**
+     * Reads both official daily bulletins in one request. A missing or unreadable
+     * tomorrow section remains null; it must never be copied from today's level.
+     */
+    fun fetchCurrentAndNextDayLevels(
+        departmentCode: String,
+        expectedToday: LocalDate = LocalDate.now(ZoneId.of("Europe/Paris"))
+    ): DepartmentVigilanceDays? {
         if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
 
         val connection = (URL("https://vigilance.meteofrance.fr/fr/vigilance-accessible")
@@ -44,7 +62,7 @@ internal object MeteoFranceVigilanceClient {
             if (status !in 200..299) return null
             val html = BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L)
             val plainText = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-            return parseCurrentDayLevel(plainText, departmentCode)
+            return parseCurrentAndNextDayLevels(plainText, departmentCode, expectedToday)
         } finally {
             connection.disconnect()
         }
@@ -52,8 +70,15 @@ internal object MeteoFranceVigilanceClient {
 
     internal fun parseCurrentDayLevel(
         pageText: String,
-        departmentCode: String
-    ): DepartmentVigilance? {
+        departmentCode: String,
+        expectedToday: LocalDate = LocalDate.now(ZoneId.of("Europe/Paris"))
+    ): DepartmentVigilance? = parseCurrentAndNextDayLevels(pageText, departmentCode, expectedToday)?.today
+
+    internal fun parseCurrentAndNextDayLevels(
+        pageText: String,
+        departmentCode: String,
+        expectedToday: LocalDate = LocalDate.now(ZoneId.of("Europe/Paris"))
+    ): DepartmentVigilanceDays? {
         if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
 
         val text = pageText.replace('\u00A0', ' ')
@@ -61,17 +86,69 @@ internal object MeteoFranceVigilanceClient {
             .findAll(text).toList()
         if (headings.isEmpty()) return null
 
-        // The accessible page contains today's bulletin first, then tomorrow's.
-        val todayStart = headings.first().range.first
+        val todayStart = headings[0].range.first
         val todayEnd = headings.getOrNull(1)?.range?.first ?: text.length
-        val today = text.substring(todayStart, todayEnd)
+        val todayHeading = headingLine(text, todayStart)
+        val today = if (parseHeadingDate(todayHeading, expectedToday) == expectedToday) {
+            parseDayLevel(text.substring(todayStart, todayEnd), departmentCode)
+        } else {
+            null
+        }
+
+        val expectedTomorrow = expectedToday.plusDays(1)
+        val tomorrow = headings.getOrNull(1)?.let { heading ->
+            val tomorrowEnd = headings.getOrNull(2)?.range?.first ?: text.length
+            val tomorrowHeading = headingLine(text, heading.range.first)
+            if (parseHeadingDate(tomorrowHeading, expectedTomorrow) == expectedTomorrow) {
+                parseDayLevel(text.substring(heading.range.first, tomorrowEnd), departmentCode)
+            } else {
+                null
+            }
+        }
+
+        return DepartmentVigilanceDays(today, tomorrow)
+    }
+
+    private fun headingLine(text: String, start: Int): String {
+        val end = text.indexOf('\n', start).takeIf { it >= 0 } ?: text.length
+        return text.substring(start, end)
+    }
+
+    private fun parseHeadingDate(heading: String, expectedDate: LocalDate): LocalDate? {
+        val match = Regex(
+            "\\b([0-9]{1,2})\\s+([A-Za-zÀ-ÿ]+)(?:\\s+([0-9]{4}))?\\b",
+            RegexOption.IGNORE_CASE
+        ).find(heading) ?: return null
+        val day = match.groupValues[1].toIntOrNull() ?: return null
+        val monthName = match.groupValues[2].lowercase(Locale.FRENCH)
+        val month = when (monthName) {
+            "janvier" -> 1
+            "février", "fevrier" -> 2
+            "mars" -> 3
+            "avril" -> 4
+            "mai" -> 5
+            "juin" -> 6
+            "juillet" -> 7
+            "août", "aout" -> 8
+            "septembre" -> 9
+            "octobre" -> 10
+            "novembre" -> 11
+            "décembre", "decembre" -> 12
+            else -> return null
+        }
+        val year = match.groupValues[3].toIntOrNull() ?: expectedDate.year
+        if (year != expectedDate.year) return null
+        return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+    }
+
+    private fun parseDayLevel(dayText: String, departmentCode: String): DepartmentVigilance? {
         val codePattern = Regex("\\(\\s*" + Regex.escape(departmentCode) + "\\s*\\)", RegexOption.IGNORE_CASE)
 
         fun section(startMarker: String, endMarker: String): String? {
-            val start = today.indexOf(startMarker, ignoreCase = true)
+            val start = dayText.indexOf(startMarker, ignoreCase = true)
             if (start < 0) return null
-            val end = today.indexOf(endMarker, start + startMarker.length, ignoreCase = true)
-            return today.substring(start, if (end >= 0) end else today.length)
+            val end = dayText.indexOf(endMarker, start + startMarker.length, ignoreCase = true)
+            return dayText.substring(start, if (end >= 0) end else dayText.length)
         }
 
         val red = section(
@@ -86,13 +163,13 @@ internal object MeteoFranceVigilanceClient {
         val yellowCountStart = Regex(
             "\\b[0-9]+\\s+départements?\\s+en\\s+jaune\\b",
             RegexOption.IGNORE_CASE
-        ).find(today)?.range?.first
-        val yellowListStart = today.indexOf(
+        ).find(dayText)?.range?.first
+        val yellowListStart = dayText.indexOf(
             "nom des départements en vigilance jaune",
             ignoreCase = true
         ).takeIf { it >= 0 }
         val yellowStart = listOfNotNull(yellowCountStart, yellowListStart).minOrNull() ?: return null
-        val yellow = today.substring(yellowStart)
+        val yellow = dayText.substring(yellowStart)
 
         return when {
             codePattern.containsMatchIn(red) -> DepartmentVigilance.RED
