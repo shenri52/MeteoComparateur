@@ -168,12 +168,17 @@ internal object ComfortRiskAssessment {
             else -> maxRisk(modelRisk, officialRisk)
         }
 
+        val hasWindCoverage = models.any { it.wind.comfort != null || it.wind.risk != null }
+        val hasTemperatureCoverage = models.any { it.temperature.comfort != null || it.temperature.risk != null }
+        val hasRainCoverage = models.any { it.rain.comfort != null || it.rain.risk != null }
+
         return HourComfortRisk(
             validAt = validAt,
             comfort = comfort,
             risk = finalRisk,
             officialVigilance = officialVigilance,
-            incomplete = models.isEmpty() || models.any { it.incomplete } || finalRisk == null,
+            incomplete = models.isEmpty() || !hasWindCoverage || !hasTemperatureCoverage ||
+                !hasRainCoverage || finalRisk == null,
             models = models
         )
     }
