@@ -79,6 +79,7 @@ class MainActivity : Activity() {
     private var refreshInProgress = false
     private var departmentLookupInProgress = false
     private var vigilanceWebView: WebView? = null
+    private var comfortRiskPanel: LinearLayout? = null
     private var vigilanceReloadOnResume = false
     private var firstResume = true
     private var searchVisible = false
@@ -607,7 +608,14 @@ class MainActivity : Activity() {
     private fun renderBestSlotsContent() {
         disposeVigilanceWebView()
         bestSlotsContainer.removeAllViews()
+        comfortRiskPanel = null
         addOfficialVigilanceCard()
+        comfortRiskPanel = card().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        bestSlotsContainer.addView(
+            comfortRiskPanel,
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+        )
+        renderComfortRiskSection(comfortRiskPanel!!)
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
         bestSlotsContainer.addView(label("En cours de développement — à utiliser avec prudence.", 11f, muted).apply { setPadding(0, 0, 0, dp(6)) })
         bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)
