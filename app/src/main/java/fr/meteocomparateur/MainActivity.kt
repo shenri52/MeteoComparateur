@@ -353,6 +353,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSummary() {
+        disposeVigilanceWebView()
         comparisonContainer.visibility = View.VISIBLE
         providersContainer.visibility = View.GONE
         bestSlotsContainer.visibility = View.GONE
@@ -360,6 +361,7 @@ class MainActivity : Activity() {
     }
 
     private fun showHourlyDetail() {
+        disposeVigilanceWebView()
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
         bestSlotsContainer.visibility = View.GONE
@@ -374,6 +376,16 @@ class MainActivity : Activity() {
         renderBestSlotsContent()
     }
 
+
+    private fun disposeVigilanceWebView() {
+        vigilanceWebView?.let { webView ->
+            runCatching { webView.stopLoading() }
+            runCatching { webView.loadUrl("about:blank") }
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            runCatching { webView.destroy() }
+        }
+        vigilanceWebView = null
+    }
 
     private fun updateOfficialVigilanceButton(
         departmentCode: String,
@@ -559,12 +571,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderBestSlotsContent() {
-        vigilanceWebView?.let { webView ->
-            runCatching { webView.stopLoading() }
-            runCatching { webView.loadUrl("about:blank") }
-            runCatching { webView.destroy() }
-        }
-        vigilanceWebView = null
+        disposeVigilanceWebView()
         bestSlotsContainer.removeAllViews()
         addOfficialVigilanceCard()
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
@@ -1856,12 +1863,7 @@ class MainActivity : Activity() {
             .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(timestamp))
 
     override fun onDestroy() {
-        vigilanceWebView?.let { webView ->
-            runCatching { webView.stopLoading() }
-            runCatching { webView.loadUrl("about:blank") }
-            runCatching { webView.destroy() }
-        }
-        vigilanceWebView = null
+        disposeVigilanceWebView()
         if (updateReceiverRegistered) {
             try { unregisterReceiver(updateReceiver) } catch (_: IllegalArgumentException) {}
             updateReceiverRegistered = false
