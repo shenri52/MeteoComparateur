@@ -1,6 +1,6 @@
 # Fournisseurs météo — état actuel
 
-Dernière vérification des conditions : 23/12/2026. Ce document décrit les six familles de modèles et la variante AROME à 15 minutes affichées par l'application. Les conditions des services peuvent évoluer.
+Dernière vérification des conditions : 26/12/2026. Ce document décrit les six familles de modèles et la variante AROME à 15 minutes affichées par l'application. Les conditions des services peuvent évoluer.
 
 ## Météo-France — AROME HD via Open-Meteo
 
