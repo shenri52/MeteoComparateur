@@ -100,6 +100,9 @@ class ForecastCardDataTest {
         val infoclimat = forecast(amount = 0.099).toComfortRiskInput("Infoclimat")!!
         assertEquals(WindMeanDefinition.UNKNOWN, infoclimat.windDefinition)
         assertEquals(GustDefinition.UNKNOWN, infoclimat.gustDefinition)
+        val infoclimatRain = forecast(amount = 0.099).copy(description = "Cumul de pluie sur 3 h")
+            .toComfortRiskInput("Infoclimat")!!
+        assertEquals("Pluie", infoclimatRain.weatherDescription)
     }
 
     @Test fun assessmentMappingRejectsAnInvalidForecastTimestamp() {
