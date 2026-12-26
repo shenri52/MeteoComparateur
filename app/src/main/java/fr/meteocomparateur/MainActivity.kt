@@ -25,7 +25,12 @@ import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.view.inputmethod.InputMethodManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.Geocoder
@@ -72,6 +77,9 @@ class MainActivity : Activity() {
     private val providerHourScrolls = mutableListOf<HorizontalScrollView>()
     private lateinit var refreshButton: Button
     private var refreshInProgress = false
+    private var departmentLookupInProgress = false
+    private var vigilanceWebView: WebView? = null
+    private var vigilanceReloadOnResume = false
     private var firstResume = true
     private var searchVisible = false
     private var updateReceiverRegistered = false
@@ -305,9 +313,27 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        vigilanceWebView?.let { webView ->
+            webView.resumeTimers()
+            webView.onResume()
+            if (vigilanceReloadOnResume) {
+                vigilanceReloadOnResume = false
+                webView.reload()
+            }
+        }
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
         installPendingUpdateIfAllowed()
         maybeCheckForUpdates()
+    }
+
+    override fun onPause() {
+        vigilanceWebView?.let { webView ->
+            webView.stopLoading()
+            vigilanceReloadOnResume = true
+            webView.onPause()
+            webView.pauseTimers()
+        }
+        super.onPause()
     }
 
     @Suppress("DEPRECATION")
@@ -346,6 +372,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSummary() {
+        disposeVigilanceWebView()
         comparisonContainer.visibility = View.VISIBLE
         providersContainer.visibility = View.GONE
         bestSlotsContainer.visibility = View.GONE
@@ -353,6 +380,7 @@ class MainActivity : Activity() {
     }
 
     private fun showHourlyDetail() {
+        disposeVigilanceWebView()
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.VISIBLE
         bestSlotsContainer.visibility = View.GONE
@@ -367,8 +395,219 @@ class MainActivity : Activity() {
         renderBestSlotsContent()
     }
 
+
+    private fun disposeVigilanceWebView() {
+        vigilanceWebView?.let { webView ->
+            runCatching { webView.stopLoading() }
+            runCatching { webView.loadUrl("about:blank") }
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            runCatching { webView.destroy() }
+        }
+        vigilanceWebView = null
+        vigilanceReloadOnResume = false
+    }
+
+    private fun updateOfficialVigilanceButton(
+        departmentCode: String,
+        button: Button,
+        prefs: android.content.SharedPreferences
+    ) {
+        val now = System.currentTimeMillis()
+        val cachedCode = prefs.getString("vigilance_level_department_code", null)
+        val cachedLevel = prefs.getString("vigilance_current_day_level", null)
+            ?.let { runCatching { DepartmentVigilance.valueOf(it) }.getOrNull() }
+        val cachedAt = prefs.getLong("vigilance_current_day_checked_at", 0L)
+        val currentVigilanceDate = java.time.LocalDate.now(ZoneId.of("Europe/Paris")).toString()
+        val cachedDate = prefs.getString("vigilance_current_day_date", null)
+
+        if (cachedCode == departmentCode && cachedLevel != null && cachedDate == currentVigilanceDate &&
+            now - cachedAt in 0..15L * 60L * 1000L
+        ) {
+            applyOfficialVigilanceButton(button, departmentCode, cachedLevel)
+            return
+        }
+
+        worker.execute {
+            val level = runCatching {
+                MeteoFranceVigilanceClient.fetchCurrentDayLevel(departmentCode)
+            }.getOrNull()
+            mainHandler.post {
+                if (isFinishing || isDestroyed ||
+                    prefs.getString("vigilance_department_code", null) != departmentCode ||
+                    button.parent == null
+                ) return@post
+
+                if (level != null) {
+                    prefs.edit()
+                        .putString("vigilance_level_department_code", departmentCode)
+                        .putString("vigilance_current_day_level", level.name)
+                        .putString("vigilance_current_day_date", currentVigilanceDate)
+                        .putLong("vigilance_current_day_checked_at", System.currentTimeMillis())
+                        .apply()
+                    applyOfficialVigilanceButton(button, departmentCode, level)
+                }
+            }
+        }
+    }
+
+    private fun applyOfficialVigilanceButton(
+        button: Button,
+        departmentCode: String,
+        level: DepartmentVigilance
+    ) {
+        val backgroundColor = when (level) {
+            DepartmentVigilance.GREEN -> Color.rgb(0, 132, 61)
+            DepartmentVigilance.YELLOW -> Color.rgb(255, 237, 0)
+            DepartmentVigilance.ORANGE -> Color.rgb(245, 130, 32)
+            DepartmentVigilance.RED -> Color.rgb(227, 30, 36)
+        }
+        val foregroundColor = if (
+            level == DepartmentVigilance.YELLOW || level == DepartmentVigilance.ORANGE
+        ) Color.BLACK else Color.WHITE
+        button.text = "Vigilance : ${level.label} · département $departmentCode"
+        button.setTextColor(foregroundColor)
+        button.background = rounded(backgroundColor, 12)
+    }
+
+    private fun addOfficialVigilanceCard() {
+        val panel = card()
+        panel.addView(title("Vigilance officielle - Météo-France", 15f).apply {
+            setTextColor(blue)
+            setPadding(0, 0, 0, dp(6))
+        })
+
+        val prefs = getSharedPreferences("meteo_preferences", MODE_PRIVATE)
+        val departmentCode = prefs.getString("vigilance_department_code", null)
+            ?.takeIf { it.matches(Regex("(?:[0-9]{2,3}|2A|2B)")) }
+
+        if (departmentCode == null) {
+            val status = label("Détermination du département de la ville sélectionnée…", 12f, muted)
+            panel.addView(status)
+            val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+            val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+
+            if (latitude == null || longitude == null) {
+                status.text = "Sélectionnez une commune française pour afficher sa vigilance départementale."
+            } else {
+                if (!departmentLookupInProgress) {
+                    departmentLookupInProgress = true
+                    worker.execute {
+                        val resolvedCode = runCatching {
+                            DepartmentLookup.findDepartmentCode(latitude, longitude)
+                        }.getOrNull()
+                        val resolvedPageSlug = resolvedCode?.let { code ->
+                            runCatching { DepartmentLookup.findDepartmentPageSlug(code) }.getOrNull()
+                        }
+                        mainHandler.post {
+                            departmentLookupInProgress = false
+                            if (isFinishing || isDestroyed) return@post
+                            val currentLatitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+                            val currentLongitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+                            val sameSelectedLocation = currentLatitude == latitude && currentLongitude == longitude
+                            if (!sameSelectedLocation) {
+                                if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
+                                return@post
+                            }
+                            if (!resolvedCode.isNullOrBlank()) {
+                                prefs.edit()
+                                    .putString("vigilance_department_code", resolvedCode)
+                                    .putString("vigilance_department_page_slug", resolvedPageSlug)
+                                    .apply()
+                                if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
+                            } else {
+                                status.text = "Département indisponible. Vérifiez la connexion puis réessayez."
+                            }
+                        }
+                    }
+                }
+                panel.addView(Button(this).apply {
+                    text = "Réessayer la recherche du département"
+                    isAllCaps = false
+                    textSize = 12f
+                    setOnClickListener {
+                        if (!departmentLookupInProgress && !isFinishing && !isDestroyed) {
+                            renderBestSlotsContent()
+                        }
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
+            }
+        } else {
+            val widgetPath = meteoFranceWidgetPath(departmentCode)
+            if (widgetPath == null) {
+                panel.addView(label("Code départemental non pris en charge par le widget Météo-France.", 12f, muted))
+                bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(8)
+                })
+                return
+            }
+            val widgetUrl = "https://vigilance.meteofrance.fr/fr/widget-vigilance/$widgetPath"
+            val webView = WebView(this).apply {
+                setBackgroundColor(Color.TRANSPARENT)
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+                settings.apply {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    allowFileAccess = false
+                    allowContentAccess = false
+                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    loadWithOverviewMode = true
+                    useWideViewPort = true
+                }
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest
+                    ): Boolean = request.url.host != "vigilance.meteofrance.fr"
+                }
+                loadUrl(widgetUrl)
+            }
+            vigilanceWebView = webView
+            panel.addView(webView, LinearLayout.LayoutParams(-1, dp(142)))
+
+            val vigilanceButton = Button(this).apply {
+                text = "Ouvrir la vigilance officielle du département $departmentCode"
+                isAllCaps = false
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                background = rounded(blue, 12)
+                setOnClickListener {
+                    val departmentSlug = prefs.getString("vigilance_department_page_slug", null)
+                        ?.takeIf { it.matches(Regex("[a-z0-9-]+")) }
+                    val officialPageUrl = departmentSlug?.let {
+                        "https://vigilance.meteofrance.fr/fr/$it"
+                    } ?: widgetUrl
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(officialPageUrl)))
+                    }.onFailure {
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            "Impossible d'ouvrir la page Météo-France.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+            panel.addView(vigilanceButton, LinearLayout.LayoutParams(-1, dp(44)).apply {
+                topMargin = dp(8)
+            })
+            updateOfficialVigilanceButton(departmentCode, vigilanceButton, prefs)
+
+            panel.addView(label(
+                "Vignette officielle actualisée automatiquement. La couleur du bouton reprend le niveau départemental maximal annoncé pour aujourd'hui par Météo-France ; si ce niveau ne peut pas être vérifié, le bouton conserve une couleur neutre. Les niveaux officiels restent distincts des évaluations de risque de MeteoVerif.",
+                10f, muted
+            ).apply { setPadding(0, dp(6), 0, 0) })
+        }
+
+        bestSlotsContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(8)
+        })
+    }
+
     private fun renderBestSlotsContent() {
+        disposeVigilanceWebView()
         bestSlotsContainer.removeAllViews()
+        addOfficialVigilanceCard()
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
         bestSlotsContainer.addView(label("En cours de développement — à utiliser avec prudence.", 11f, muted).apply { setPadding(0, 0, 0, dp(6)) })
         bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)
@@ -866,27 +1105,30 @@ class MainActivity : Activity() {
         }
         displaySource(sourceRows.first().first().first, sourceRows.first().first().second)
 
+        pageContent.addView(sectionTitle("Modèles et sources écartés"))
         val excludedModels = card()
-        excludedModels.addView(title("Modèles et sources écartés", 15f).apply { setTextColor(blue) })
-        excludedModels.addView(label("Abandonnés", 13f, blue, true).apply { setPadding(0, dp(8), 0, dp(3)) })
-        excludedModels.addView(label(
+        fun excludedDescription(value: String) = justifiedLabel(value, 12f, ink).apply {
+            setHorizontallyScrolling(false)
+            maxLines = Int.MAX_VALUE
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+        }
+        excludedModels.addView(label("Abandonnés", 13f, blue, true).apply { setPadding(0, dp(2), 0, dp(3)) })
+        excludedModels.addView(excludedDescription(
             "• Plein Champ — aucune API publique documentée utilisable gratuitement identifiée ; les données passent par Meteomatics, avec accès professionnel et conditions tarifaires.\n\n" +
             "• Météociel — aucune API officielle publique identifiée ; l'intégration envisagée reposait sur une extraction HTML non officielle, fragile et dépendante d'un projet communautaire.\n\n" +
-            "• AROME France 15 min (standard) — tests Open-Meteo répétés avec température et précipitations à null, y compris sur les échéances passées ; seul le vent était partiellement renseigné. Les données ne permettaient pas une comparaison complète.",
-            12f, ink
+            "• AROME France 15 min (standard) — tests Open-Meteo répétés avec température et précipitations à null, y compris sur les échéances passées ; seul le vent était partiellement renseigné. Les données ne permettaient pas une comparaison complète."
         ).apply { setPadding(0, 0, 0, dp(6)) })
         excludedModels.addView(label("Variante non retenue", 13f, blue, true).apply { setPadding(0, dp(6), 0, dp(3)) })
-        excludedModels.addView(label(
-            "• AROME France HD à pas de 15 minutes — variante plus fine, mais sans vent à 10 m. Elle ne permettait donc pas de comparer ensemble température, précipitations et vent.",
-            12f, ink
+        excludedModels.addView(excludedDescription(
+            "• AROME France HD à pas de 15 minutes — variante plus fine, mais sans vent à 10 m. Elle ne permettait donc pas de comparer ensemble température, précipitations et vent."
         ))
         excludedModels.addView(label("Modèles étudiés mais non retenus", 13f, blue, true).apply { setPadding(0, dp(10), 0, dp(3)) })
-        excludedModels.addView(label(
+        excludedModels.addView(excludedDescription(
             "• ICON-D2 — modèle régional à haute résolution (environ 2,1 km), avec des prévisions horaires jusqu'à 48 h. Il avait été jugé le plus intéressant des deux pour une éventuelle étude locale des meilleurs créneaux, mais son apport et sa couverture effective sur Jonchery / le Grand Est devaient encore être vérifiés. Décision prise : ne pas l'intégrer à l'application. À distinguer du modèle ICON Europe (DWD) déjà présent, qui n'est pas ICON-D2.\n\n" +
-            "• ECMWF AIFS — modèle mondial d'environ 28 km, avec une échéance pouvant aller jusqu'à 15 jours. Il est davantage adapté aux tendances à moyen terme qu'à la comparaison locale heure par heure recherchée dans MeteoVerif. Décision prise : ne pas l'intégrer à l'application.",
-            12f, ink
+            "• ECMWF AIFS — modèle mondial d'environ 28 km, avec une échéance pouvant aller jusqu'à 15 jours. Il est davantage adapté aux tendances à moyen terme qu'à la comparaison locale heure par heure recherchée dans MeteoVerif. Décision prise : ne pas l'intégrer à l'application."
         ))
-        pageContent.addView(excludedModels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        pageContent.addView(excludedModels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(0) })
     }
 
     private fun toggleCitySearch() {
@@ -933,7 +1175,8 @@ class MainActivity : Activity() {
         getSharedPreferences("meteo_preferences", MODE_PRIVATE).edit()
             .putString("city", city.displayName()).putLong("geonames_id", city.id)
             .putString("latitude", city.latitude.toString()).putString("longitude", city.longitude.toString())
-            .putString("timezone", city.timezone).putString("country", city.country).apply()
+            .putString("timezone", city.timezone).putString("country", city.country)
+            .remove("vigilance_department_code").remove("vigilance_department_page_slug").apply()
         selectedCity.text = city.displayName()
         cityInput.setText(city.name)
         cityInput.clearFocus()
@@ -942,6 +1185,7 @@ class MainActivity : Activity() {
         searchResults.removeAllViews()
         searchVisible = false
         searchPanel.visibility = View.GONE
+        if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
         refreshWeather(forceRefresh = true)
     }
 
@@ -1204,7 +1448,11 @@ class MainActivity : Activity() {
 
 
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
-        comparisonContainer.addView(sectionTitle("En Bref"))
+        comparisonContainer.addView(sectionTitle("En Bref").apply {
+            // 8 dp below the source-status label + 4 dp title top padding
+            // matches the 12 dp gap below the navigation buttons above it.
+            setPadding(0, dp(4), 0, dp(10))
+        })
 
         fun addHorizonSummary(titleText: String, hours: Long) {
             val end = start.plusSeconds(hours * 3600L)
@@ -1328,7 +1576,7 @@ class MainActivity : Activity() {
             }
             table.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
-        tableRow(listOf("Modèle", "Température\n(min / max)", "Pluie", "Vent max"), header = true)
+        tableRow(listOf("Modèle", "Température\n(min / max)", "Pluie", "Vent\nmax"), header = true)
         sources.forEachIndexed { index, (name, values) ->
             val horizonEnd = start.plusSeconds(24 * 3600L)
             val withinHorizon = values.filter { forecast ->
@@ -1623,11 +1871,14 @@ class MainActivity : Activity() {
                     .putString("longitude", location.longitude.toString())
                     .putString("timezone", java.time.ZoneId.systemDefault().id)
                     .putString("country", "France")
+                    .remove("vigilance_department_code")
+                    .remove("vigilance_department_page_slug")
                     .apply()
                 selectedCity.text = cityName
                 cityInput.setText(cityName.substringBefore(","))
                 searchVisible = false
                 searchPanel.visibility = View.GONE
+                if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 refreshWeather(forceRefresh = true)
             }
         }
@@ -1654,6 +1905,7 @@ class MainActivity : Activity() {
             .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(timestamp))
 
     override fun onDestroy() {
+        disposeVigilanceWebView()
         if (updateReceiverRegistered) {
             try { unregisterReceiver(updateReceiver) } catch (_: IllegalArgumentException) {}
             updateReceiverRegistered = false
