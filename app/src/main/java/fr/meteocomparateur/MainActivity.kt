@@ -360,7 +360,7 @@ class MainActivity : Activity() {
     }
 
     private fun showBestSlots() {
-        updateNavigationSelection("Meilleurs créneaux")
+        updateNavigationSelection("Synthèse")
         comparisonContainer.visibility = View.GONE
         providersContainer.visibility = View.GONE
         bestSlotsContainer.visibility = View.VISIBLE
