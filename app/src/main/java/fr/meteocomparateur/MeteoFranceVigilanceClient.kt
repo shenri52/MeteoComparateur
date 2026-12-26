@@ -11,6 +11,15 @@ internal enum class DepartmentVigilance(val label: String) {
     RED("Rouge")
 }
 
+internal fun meteoFranceWidgetPath(departmentCode: String): String? {
+    if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
+    return when (departmentCode) {
+        "974" -> "vigilance/reunion"
+        "976" -> "vigilance/mayotte"
+        else -> "vigilance-departement/$departmentCode"
+    }
+}
+
 /**
  * Reads the current-day department level from Météo-France's official accessible
  * vigilance page. If the page structure cannot be recognized, returns null rather
