@@ -23,8 +23,6 @@ data class HourlyForecast(
 )
 data class WeatherSnapshot(val hourly: List<HourlyForecast>)
 
-data class Minutely15Forecast(val validAt: Instant, val temperature: Double?, val windKmh: Double?, val precipitationMm: Double?)
-data class Minutely15Snapshot(val forecasts: List<Minutely15Forecast>)
 
 object OpenMeteoClient {
     private const val CACHE_TTL_MS = 20 * 60 * 1000L
@@ -47,96 +45,6 @@ object OpenMeteoClient {
         return fresh
     }
 
-
-    fun fetchMinutely15Cached(context: Context, latitude: Double, longitude: Double, timezone: String, forceRefresh: Boolean = false): Minutely15Snapshot {
-        val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
-        WeatherCachePruner.prune(prefs, "forecast_utc_v2_", "_at", CACHE_TTL_MS, maxEntries = 24)
-        val model = "meteofrance_arome_france_15min"
-        val key = cacheKey(latitude, longitude, timezone, model + "_minutely15")
-        val cached = prefs.getString(key, null)
-        val fetchedAt = prefs.getLong(key + "_at", 0L)
-        if (!forceRefresh && cached != null && System.currentTimeMillis() - fetchedAt in 0L until CACHE_TTL_MS) {
-            val decoded = runCatching { decodeMinutely15(JSONObject(cached)) }.getOrNull()
-            if (decoded != null && decoded.forecasts.isNotEmpty()) return decoded
-            prefs.edit().remove(key).remove(key + "_at").apply()
-        }
-        val fresh = fetchMinutely15(latitude, longitude)
-        prefs.edit().putString(key, encodeMinutely15(fresh).toString())
-            .putLong(key + "_at", System.currentTimeMillis()).apply()
-        return fresh
-    }
-
-    fun lastMinutely15FetchedAt(context: Context, latitude: Double, longitude: Double, timezone: String): Long? {
-        val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
-        return prefs.getLong(cacheKey(latitude, longitude, timezone, "meteofrance_arome_france_15min_minutely15") + "_at", 0L)
-            .takeIf { it > 0L }
-    }
-
-    private fun encodeMinutely15(snapshot: Minutely15Snapshot) = JSONObject().put("minutely_15", JSONArray().apply {
-        snapshot.forecasts.forEach { f ->
-            put(JSONObject().apply {
-                put("validAt", f.validAt.toString())
-                put("temperature", f.temperature ?: JSONObject.NULL)
-                put("wind", f.windKmh ?: JSONObject.NULL)
-                put("precipitation", f.precipitationMm ?: JSONObject.NULL)
-            })
-        }
-    })
-
-    private fun decodeMinutely15(json: JSONObject): Minutely15Snapshot {
-        val array = json.optJSONArray("minutely_15") ?: JSONArray()
-        val forecasts = buildList {
-            for (i in 0 until array.length()) {
-                val item = array.optJSONObject(i) ?: continue
-                val instant = runCatching { Instant.parse(item.getString("validAt")) }.getOrNull() ?: continue
-                val temperature = WeatherValueValidation.finite(item.optDouble("temperature").takeIf { !item.isNull("temperature") })
-                val wind = WeatherValueValidation.nonNegative(item.optDouble("wind").takeIf { !item.isNull("wind") })
-                val rain = WeatherValueValidation.nonNegative(item.optDouble("precipitation").takeIf { !item.isNull("precipitation") })
-                if (temperature != null || wind != null || rain != null) add(Minutely15Forecast(instant, temperature, wind, rain))
-            }
-        }
-        return Minutely15Snapshot(forecasts)
-    }
-
-    private fun fetchMinutely15(latitude: Double, longitude: Double): Minutely15Snapshot {
-        val address = "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=$latitude&longitude=$longitude" +
-            "&minutely_15=temperature_2m,wind_speed_10m,precipitation" +
-            "&models=meteofrance_arome_france_15min&cell_selection=nearest&forecast_minutely_15=25&timezone=UTC&timeformat=unixtime" +
-            "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
-        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "MeteoVerif-Android")
-        }
-        try {
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = BoundedIo.readText(stream, 2L * 1024L * 1024L)
-            if (status !in 200..299) throw IllegalStateException("Open-Meteo AROME 15 min : HTTP $status.")
-            val root = JSONObject(body)
-            val data = root.optJSONObject("minutely_15") ?: throw IllegalStateException("Réponse sans données minutely_15.")
-            val times = data.optJSONArray("time") ?: JSONArray()
-            val temperatures = data.optJSONArray("temperature_2m")
-            val winds = data.optJSONArray("wind_speed_10m")
-            val rains = data.optJSONArray("precipitation")
-            val forecasts = buildList {
-                for (i in 0 until times.length()) {
-                    val instant = runCatching { Instant.ofEpochSecond(times.getLong(i)) }.getOrNull() ?: continue
-                    fun read(array: JSONArray?, validate: (Double?) -> Double?): Double? {
-                        if (array == null || i >= array.length() || array.isNull(i)) return null
-                        return validate(array.optDouble(i))
-                    }
-                    val temperature = read(temperatures, WeatherValueValidation::finite)
-                    val wind = read(winds, WeatherValueValidation::nonNegative)
-                    val rain = read(rains, WeatherValueValidation::nonNegative)
-                    if (temperature != null || wind != null || rain != null) add(Minutely15Forecast(instant, temperature, wind, rain))
-                }
-            }
-            if (forecasts.isEmpty()) throw IllegalStateException("Aucune échéance AROME 15 min exploitable.")
-            return Minutely15Snapshot(forecasts)
-        } finally { connection.disconnect() }
-    }
 
     fun lastFetchedAt(context: Context, latitude: Double, longitude: Double, timezone: String, model: String): Long? {
         val prefs = context.getSharedPreferences("open_meteo_cache", Context.MODE_PRIVATE)
