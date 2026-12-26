@@ -578,7 +578,7 @@ internal fun ForecastCardData.toComfortRiskInput(provider: String): ForecastAsse
         precipitationIntervalSeconds = precipitationIntervalSeconds,
         precipitationProbabilityPercent = precipitationProbabilityForDisplay,
         apparentTemperatureC = feelsLike,
-        weatherDescription = description,
+        weatherDescription = if (provider == "Infoclimat") "Pluie" else description,
         precipitationStartAt = precipitationStartInstant,
         precipitationEndAt = precipitationEndInstant
     )
