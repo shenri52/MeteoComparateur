@@ -41,9 +41,9 @@ object DepartmentLookup {
     internal fun parseDepartmentCode(response: String): String? {
         // Keep this parser independent of Android's org.json implementation so
         // it can be exercised by ordinary local JVM unit tests.
-        val firstObject = Regex("""^\\s*\\[\\s*\\{([^}]*)\\}""")
+        val firstObject = Regex("""^\s*\[\s*\{([^}]*)\}""")
             .find(response)?.groupValues?.getOrNull(1) ?: return null
-        val code = Regex(""""codeDepartement"\\s*:\\s*"([^"]+)"""")
+        val code = Regex(""""codeDepartement"\s*:\s*"([^"]+)"""")
             .find(firstObject)?.groupValues?.getOrNull(1)?.trim() ?: return null
         return code.takeIf { it.matches(Regex("(?:[0-9]{2,3}|2A|2B)")) }
     }
