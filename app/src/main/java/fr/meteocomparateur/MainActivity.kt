@@ -634,7 +634,7 @@ class MainActivity : Activity() {
             windows.take(6).forEach { (window, group) ->
                 val windowCard = card()
                 windowCard.addView(title(
-                    "\${formatDateTime(window.start, timezone)} – \${formatDateTime(window.endExclusive, timezone)}",
+                    "${formatDateTime(window.start, timezone)} – ${formatDateTime(window.endExclusive, timezone)}",
                     13f
                 ).apply { setTextColor(blue) })
                 val scores = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -665,7 +665,7 @@ class MainActivity : Activity() {
                     val officialMaximum = group.mapNotNull { it.officialVigilance }
                         .maxByOrNull { it.ordinal }
                     windowCard.addView(label(
-                        "Plancher officiel Météo-France : \${officialMaximum?.label ?: "indisponible"}.",
+                        "Plancher officiel Météo-France : ${officialMaximum?.label ?: "indisponible"}.",
                         11f, muted
                     ).apply { setPadding(0, dp(6), 0, 0) })
                 }
@@ -693,11 +693,11 @@ class MainActivity : Activity() {
             })
             isolatedSignals.take(4).forEach { hour ->
                 val details = listOfNotNull(
-                    hour.comfort?.takeIf { it.rank >= 3 }?.let { "Confort \${it.rank} · \${it.label}" },
-                    hour.risk?.takeIf { it.rank >= 3 }?.let { "Risque \${it.rank} · \${it.label}" }
+                    hour.comfort?.takeIf { it.rank >= 3 }?.let { "Confort ${it.rank} · ${it.label}" },
+                    hour.risk?.takeIf { it.rank >= 3 }?.let { "Risque ${it.rank} · ${it.label}" }
                 ).joinToString(" / ")
                 panel.addView(label(
-                    "\${formatDateTime(hour.validAt, timezone)} · $details",
+                    "${formatDateTime(hour.validAt, timezone)} · $details",
                     11f, muted
                 ).apply { setPadding(0, 0, 0, dp(3)) })
             }
