@@ -98,6 +98,9 @@ internal object MeteoFranceVigilanceClient {
             codePattern.containsMatchIn(red) -> DepartmentVigilance.RED
             codePattern.containsMatchIn(orange) -> DepartmentVigilance.ORANGE
             codePattern.containsMatchIn(yellow) -> DepartmentVigilance.YELLOW
+            // The accessible page has a separate overseas section; do not infer green
+            // for an overseas department that is absent from the mainland lists.
+            departmentCode.toIntOrNull()?.let { it >= 971 } == true -> null
             else -> DepartmentVigilance.GREEN
         }
     }
