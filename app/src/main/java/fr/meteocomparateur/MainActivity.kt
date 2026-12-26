@@ -648,7 +648,7 @@ class MainActivity : Activity() {
                 12f, muted
             ).apply { setPadding(0, 0, 0, dp(6)) })
         } else {
-            windows.take(6).forEach { (window, group) ->
+            windows.forEach { (window, group) ->
                 val windowCard = card()
                 windowCard.addView(title(
                     "${formatDateTime(window.start, timezone)} – ${formatDateTime(window.endExclusive, timezone)}",
