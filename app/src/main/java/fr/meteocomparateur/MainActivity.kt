@@ -312,9 +312,17 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        vigilanceWebView?.resumeTimers()
+        vigilanceWebView?.onResume()
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
         installPendingUpdateIfAllowed()
         maybeCheckForUpdates()
+    }
+
+    override fun onPause() {
+        vigilanceWebView?.onPause()
+        vigilanceWebView?.pauseTimers()
+        super.onPause()
     }
 
     @Suppress("DEPRECATION")
