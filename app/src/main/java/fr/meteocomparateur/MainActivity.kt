@@ -880,6 +880,12 @@ class MainActivity : Activity() {
             "• AROME France HD à pas de 15 minutes — variante plus fine, mais sans vent à 10 m. Elle ne permettait donc pas de comparer ensemble température, précipitations et vent.",
             12f, ink
         ))
+        excludedModels.addView(label("Modèles étudiés mais non retenus", 13f, blue, true).apply { setPadding(0, dp(10), 0, dp(3)) })
+        excludedModels.addView(label(
+            "• ICON-D2 — modèle régional à haute résolution (environ 2,1 km), avec des prévisions horaires jusqu'à 48 h. Il avait été jugé le plus intéressant des deux pour une éventuelle étude locale des meilleurs créneaux, mais son apport et sa couverture effective sur Jonchery / le Grand Est devaient encore être vérifiés. Décision prise : ne pas l'intégrer à l'application. À distinguer du modèle ICON Europe (DWD) déjà présent, qui n'est pas ICON-D2.\n\n" +
+            "• ECMWF AIFS — modèle mondial d'environ 28 km, avec une échéance pouvant aller jusqu'à 15 jours. Il est davantage adapté aux tendances à moyen terme qu'à la comparaison locale heure par heure recherchée dans MeteoVerif. Décision prise : ne pas l'intégrer à l'application.",
+            12f, ink
+        ))
         pageContent.addView(excludedModels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
     }
 
