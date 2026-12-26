@@ -375,6 +375,63 @@ class MainActivity : Activity() {
     }
 
 
+    private fun updateOfficialVigilanceButton(
+        departmentCode: String,
+        button: Button,
+        prefs: android.content.SharedPreferences
+    ) {
+        val now = System.currentTimeMillis()
+        val cachedCode = prefs.getString("vigilance_level_department_code", null)
+        val cachedLevel = prefs.getString("vigilance_current_day_level", null)
+            ?.let { runCatching { DepartmentVigilance.valueOf(it) }.getOrNull() }
+        val cachedAt = prefs.getLong("vigilance_current_day_checked_at", 0L)
+
+        if (cachedCode == departmentCode && cachedLevel != null &&
+            now - cachedAt in 0..15L * 60L * 1000L
+        ) {
+            applyOfficialVigilanceButton(button, departmentCode, cachedLevel)
+            return
+        }
+
+        worker.execute {
+            val level = runCatching {
+                MeteoFranceVigilanceClient.fetchCurrentDayLevel(departmentCode)
+            }.getOrNull()
+            mainHandler.post {
+                if (isFinishing || isDestroyed ||
+                    prefs.getString("vigilance_department_code", null) != departmentCode ||
+                    button.parent == null
+                ) return@post
+
+                if (level != null) {
+                    prefs.edit()
+                        .putString("vigilance_level_department_code", departmentCode)
+                        .putString("vigilance_current_day_level", level.name)
+                        .putLong("vigilance_current_day_checked_at", System.currentTimeMillis())
+                        .apply()
+                    applyOfficialVigilanceButton(button, departmentCode, level)
+                }
+            }
+        }
+    }
+
+    private fun applyOfficialVigilanceButton(
+        button: Button,
+        departmentCode: String,
+        level: DepartmentVigilance
+    ) {
+        val backgroundColor = when (level) {
+            DepartmentVigilance.GREEN -> Color.rgb(0, 145, 75)
+            DepartmentVigilance.YELLOW -> Color.rgb(255, 220, 0)
+            DepartmentVigilance.ORANGE -> Color.rgb(239, 125, 0)
+            DepartmentVigilance.RED -> Color.rgb(205, 25, 45)
+        }
+        val foregroundColor = if (level == DepartmentVigilance.YELLOW) ink else Color.WHITE
+        button.text = "Vigilance officielle : ${level.label} · département $departmentCode"
+        button.setTextColor(foregroundColor)
+        button.background = rounded(backgroundColor, 12)
+    }
+
     private fun addOfficialVigilanceCard() {
         val panel = card()
         panel.addView(title("Vigilance officielle - Météo-France", 15f).apply {
@@ -457,7 +514,7 @@ class MainActivity : Activity() {
             vigilanceWebView = webView
             panel.addView(webView, LinearLayout.LayoutParams(-1, dp(142)))
 
-            panel.addView(Button(this).apply {
+            val vigilanceButton = Button(this).apply {
                 text = "Ouvrir la vigilance officielle du département $departmentCode"
                 isAllCaps = false
                 textSize = 13f
@@ -474,10 +531,14 @@ class MainActivity : Activity() {
                         ).show()
                     }
                 }
-            }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+            }
+            panel.addView(vigilanceButton, LinearLayout.LayoutParams(-1, dp(44)).apply {
+                topMargin = dp(8)
+            })
+            updateOfficialVigilanceButton(departmentCode, vigilanceButton, prefs)
 
             panel.addView(label(
-                "Vignette officielle actualisée automatiquement par Météo-France. Les niveaux affichés ici sont distincts des évaluations de risque de MeteoVerif.",
+                "Vignette officielle actualisée automatiquement. La couleur du bouton reprend le niveau départemental maximal annoncé pour aujourd'hui par Météo-France ; si ce niveau ne peut pas être vérifié, le bouton conserve une couleur neutre. Les niveaux officiels restent distincts des évaluations de risque de MeteoVerif.",
                 10f, muted
             ).apply { setPadding(0, dp(6), 0, 0) })
         }
