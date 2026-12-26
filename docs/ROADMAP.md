@@ -4,86 +4,66 @@ Mise à jour : 26 décembre 2026.
 
 Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leurs APK sont conservés dans l'historique.
 
-## Reste à faire — MeteoVerif
+## Reste à faire
 
-### Version 0.18.6 en préparation
-- Finaliser puis intégrer la méthode Confort/Risque sur les prochaines 24 heures.
-- Effectuer un seul cycle de tests complet sur le téléphone HONOR après intégration de toutes les évolutions.
+### Version 0.18.6 en préparation — versionCode 45
+- Finaliser et valider la spécification Confort/Risque.
+- Implémenter la méthode validée, sans modifier l'algorithme actuel avant la réussite des tests.
+- Effectuer la revue complète, les contrôles CI/sécurité et les compilations Debug/Release.
+- Faire un seul cycle de test final sur le téléphone HONOR, après intégration de toutes les évolutions.
 - Publier la Release 0.18.6 après validation finale.
 
-## Évolution à terminer — Meilleurs créneaux
+## Évolution à terminer — Confort / Risque
 
 L'algorithme actuel reste strictement inchangé jusqu'à validation complète de la nouvelle méthode. AROME 15 min est retiré de l'application et ne participe plus à aucun calcul.
 
-La nouvelle méthode devra couvrir les prochaines 24 heures et distinguer, pour chaque créneau continu d'au moins deux heures, deux évaluations indépendantes :
-
+La méthode couvre les prochaines 24 heures et distingue, pour chaque créneau continu d'au moins deux heures, deux évaluations indépendantes :
 1. **Confort** : quatre niveaux, de « Très favorable » à « Déconseillé ».
 2. **Risque** : quatre niveaux, de « Très faible » à « Très élevé ».
 
-### Règles de prudence impératives
+La spécification détaillée est dans [docs/METHODE_CONFORT_RISQUE.md](METHODE_CONFORT_RISQUE.md). Elle documente maintenant les repères de vent, Humidex, Windchill et intensité de pluie, leurs limites, les définitions variables selon les fournisseurs et les tests obligatoires. Ces repères MeteoVerif ne sont pas des seuils officiels français et doivent encore être vérifiés par des cas de test avant toute activation.
 
-- **Incertitude ou désaccord entre modèles :** retenir le niveau de confort le moins favorable et le niveau de risque le plus élevé parmi les signaux crédibles. Une donnée manquante ne vaut jamais absence de danger.
-- **Plancher Météo-France :** le niveau de risque MeteoVerif ne doit jamais être inférieur au niveau correspondant à la vigilance officielle Météo-France applicable. Il peut être égal — c'est parfaitement acceptable — ou supérieur si les prévisions multi-modèles et les conditions horaires le justifient. Si le risque calculé par MeteoVerif est inférieur, il est relevé au minimum au niveau de la vigilance officielle.
-- **Vigilance officielle indisponible :** ne pas inventer de niveau Météo-France et ne pas assimiler une absence de donnée à une vigilance verte ; afficher l'indisponibilité et calculer le risque à partir des informations météo disponibles, avec prudence.
-- **Aucun masquage par moyenne :** un signal dangereux crédible d'un modèle ne doit pas être effacé par la moyenne des autres.
-- **Séparation confort/risque :** un bon confort ne peut jamais compenser un risque important ou élevé.
+### Règles impératives
 
-La correspondance est directe : **vert → risque 1 (Très faible), jaune → risque 2 (Modéré), orange → risque 3 (Élevé), rouge → risque 4 (Très élevé)**. Le niveau départemental maximal officiel du jour constitue donc le plancher du risque affiché pour les créneaux de cette journée : le risque MeteoVerif peut être égal ou supérieur, jamais inférieur. Cette règle est volontairement prudente ; la vigilance officielle est départementale et peut concerner des phénomènes précis, elle ne fournit pas une prévision horaire locale. Les explications devront donc distinguer clairement le niveau officiel départemental du risque météo estimé pour chaque créneau.
+- **Prudence :** en cas de doute ou de désaccord, retenir séparément le confort le moins favorable et le risque le plus élevé. Une donnée manquante ne vaut jamais absence de danger.
+- **Plancher Météo-France :** le risque MeteoVerif doit être égal ou supérieur à la vigilance officielle applicable. L'égalité est autorisée ; le risque ne peut jamais être inférieur.
+- **Vigilance officielle indisponible :** afficher « Risque non évaluable — vigilance officielle indisponible » et ne montrer aucun niveau de risque numérique. Ne jamais supposer le vert ni calculer un niveau chiffré qui pourrait être inférieur à la vigilance réelle.
+- **Pas de moyenne rassurante :** un signal dangereux crédible d'un modèle ne doit pas être effacé par la moyenne des autres.
+- **Séparation :** un bon confort ne peut jamais compenser un risque important ou élevé.
+- **Date locale :** utiliser la vigilance du bon jour pour chaque heure. Si la fenêtre traverse minuit, récupérer séparément la vigilance d'aujourd'hui et celle de demain ; ne pas prolonger automatiquement le bulletin du jour.
+- **Durée :** confort évalué sur des périodes continues d'au moins deux heures ; un phénomène dangereux bref peut néanmoins relever le risque du créneau concerné.
 
-
-
-### Pourquoi le plancher Météo-France est obligatoire
-
-MeteoVerif agrège des prévisions numériques automatisées et ne dispose d'aucune relecture ni validation par un prévisionniste humain. La concordance de plusieurs modèles ne remplace donc pas une expertise météorologique humaine. À l'inverse, Météo-France indique que ses niveaux de Vigilance sont déterminés de manière collégiale par ses prévisionnistes, qui croisent les modèles, les scénarios et la sensibilité locale des territoires. Le plancher officiel est ainsi une règle de sécurité non négociable, et non un simple indicateur à afficher.
-
-**Conséquence technique :** le niveau de vigilance applicable doit être recherché pour la date locale de chaque heure évaluée. La méthode couvre 24 heures et peut franchir minuit : le niveau d'aujourd'hui ne doit pas être réutilisé automatiquement pour demain. Le client actuel ne lit que le bulletin du jour ; il devra être étendu pour extraire séparément le niveau de demain.
-
-Si le niveau officiel correspondant à la date et au département ne peut pas être déterminé de façon fiable, MeteoVerif ne doit ni supposer le vert ni afficher un niveau de risque numérique qui pourrait être inférieur à la vigilance réelle. Le risque devra être signalé comme **non évaluable faute de référence officielle**, jusqu'à obtention d'une donnée exploitable. Les autres informations météo pourront rester visibles, avec une explication claire.
+Correspondance du plancher officiel : **vert → risque 1, jaune → risque 2, orange → risque 3, rouge → risque 4**. Le niveau départemental officiel n'est pas une prévision horaire locale : l'interface devra distinguer clairement la vigilance officielle du risque estimé par MeteoVerif.
 
 ### Données météo actuellement disponibles
 
 | Source / modèle | Température | Ressenti | Humidité | Vent moyen | Rafales | Pluie | Limite connue |
 |---|---:|---:|---:|---:|---:|---:|---|
-| AROME HD | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle Météo-France distribué par Open-Meteo |
-| ARPEGE Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle Météo-France distinct d'AROME |
-| DWD ICON Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle DWD distribué par Open-Meteo |
-| UKMO Global | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Modèle UK Met Office distribué par Open-Meteo |
-| MET Norway / ECMWF HRES | Oui | Non fourni dans l'intégration | Oui | Oui | Oui | Quantité par échéance | Pas de probabilité de pluie dans l'intégration actuelle |
-| Infoclimat / GFS | Oui | Non | Oui | Oui | Non fourni | Cumul sur 3 h | Ne pas répartir artificiellement le cumul sur les heures |
+| AROME HD | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Météo-France via Open-Meteo |
+| ARPEGE Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | Météo-France via Open-Meteo |
+| DWD ICON Europe | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | DWD via Open-Meteo |
+| UKMO Global | Oui | Oui | Oui | Oui | Oui | Horaire + probabilité | UK Met Office via Open-Meteo |
+| MET Norway / ECMWF HRES | Oui | Non dans l'intégration | Oui | Oui | Oui | Par période | Pas de probabilité de pluie dans l'intégration actuelle |
+| Infoclimat / GFS | Oui | Non | Oui | Oui | Non dans l'intégration | Cumul sur 3 h | Ne pas répartir artificiellement le cumul |
 
-Les sources ne doivent pas être comptées comme six votes indépendants sans nuance : AROME et ARPEGE sont deux modèles de Météo-France ; MET Norway distribue ici ECMWF HRES ; Infoclimat fournit GFS avec une granularité de pluie différente. La méthode doit conserver l'identité du modèle et la disponibilité de chaque variable, sans créer de consensus artificiel.
+Les sources ne sont pas six votes indépendants : AROME et ARPEGE sont deux modèles de Météo-France ; MET Norway distribue ici ECMWF HRES ; Infoclimat fournit GFS avec une granularité de pluie différente. La méthode doit conserver l'identité du modèle et la disponibilité de chaque variable.
 
-### Phénomènes à intégrer
+## Modification à contrôler lors du test final
 
-- **Vent :** évaluer séparément vent moyen et rafales, avec seuils d'inconfort et de risque.
-- **Température :** chaleur, froid, température ressentie et durée d'exposition.
-- **Pluie :** distinguer pluie faible, moyenne et forte selon l'intensité, le cumul et la durée.
-- **Méthode :** s'inspirer des principes de Météo-France et les adapter aux prévisions multi-modèles, sans présenter les estimations de MeteoVerif comme une vigilance officielle.
+### Contrôles effectués par l'assistant avant le test HONOR
+- Tests unitaires de tous les seuils, bornes et transitions.
+- Vérification des divergences entre modèles, des données manquantes et des variables de définition différente.
+- Vérification du plancher Météo-France, du changement de date locale et du comportement sans vigilance officielle.
+- Vérification des intervalles de pluie et de l'absence de ventilation artificielle des cumuls.
+- Revue complète du code, CI, audit des dépendances, scan de secrets et compilations Debug/Release.
 
-### Validation avant remplacement
-
-- Définir les seuils chiffrés et les règles de combinaison.
-- Tester les règles sur des situations réelles, y compris les désaccords entre modèles, les données manquantes et les vigilances officielles.
-- Vérifier que le risque final respecte toujours le plancher Météo-France, sans jamais être inférieur ; l'égalité est autorisée.
-- Ne remplacer l'algorithme actuel qu'après validation de l'ensemble des tests.
-
-## Modifications à contrôler lors du test final
-
-### Contrôles à effectuer par l'assistant
-
-- Effectuer la revue complète du code final et vérifier les tests Kotlin/Python, les compilations Debug/Release, l'audit des dépendances et le scan complet des secrets.
-- Vérifier les seuils, les combinaisons multi-modèles, les données manquantes et la règle impérative du plancher Météo-France (risque égal ou supérieur, jamais inférieur).
-- Vérifier que l'indisponibilité de la vigilance officielle n'est jamais interprétée comme un niveau vert.
-- Vérifier que l'ancien algorithme reste inchangé jusqu'à validation et que la nouvelle méthode n'est activée qu'après réussite des tests.
-
-### Contrôles à effectuer par toi sur le téléphone HONOR
-
-- **Résumé :** vérifier l'espacement entre l'état des sources et « En Bref ».
-- **Évolution sur 24 h :** vérifier que « Vent / max » est affiché sur deux lignes, sans déformation.
-- **À propos :** vérifier le titre « Modèles et sources écartés » et la justification des paragraphes.
-- **Vigilance officielle :** vérifier que la vignette et la page ouverte correspondent au département de la ville sélectionnée ; changer de ville pour vérifier le recalcul ; comparer le niveau et la couleur au site officiel ; vérifier le comportement neutre en cas d'indisponibilité.
-- **Confort/Risque :** vérifier les deux cartes distinctes, les quatre niveaux numérotés et libellés, les explications, les créneaux d'au moins deux heures et la prise en compte du vent, des rafales, de la température, du ressenti et de la pluie.
-- **Plancher Météo-France :** vérifier qu'aucun créneau n'affiche un risque inférieur au niveau officiel applicable ; un risque égal est accepté et un risque supérieur reste possible.
+### Contrôles à effectuer sur le téléphone HONOR, une seule fois à la fin
+- **Résumé :** espacement entre l'état des sources et « En Bref ».
+- **Évolution sur 24 h :** « Vent max » affiché sur deux lignes, sans déformation.
+- **À propos :** titre « Modèles et sources écartés » et justification des paragraphes.
+- **Vigilance officielle :** vignette et page correspondant au département de la ville sélectionnée ; changement de ville ; comparaison avec le site officiel ; comportement en cas d'indisponibilité.
+- **Confort/Risque :** deux cartes distinctes, quatre niveaux numérotés et libellés, explications et créneaux d'au moins deux heures.
+- **Plancher officiel :** aucun risque inférieur à la vigilance applicable ; risque égal accepté.
 
 ## Dernière Release publiée
 
