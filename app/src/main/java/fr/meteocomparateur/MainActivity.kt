@@ -79,6 +79,7 @@ class MainActivity : Activity() {
     private var refreshInProgress = false
     private var departmentLookupInProgress = false
     private var vigilanceWebView: WebView? = null
+    private var vigilanceReloadOnResume = false
     private var firstResume = true
     private var searchVisible = false
     private var updateReceiverRegistered = false
@@ -312,16 +313,26 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        vigilanceWebView?.resumeTimers()
-        vigilanceWebView?.onResume()
+        vigilanceWebView?.let { webView ->
+            webView.resumeTimers()
+            webView.onResume()
+            if (vigilanceReloadOnResume) {
+                vigilanceReloadOnResume = false
+                webView.reload()
+            }
+        }
         if (firstResume) firstResume = false else if (::providersContainer.isInitialized) refreshWeather()
         installPendingUpdateIfAllowed()
         maybeCheckForUpdates()
     }
 
     override fun onPause() {
-        vigilanceWebView?.onPause()
-        vigilanceWebView?.pauseTimers()
+        vigilanceWebView?.let { webView ->
+            webView.stopLoading()
+            vigilanceReloadOnResume = true
+            webView.onPause()
+            webView.pauseTimers()
+        }
         super.onPause()
     }
 
@@ -393,6 +404,7 @@ class MainActivity : Activity() {
             runCatching { webView.destroy() }
         }
         vigilanceWebView = null
+        vigilanceReloadOnResume = false
     }
 
     private fun updateOfficialVigilanceButton(
