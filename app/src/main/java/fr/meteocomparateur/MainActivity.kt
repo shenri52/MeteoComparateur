@@ -1079,27 +1079,30 @@ class MainActivity : Activity() {
         }
         displaySource(sourceRows.first().first().first, sourceRows.first().first().second)
 
+        pageContent.addView(sectionTitle("Modèles et sources écartés"))
         val excludedModels = card()
-        excludedModels.addView(title("Modèles et sources écartés", 15f).apply { setTextColor(blue) })
-        excludedModels.addView(label("Abandonnés", 13f, blue, true).apply { setPadding(0, dp(8), 0, dp(3)) })
-        excludedModels.addView(label(
+        fun excludedDescription(value: String) = justifiedLabel(value, 12f, ink).apply {
+            setHorizontallyScrolling(false)
+            maxLines = Int.MAX_VALUE
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+        }
+        excludedModels.addView(label("Abandonnés", 13f, blue, true).apply { setPadding(0, dp(2), 0, dp(3)) })
+        excludedModels.addView(excludedDescription(
             "• Plein Champ — aucune API publique documentée utilisable gratuitement identifiée ; les données passent par Meteomatics, avec accès professionnel et conditions tarifaires.\n\n" +
             "• Météociel — aucune API officielle publique identifiée ; l'intégration envisagée reposait sur une extraction HTML non officielle, fragile et dépendante d'un projet communautaire.\n\n" +
-            "• AROME France 15 min (standard) — tests Open-Meteo répétés avec température et précipitations à null, y compris sur les échéances passées ; seul le vent était partiellement renseigné. Les données ne permettaient pas une comparaison complète.",
-            12f, ink
+            "• AROME France 15 min (standard) — tests Open-Meteo répétés avec température et précipitations à null, y compris sur les échéances passées ; seul le vent était partiellement renseigné. Les données ne permettaient pas une comparaison complète."
         ).apply { setPadding(0, 0, 0, dp(6)) })
         excludedModels.addView(label("Variante non retenue", 13f, blue, true).apply { setPadding(0, dp(6), 0, dp(3)) })
-        excludedModels.addView(label(
-            "• AROME France HD à pas de 15 minutes — variante plus fine, mais sans vent à 10 m. Elle ne permettait donc pas de comparer ensemble température, précipitations et vent.",
-            12f, ink
+        excludedModels.addView(excludedDescription(
+            "• AROME France HD à pas de 15 minutes — variante plus fine, mais sans vent à 10 m. Elle ne permettait donc pas de comparer ensemble température, précipitations et vent."
         ))
         excludedModels.addView(label("Modèles étudiés mais non retenus", 13f, blue, true).apply { setPadding(0, dp(10), 0, dp(3)) })
-        excludedModels.addView(label(
+        excludedModels.addView(excludedDescription(
             "• ICON-D2 — modèle régional à haute résolution (environ 2,1 km), avec des prévisions horaires jusqu'à 48 h. Il avait été jugé le plus intéressant des deux pour une éventuelle étude locale des meilleurs créneaux, mais son apport et sa couverture effective sur Jonchery / le Grand Est devaient encore être vérifiés. Décision prise : ne pas l'intégrer à l'application. À distinguer du modèle ICON Europe (DWD) déjà présent, qui n'est pas ICON-D2.\n\n" +
-            "• ECMWF AIFS — modèle mondial d'environ 28 km, avec une échéance pouvant aller jusqu'à 15 jours. Il est davantage adapté aux tendances à moyen terme qu'à la comparaison locale heure par heure recherchée dans MeteoVerif. Décision prise : ne pas l'intégrer à l'application.",
-            12f, ink
+            "• ECMWF AIFS — modèle mondial d'environ 28 km, avec une échéance pouvant aller jusqu'à 15 jours. Il est davantage adapté aux tendances à moyen terme qu'à la comparaison locale heure par heure recherchée dans MeteoVerif. Décision prise : ne pas l'intégrer à l'application."
         ))
-        pageContent.addView(excludedModels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        pageContent.addView(excludedModels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(0) })
     }
 
     private fun toggleCitySearch() {
@@ -1419,7 +1422,9 @@ class MainActivity : Activity() {
 
 
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
-        comparisonContainer.addView(sectionTitle("En Bref"))
+        comparisonContainer.addView(sectionTitle("En Bref").apply {
+            setPadding(0, dp(8), 0, dp(10))
+        })
 
         fun addHorizonSummary(titleText: String, hours: Long) {
             val end = start.plusSeconds(hours * 3600L)
@@ -1543,7 +1548,7 @@ class MainActivity : Activity() {
             }
             table.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
-        tableRow(listOf("Modèle", "Température\n(min / max)", "Pluie", "Vent max"), header = true)
+        tableRow(listOf("Modèle", "Température\n(min / max)", "Pluie", "Vent\nmax"), header = true)
         sources.forEachIndexed { index, (name, values) ->
             val horizonEnd = start.plusSeconds(24 * 3600L)
             val withinHorizon = values.filter { forecast ->
