@@ -996,7 +996,6 @@ class MainActivity : Activity() {
                     val intervalStart = ordered.first().validAt.minusSeconds(900L)
                     val intervalEnd = ordered.last().validAt
                     val hour = intervalEnd.truncatedTo(java.time.temporal.ChronoUnit.HOURS)
-                        .let { if (intervalEnd != it) it.plusSeconds(3600L) else it }
                     ForecastCardData(
                         formatHour(hour, timezone),
                         temperatures.takeIf { it.isNotEmpty() }?.average(),
