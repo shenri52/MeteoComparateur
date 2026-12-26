@@ -28,7 +28,7 @@ La nouvelle méthode devra couvrir les prochaines 24 heures et distinguer, pour 
 - **Aucun masquage par moyenne :** un signal dangereux crédible d'un modèle ne doit pas être effacé par la moyenne des autres.
 - **Séparation confort/risque :** un bon confort ne peut jamais compenser un risque important ou élevé.
 
-La correspondance précise entre les quatre niveaux de vigilance Météo-France (vert, jaune, orange, rouge) et les quatre niveaux de risque MeteoVerif devra être explicitée et testée. La vigilance officielle est départementale et peut concerner des phénomènes précis ; son application aux créneaux horaires devra conserver cette portée et ne pas prétendre à une précision locale que la source officielle ne fournit pas.
+La correspondance est directe : **vert → risque 1 (Très faible), jaune → risque 2 (Modéré), orange → risque 3 (Élevé), rouge → risque 4 (Très élevé)**. Le niveau départemental maximal officiel du jour constitue donc le plancher du risque affiché pour les créneaux de cette journée : le risque MeteoVerif peut être égal ou supérieur, jamais inférieur. Cette règle est volontairement prudente ; la vigilance officielle est départementale et peut concerner des phénomènes précis, elle ne fournit pas une prévision horaire locale. Les explications devront donc distinguer clairement le niveau officiel départemental du risque météo estimé pour chaque créneau.
 
 ### Phénomènes à intégrer
 
