@@ -66,14 +66,15 @@ class MeteoFranceVigilanceClientTest {
             DepartmentVigilance.GREEN,
             MeteoFranceVigilanceClient.parseCurrentDayLevel(
                 page(redTomorrow = "Ariège (09)", yellowTomorrow = "Haute-Marne (52)"),
-                "52"
+                "52",
+                LocalDate.of(2026, 12, 26)
             )
         )
     }
 
     @Test
     fun doesNotInferGreenForOverseasDepartmentsOutsideTheMainlandLists() {
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "974"))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "974", LocalDate.of(2026, 12, 26)))
     }
 
     @Test
@@ -87,7 +88,7 @@ class MeteoFranceVigilanceClientTest {
     @Test
     fun returnsNullWhenPageCannotBeReliablyParsed() {
         assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel("Page indisponible", "52", LocalDate.of(2026, 12, 26)))
-        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "XX"))
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page(), "XX", LocalDate.of(2026, 12, 26)))
     }
     @Test
     fun parsesTodayAndTomorrowIndependently() {
