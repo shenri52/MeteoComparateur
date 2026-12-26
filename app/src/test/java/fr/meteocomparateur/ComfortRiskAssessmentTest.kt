@@ -509,11 +509,12 @@ class ComfortRiskAssessmentTest {
     fun unknownPrecipitationTypeKeepsTheRainSignalButMarksItIncomplete() {
         val assessment = ComfortRiskAssessment.assessModel(
             input(
-                precipitationMm = 5.0,
+                precipitationMm = 0.2,
                 weatherDescription = "Ciel couvert"
             )
         )
         assertEquals(RiskLevel.MODERATE, assessment.rain.risk)
+        assertEquals(ComfortLevel.UNFAVORABLE, assessment.rain.comfort)
         assertTrue(assessment.rain.incomplete)
     }
 
