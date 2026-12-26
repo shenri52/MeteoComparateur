@@ -1,0 +1,44 @@
+package fr.meteocomparateur
+
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/**
+ * Resolves the French administrative department containing the selected coordinates.
+ * The Open-Meteo geocoder's admin1 field is a region, not a department, so it must
+ * not be used to construct the Météo-France vigilance URL.
+ */
+object DepartmentLookup {
+    fun findDepartmentCode(latitude: Double, longitude: Double): String? {
+        if (!latitude.isFinite() || !longitude.isFinite()) return null
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
+
+        val coordinates = String.format(Locale.US, "lat=%.6f&lon=%.6f", latitude, longitude)
+        val address = "https://geo.api.gouv.fr/communes?$coordinates&fields=code,codeDepartement&format=json"
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10000
+            readTimeout = 10000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "MeteoVerif-Android")
+        }
+
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = BoundedIo.readText(stream, 512L * 1024L)
+            if (status !in 200..299) {
+                throw IllegalStateException("Le service géographique a répondu HTTP $status.")
+            }
+
+            val communes = JSONArray(body)
+            val commune = communes.optJSONObject(0) ?: return null
+            val code = commune.optString("codeDepartement").trim()
+            return code.takeIf { it.matches(Regex("(?:[0-9]{2,3}|2A|2B)")) }
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
