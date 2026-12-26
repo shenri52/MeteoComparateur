@@ -120,7 +120,7 @@ T est la température de l'air en °C ; V est la vitesse du vent à 10 m en km/h
 
 | Niveau de risque | Windchill |
 |---|---:|
-| 1 — faible | 0 à −9 |
+| 1 — faible | −9 et plus |
 | 2 — modéré | −10 à −27 |
 | 3 — élevé | −28 à −39 |
 | 4 — très élevé ou plus | −40 et moins |
