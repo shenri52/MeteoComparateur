@@ -74,12 +74,15 @@ internal object MeteoFranceVigilanceClient {
             "Définition de la vigilance jaune"
         ) ?: return null
 
-        val yellowMarkers = listOf(
-            today.indexOf("départements en jaune", ignoreCase = true),
-            today.indexOf("définition de la vigilance jaune", ignoreCase = true),
-            today.indexOf("nom des départements en vigilance jaune", ignoreCase = true)
-        ).filter { it >= 0 }
-        val yellowStart = yellowMarkers.minOrNull() ?: return null
+        val yellowCountStart = Regex(
+            "\\b[0-9]+\\s+départements?\\s+en\\s+jaune\\b",
+            RegexOption.IGNORE_CASE
+        ).find(today)?.range?.first
+        val yellowListStart = today.indexOf(
+            "nom des départements en vigilance jaune",
+            ignoreCase = true
+        ).takeIf { it >= 0 }
+        val yellowStart = listOfNotNull(yellowCountStart, yellowListStart).minOrNull() ?: return null
         val yellow = today.substring(yellowStart)
 
         return when {
