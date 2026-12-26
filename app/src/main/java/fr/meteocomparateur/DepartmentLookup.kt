@@ -33,12 +33,16 @@ object DepartmentLookup {
                 throw IllegalStateException("Le service géographique a répondu HTTP $status.")
             }
 
-            val communes = JSONArray(body)
-            val commune = communes.optJSONObject(0) ?: return null
-            val code = commune.optString("codeDepartement").trim()
-            return code.takeIf { it.matches(Regex("(?:[0-9]{2,3}|2A|2B)")) }
+            return parseDepartmentCode(body)
         } finally {
             connection.disconnect()
         }
+    }
+
+    internal fun parseDepartmentCode(response: String): String? {
+        val communes = JSONArray(response)
+        val commune = communes.optJSONObject(0) ?: return null
+        val code = commune.optString("codeDepartement").trim()
+        return code.takeIf { it.matches(Regex("(?:[0-9]{2,3}|2A|2B)")) }
     }
 }
