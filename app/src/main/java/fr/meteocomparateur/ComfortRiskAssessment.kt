@@ -496,7 +496,8 @@ internal object ComfortRiskAssessment {
             "verglaçante" in text || "verglas" in text || "freezing rain" in text ||
                 "freezing drizzle" in text -> PrecipitationKind.FREEZING_RAIN
             ("neige" in text || "snow" in text) &&
-                ("pluie" in text || "rain" in text || "bruine" in text) -> PrecipitationKind.MIXED
+                ("pluie" in text || "rain" in text || "bruine" in text ||
+                    "averse" in text || "drizzle" in text || "shower" in text) -> PrecipitationKind.MIXED
             "grêle" in text || "grele" in text || "grésil" in text ||
                 "hail" in text -> PrecipitationKind.HAIL
             "orage" in text || "thunder" in text -> PrecipitationKind.THUNDERSTORM
@@ -513,7 +514,8 @@ internal object ComfortRiskAssessment {
 
         val signals = mutableListOf<PhenomenonAssessment>()
         val hasSnow = "neige" in text || "snow" in text
-        val hasRain = "pluie" in text || "rain" in text || "bruine" in text
+        val hasRain = "pluie" in text || "rain" in text || "bruine" in text ||
+            "averse" in text || "drizzle" in text || "shower" in text
         val hasFreezing = "verglaçante" in text || "verglas" in text ||
             "freezing rain" in text || "freezing drizzle" in text
         val hasHail = "grêle" in text || "grele" in text || "grésil" in text || "hail" in text
