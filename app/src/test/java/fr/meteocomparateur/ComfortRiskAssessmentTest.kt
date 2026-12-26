@@ -477,7 +477,7 @@ class ComfortRiskAssessmentTest {
         )
         assertEquals(RiskLevel.VERY_HIGH, assessment.phenomena.risk)
         assertEquals(RiskLevel.VERY_HIGH, assessment.risk)
-        assertNull(assessment.phenomena.comfort?.let { null })
+        assertEquals(ComfortLevel.DISCOURAGED, assessment.phenomena.comfort)
     }
 
     @Test
