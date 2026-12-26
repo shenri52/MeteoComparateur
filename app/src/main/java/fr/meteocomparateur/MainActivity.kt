@@ -1213,13 +1213,13 @@ class MainActivity : Activity() {
                     if (hours != 6L) emptyList()
                     else forecasts.filter { forecast ->
                         val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
-                        instant != null && !instant.isBefore(start) && !instant.isAfter(end) &&
+                        instant != null && instant.isAfter(start) && !instant.isAfter(end) &&
                             (forecast.temperature != null || forecast.windKmh != null || forecast.precipitationMmValidated != null)
                     }.take(6)
                 } else {
                     forecasts.filter { forecast ->
                         val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
-                        instant != null && !instant.isBefore(start) && instant.isBefore(end)
+                        instant != null && instant.isAfter(start) && !instant.isAfter(end)
                     }
                 }
                 name to selected
