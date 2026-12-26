@@ -492,18 +492,20 @@ internal object ComfortRiskAssessment {
     private fun precipitationKind(description: String?): PrecipitationKind {
         val text = description?.lowercase(java.util.Locale.FRENCH)?.trim().orEmpty()
         if (text.isBlank()) return PrecipitationKind.UNKNOWN
+        val hasSnow = "neige" in text || "snow" in text
+        val hasLiquidPrecipitation = "pluie" in text || "rain" in text ||
+            "bruine" in text || "drizzle" in text
+        val hasFreezing = "verglaçante" in text || "verglas" in text ||
+            "freezing rain" in text || "freezing drizzle" in text
         return when {
-            "verglaçante" in text || "verglas" in text || "freezing rain" in text ||
-                "freezing drizzle" in text -> PrecipitationKind.FREEZING_RAIN
-            ("neige" in text || "snow" in text) &&
-                ("pluie" in text || "rain" in text || "bruine" in text ||
-                    "averse" in text || "drizzle" in text || "shower" in text) -> PrecipitationKind.MIXED
+            hasSnow && (hasLiquidPrecipitation || hasFreezing) -> PrecipitationKind.MIXED
+            hasFreezing -> PrecipitationKind.FREEZING_RAIN
             "grêle" in text || "grele" in text || "grésil" in text ||
                 "hail" in text -> PrecipitationKind.HAIL
             "orage" in text || "thunder" in text -> PrecipitationKind.THUNDERSTORM
-            "neige" in text || "snow" in text -> PrecipitationKind.SNOW
-            "pluie" in text || "bruine" in text || "averse" in text ||
-                "rain" in text || "drizzle" in text || "shower" in text -> PrecipitationKind.RAIN
+            hasSnow -> PrecipitationKind.SNOW
+            hasLiquidPrecipitation || "averse" in text || "shower" in text ->
+                PrecipitationKind.RAIN
             else -> PrecipitationKind.UNKNOWN
         }
     }
@@ -514,8 +516,7 @@ internal object ComfortRiskAssessment {
 
         val signals = mutableListOf<PhenomenonAssessment>()
         val hasSnow = "neige" in text || "snow" in text
-        val hasRain = "pluie" in text || "rain" in text || "bruine" in text ||
-            "averse" in text || "drizzle" in text || "shower" in text
+        val hasRain = "pluie" in text || "rain" in text || "bruine" in text || "drizzle" in text
         val hasFreezing = "verglaçante" in text || "verglas" in text ||
             "freezing rain" in text || "freezing drizzle" in text
         val hasHail = "grêle" in text || "grele" in text || "grésil" in text || "hail" in text
