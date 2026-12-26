@@ -1228,10 +1228,15 @@ class MainActivity : Activity() {
         fun addHorizonSummary(titleText: String, hours: Long) {
             val end = start.plusSeconds(hours * 3600L)
             val inWindow = sources.map { (name, forecasts) ->
-                name to forecasts.filter { forecast ->
-                    val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
-                    instant != null && !instant.isBefore(start) && instant.isBefore(end)
+                val selected = if (name == "AROME 15 min") {
+                    forecasts.filter { it.temperature != null || it.windKmh != null || it.precipitationMmValidated != null }.take(6)
+                } else {
+                    forecasts.filter { forecast ->
+                        val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
+                        instant != null && !instant.isBefore(start) && instant.isBefore(end)
+                    }
                 }
+                name to selected
             }
             val temperaturesByHour = inWindow.flatMap { (_, forecasts) ->
                 forecasts.mapNotNull { forecast ->
@@ -1244,23 +1249,21 @@ class MainActivity : Activity() {
                 .maxOfOrNull { (it.maxOrNull() ?: 0.0) - (it.minOrNull() ?: 0.0) }
 
             val rainTotals = inWindow.mapNotNull { (name, forecasts) ->
+                if (name == "AROME 15 min" && hours != 6L) return@mapNotNull null
                 val intervals = forecasts.mapNotNull { forecast ->
                     val intervalStart = forecast.precipitationStartInstant ?: return@mapNotNull null
                     val intervalEnd = forecast.precipitationEndInstant ?: return@mapNotNull null
                     val amount = forecast.precipitationMmValidated ?: return@mapNotNull null
-                    val insideWindow = if (name == "AROME 15 min") {
-                        !intervalStart.isBefore(start.minusSeconds(900L)) && !intervalEnd.isAfter(end.plusSeconds(900L))
-                    } else {
-                        !intervalStart.isBefore(start) && !intervalEnd.isAfter(end)
-                    }
-                    if (!insideWindow || !intervalStart.isBefore(intervalEnd)) null
+                    if (name != "AROME 15 min" &&
+                        (intervalStart.isBefore(start) || intervalEnd.isAfter(end))) null
+                    else if (!intervalStart.isBefore(intervalEnd)) null
                     else Triple(intervalStart, intervalEnd, amount)
                 }.sortedBy { it.first }
                 val contiguous = intervals.isNotEmpty() &&
                     intervals.zipWithNext().all { (current, next) -> current.second == next.first }
                 val complete = if (name == "AROME 15 min") {
                     contiguous && intervals.size == 6 &&
-                        intervals.sumOf { it.second.epochSecond - it.first.epochSecond } == hours * 3600L
+                        intervals.sumOf { it.second.epochSecond - it.first.epochSecond } == 6L * 3600L
                 } else {
                     contiguous && intervals.first().first == start && intervals.last().second == end
                 }
