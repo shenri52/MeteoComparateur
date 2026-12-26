@@ -404,6 +404,13 @@ class MainActivity : Activity() {
                         mainHandler.post {
                             departmentLookupInProgress = false
                             if (isFinishing || isDestroyed) return@post
+                            val currentLatitude = prefs.getString("latitude", null)?.toDoubleOrNull()
+                            val currentLongitude = prefs.getString("longitude", null)?.toDoubleOrNull()
+                            val sameSelectedLocation = currentLatitude == latitude && currentLongitude == longitude
+                            if (!sameSelectedLocation) {
+                                if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
+                                return@post
+                            }
                             if (!resolvedCode.isNullOrBlank()) {
                                 prefs.edit().putString("vigilance_department_code", resolvedCode).apply()
                                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
@@ -1063,6 +1070,7 @@ class MainActivity : Activity() {
         searchResults.removeAllViews()
         searchVisible = false
         searchPanel.visibility = View.GONE
+        if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
         refreshWeather(forceRefresh = true)
     }
 
@@ -1750,6 +1758,7 @@ class MainActivity : Activity() {
                 cityInput.setText(cityName.substringBefore(","))
                 searchVisible = false
                 searchPanel.visibility = View.GONE
+                if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 refreshWeather(forceRefresh = true)
             }
         }
