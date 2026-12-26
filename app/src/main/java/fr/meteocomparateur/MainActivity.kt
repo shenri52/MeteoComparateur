@@ -370,6 +370,7 @@ class MainActivity : Activity() {
     private fun renderBestSlotsContent() {
         bestSlotsContainer.removeAllViews()
         bestSlotsContainer.addView(sectionTitle("Meilleurs créneaux pour sortir"))
+        bestSlotsContainer.addView(label("En cours de développement — à utiliser avec prudence.", 11f, muted).apply { setPadding(0, 0, 0, dp(6)) })
         bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)
             .apply { setPadding(0, 0, 0, dp(8)) })
 
@@ -988,7 +989,7 @@ class MainActivity : Activity() {
             try {
                 val weather = OpenMeteoClient.fetchMinutely15Cached(this, latitude, longitude, timezone, forceRefresh)
                 arome15Forecasts = Minutely15Aggregator.aggregate(weather.forecasts, timezone)
-                if (arome15Forecasts.isEmpty()) arome15Status = "Aucune échéance sur 15 minutes disponible."
+                if (arome15Forecasts.isEmpty()) arome15Status = "Données 15 min reçues (${weather.forecasts.size} échéances), mais aucune heure complète n'a pu être constituée."
             } catch (error: Exception) {
                 arome15Status = "Source indisponible : ${error.message ?: "erreur réseau"}"
             }
@@ -1090,7 +1091,7 @@ class MainActivity : Activity() {
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "AROME HD · Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
-                    ProviderSection("AROME 15 min", "AROME France · 2,5 km · pas de 15 min · 6 h · Open-Meteo", arome15Detail, arome15Status, arome15UpdatedAt),
+                    ProviderSection("AROME 15 min", "AROME France · 2,5 km · pas de 15 min · 6 h · Open-Meteo", arome15Forecasts, arome15Status, arome15UpdatedAt),
                     ProviderSection("ARPEGE Europe", "Modèle Météo-France · 11 km · Open-Meteo", arpegeDetail, arpegeStatus, arpegeUpdatedAt),
                     ProviderSection("ICON", "Modèle DWD · Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
@@ -1108,7 +1109,6 @@ class MainActivity : Activity() {
 
     private fun renderProviderGrid(items: List<ProviderSection>) {
         providersContainer.removeAllViews()
-        providersContainer.addView(sectionTitle("Détail"))
         items.forEach { item ->
             providersContainer.addView(providerCard(item), LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = dp(10)
@@ -1204,7 +1204,7 @@ class MainActivity : Activity() {
 
 
     private fun renderHomeSummary(start: Instant, sources: List<Pair<String, List<ForecastCardData>>>) {
-        comparisonContainer.addView(sectionTitle("Évolution 24 h"))
+        comparisonContainer.addView(sectionTitle("En Bref"))
 
         fun addHorizonSummary(titleText: String, hours: Long) {
             val end = start.plusSeconds(hours * 3600L)
@@ -1301,9 +1301,9 @@ class MainActivity : Activity() {
             addRow(listOf("Pluie", rain.first, rain.second, rainSpread?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: "—"))
             addRow(listOf("Vent", wind.first, wind.second, windSpread?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"), shaded = true)
             panel.addView(table, LinearLayout.LayoutParams(-1, -2))
-            panel.addView(label("Écart : différence maximale entre modèles à une même heure ; pour la pluie, différence entre les cumuls.", 9f, muted).apply { setPadding(0, dp(5), 0, 0) })
+            panel.addView(label("Écart : différence maximale entre modèles à une même heure.\nPour la pluie : différence entre les cumuls.", 9f, muted).apply { setPadding(0, dp(5), 0, 0) })
             if (hours == 12L) {
-                panel.addView(label("AROME 15 min n'est pas inclus dans cette synthèse : sa couverture est limitée aux 6 premières heures.", 10f, muted).apply {
+                panel.addView(label("AROME 15 min n'est pas inclus dans cette synthèse : sa couverture est limitée aux 6 prochaines heures.", 9f, muted).apply {
                     setPadding(0, dp(6), 0, 0)
                 })
             }
