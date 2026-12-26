@@ -202,7 +202,7 @@ Lorsqu'une description identifie de la neige ou un mélange pluie-neige, le cumu
 Sources phénomènes :
 - Vigilance Météo-France, « Dangers météorologiques Orages » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-orages
 - Vigilance Météo-France, « Dangers météorologiques Neige-Verglas » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-neige-verglas
-- Météo-France rappelle que les orages peuvent associer foudre, rafales, pluies intenses et grêle, et que la neige ou le verglas peuvent rendre les déplacements dangereux. <Cite refs={["turn183423search0","turn183423search1"]}/>
+- Météo-France, « Dangers météorologiques Orages » et « Dangers météorologiques Neige-Verglas » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-orages ; https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-neige-verglas
 
 Sources pluie :
 - Vigilance Météo-France, « Dangers météorologiques Pluie-Inondation » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-pluie-inondation
