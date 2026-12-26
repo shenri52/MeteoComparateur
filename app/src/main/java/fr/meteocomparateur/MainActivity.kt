@@ -1372,7 +1372,7 @@ class MainActivity : Activity() {
             }
             val t = withinHorizon.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
             val p = if (name == "AROME 15 min") {
-                values.mapNotNull { it.precipitationMmValidated }
+                values.mapNotNull { it.precipitationMmValidated }.takeIf { it.size == 6 }.orEmpty()
             } else {
                 values.filter { forecast ->
                     val intervalStart = forecast.precipitationStartInstant
