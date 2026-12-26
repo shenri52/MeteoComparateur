@@ -374,7 +374,7 @@ class MainActivity : Activity() {
         bestSlotsContainer.addView(label("Créneaux continus d'au moins 2 heures repérés à partir des prévisions disponibles.", 12f, muted)
             .apply { setPadding(0, 0, 0, dp(8)) })
 
-        val hourlySources = latestForecastSources.filter { it.first != "Infoclimat" && it.first != "AROME 15 min" }
+        val hourlySources = latestForecastSources.filter { it.first != "Infoclimat" }
         if (hourlySources.size < 3) {
             bestSlotsContainer.addView(label("Les prévisions horaires ne sont pas encore disponibles. Actualisez les données puis réessayez.", 13f, muted))
             return
@@ -725,7 +725,7 @@ class MainActivity : Activity() {
         val identity = card().apply { gravity = Gravity.CENTER_HORIZONTAL }
         identity.addView(ImageView(this).apply { setImageResource(R.drawable.ic_brand_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Logo MeteoVerif" }, LinearLayout.LayoutParams(dp(92), dp(78)).apply { bottomMargin = dp(6) })
         identity.addView(label("MeteoVerif", 18f, blue, true).apply { gravity = Gravity.CENTER })
-        identity.addView(label("Compare six familles de modèles météo sur 24 heures, avec une variante AROME à pas de 15 minutes pour affiner les six premières heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
+        identity.addView(label("Compare les prévisions de six familles de modèles météo sur 24 heures. Les horaires sont affichés en heure locale.", 13f, ink).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
         pageContent.addView(identity, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         val privacy = card()
         privacy.addView(title("Confidentialité", 15f).apply { setTextColor(blue) })
@@ -775,11 +775,11 @@ class MainActivity : Activity() {
                 "UKMO · Met Office" to "Prévisions du modèle global du Met Office britannique (UKMO), résolution d'environ 10 km, couverture mondiale et échéance jusqu'à 7 jours. Données distribuées par Open-Meteo, sans clé personnelle.\n\nAttention : les données ouvertes UKMO ont environ 4 heures de retard et le modèle est actualisé toutes les 6 heures.\n\nAttribution : UK Met Office et Open-Meteo. Licence CC BY-SA 4.0 : les données UKMO et les produits qui en sont dérivés doivent être redistribués sous cette licence ou une licence compatible (partage à l'identique). L'API gratuite Open-Meteo est réservée à l'usage non commercial ; limites de 10 000 appels/jour, 5 000/heure et 600/minute."
             ),
             listOf(
-                "AROME 15 min" to "Variante AROME France distribuée par Open-Meteo : prévisions à pas de 15 minutes sur six heures, avec température, vent moyen et précipitations. Résolution spatiale d'environ 2,5 km. Aucune clé ni aucun compte à créer. Données sous licence CC BY 4.0 ; attribution Météo-France et Open-Meteo, avec lien vers la licence."
+                "" to "Variante AROME France distribuée par Open-Meteo : prévisions à pas de 15 minutes sur six heures, avec température, vent moyen et précipitations. Résolution spatiale d'environ 2,5 km. Aucune clé ni aucun compte à créer. Données sous licence CC BY 4.0 ; attribution Météo-France et Open-Meteo, avec lien vers la licence."
             )
         )
         val sourceLinkTargets = mapOf(
-            "AROME 15 min" to listOf(
+            "" to listOf(
                 "Licence CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
                 "Documentation Open-Meteo" to "https://open-meteo.com/en/docs/meteofrance-api"
             ),
@@ -952,14 +952,12 @@ class MainActivity : Activity() {
             val periodEnd = periodStart.plusSeconds(24 * 3600)
             var infoclimatForecasts = emptyList<ForecastCardData>()
             var aromeForecasts = emptyList<ForecastCardData>()
-            var arome15Forecasts = emptyList<ForecastCardData>()
             var arpegeForecasts = emptyList<ForecastCardData>()
             var iconForecasts = emptyList<ForecastCardData>()
             var metNorwayForecasts = emptyList<ForecastCardData>()
             var ukmoForecasts = emptyList<ForecastCardData>()
             var infoclimatStatus = ""
             var aromeStatus = ""
-            var arome15Status = ""
             var arpegeStatus = ""
             var iconStatus = ""
             var metNorwayStatus = ""
@@ -987,13 +985,6 @@ class MainActivity : Activity() {
             }
 
             try {
-                val weather = OpenMeteoClient.fetchMinutely15Cached(this, latitude, longitude, timezone, forceRefresh)
-                arome15Forecasts = Minutely15Aggregator.aggregate(weather.forecasts, timezone)
-                if (arome15Forecasts.isEmpty()) arome15Status = "Données 15 min reçues (${weather.forecasts.size} échéances), mais aucune heure complète n'a pu être constituée."
-            } catch (error: Exception) {
-                arome15Status = "Source indisponible : ${error.message ?: "erreur réseau"}"
-            }
-
             try {
                 val weather = OpenMeteoClient.fetchCached(this, latitude, longitude, timezone, "meteofrance_arpege_europe", forceRefresh)
                 arpegeForecasts = weather.hourly.map {
@@ -1036,7 +1027,7 @@ class MainActivity : Activity() {
 
             // Les comparaisons utilisent l'instant exact, pas seulement HH:mm :
             // cela évite de confondre deux échéances de dates différentes.
-            val allInstants = (infoclimatForecasts + aromeForecasts + arome15Forecasts + arpegeForecasts + iconForecasts + ukmoForecasts + metNorwayForecasts)
+            val allInstants = (infoclimatForecasts + aromeForecasts + arpegeForecasts + iconForecasts + ukmoForecasts + metNorwayForecasts)
                 .mapNotNull { forecast -> try { Instant.parse(forecast.slotKey) } catch (_: Exception) { null } }
                 .distinct()
                 .sorted()
@@ -1050,7 +1041,6 @@ class MainActivity : Activity() {
 
             val infoclimatUpdatedAt = InfoclimatClient.lastFetchedAt(this, latitude, longitude)
             val aromeUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "meteofrance_arome_france_hd")
-            val arome15UpdatedAt = OpenMeteoClient.lastMinutely15FetchedAt(this, latitude, longitude, timezone)
             val arpegeUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "meteofrance_arpege_europe")
             val iconUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "icon_eu")
             val ukmoUpdatedAt = OpenMeteoClient.lastFetchedAt(this, latitude, longitude, timezone, "ukmo_global_deterministic_10km")
@@ -1071,7 +1061,6 @@ class MainActivity : Activity() {
                 }
                 providerHourScrolls.clear()
                 val arome = align(aromeForecasts)
-                val arome15 = align(arome15Forecasts)
                 val arpege = align(arpegeForecasts)
                 val icon = align(iconForecasts)
                 val info = align(infoclimatForecasts)
@@ -1084,13 +1073,12 @@ class MainActivity : Activity() {
                 val infoDetail = align(infoclimatForecasts, detailInstants)
                 val metDetail = align(metNorwayForecasts, detailInstants)
                 val ukmoDetail = align(ukmoForecasts, detailInstants)
-                val comparisonSources = listOf("Météo-France" to arome, "ARPEGE" to arpege, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met, "AROME 15 min" to arome15)
+                val comparisonSources = listOf("Météo-France" to arome, "ARPEGE" to arpege, "DWD / ICON EU" to icon, "Infoclimat" to info, "UKMO Global" to ukmo, "MET Norway" to met)
                 latestForecastSources = comparisonSources
                 renderComparison(periodStart, comparisonSources)
                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                 renderProviderGrid(listOf(
                     ProviderSection("Météo-France", "AROME HD · Open-Meteo", aromeDetail, aromeStatus, aromeUpdatedAt),
-                    ProviderSection("AROME 15 min", "AROME France · 2,5 km · pas de 15 min · 6 h · Open-Meteo", arome15Forecasts, arome15Status, arome15UpdatedAt),
                     ProviderSection("ARPEGE Europe", "Modèle Météo-France · 11 km · Open-Meteo", arpegeDetail, arpegeStatus, arpegeUpdatedAt),
                     ProviderSection("ICON", "Modèle DWD · Open-Meteo", iconDetail, iconStatus, iconUpdatedAt),
                     ProviderSection("Infoclimat", "GFS · cumuls de pluie sur 3 h", infoDetail, infoclimatStatus, infoclimatUpdatedAt),
@@ -1192,7 +1180,6 @@ class MainActivity : Activity() {
 
     private fun displayModelName(name: String): String = when (name) {
         "Météo-France" -> "Météo-France"
-        "AROME 15 min" -> "AROME 15 min"
         "ARPEGE" -> "ARPEGE Europe"
         "DWD / ICON EU" -> "ICON"
         "Infoclimat" -> "Infoclimat"
@@ -1208,18 +1195,9 @@ class MainActivity : Activity() {
         fun addHorizonSummary(titleText: String, hours: Long) {
             val end = start.plusSeconds(hours * 3600L)
             val inWindow = sources.map { (name, forecasts) ->
-                val selected = if (name == "AROME 15 min") {
-                    if (hours != 6L) emptyList()
-                    else forecasts.filter { forecast ->
-                        val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
-                        instant != null && instant.isAfter(start) && !instant.isAfter(end) &&
-                            (forecast.temperature != null || forecast.windKmh != null || forecast.precipitationMmValidated != null)
-                    }.take(6)
-                } else {
-                    forecasts.filter { forecast ->
-                        val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
-                        instant != null && instant.isAfter(start) && !instant.isAfter(end)
-                    }
+                val selected = forecasts.filter { forecast ->
+                    val instant = runCatching { Instant.parse(forecast.slotKey) }.getOrNull()
+                    instant != null && instant.isAfter(start) && !instant.isAfter(end)
                 }
                 name to selected
             }
@@ -1234,25 +1212,17 @@ class MainActivity : Activity() {
                 .maxOfOrNull { (it.maxOrNull() ?: 0.0) - (it.minOrNull() ?: 0.0) }
 
             val rainTotals = inWindow.mapNotNull { (name, forecasts) ->
-                if (name == "AROME 15 min" && hours != 6L) return@mapNotNull null
                 val intervals = forecasts.mapNotNull { forecast ->
                     val intervalStart = forecast.precipitationStartInstant ?: return@mapNotNull null
                     val intervalEnd = forecast.precipitationEndInstant ?: return@mapNotNull null
                     val amount = forecast.precipitationMmValidated ?: return@mapNotNull null
-                    if (name != "AROME 15 min" &&
-                        (intervalStart.isBefore(start) || intervalEnd.isAfter(end))) null
+                    if (intervalStart.isBefore(start) || intervalEnd.isAfter(end)) null
                     else if (!intervalStart.isBefore(intervalEnd)) null
                     else Triple(intervalStart, intervalEnd, amount)
                 }.sortedBy { it.first }
                 val contiguous = intervals.isNotEmpty() &&
                     intervals.zipWithNext().all { (current, next) -> current.second == next.first }
-                val complete = if (name == "AROME 15 min") {
-                    contiguous && intervals.size == 6 &&
-                        intervals.first().first == start && intervals.last().second == end &&
-                        intervals.sumOf { it.second.epochSecond - it.first.epochSecond } == 6L * 3600L
-                } else {
-                    contiguous && intervals.first().first == start && intervals.last().second == end
-                }
+                val complete = contiguous && intervals.first().first == start && intervals.last().second == end
                 if (complete) intervals.sumOf { it.third } else null
             }
             val windsByHour = inWindow.flatMap { (_, forecasts) ->
@@ -1301,11 +1271,6 @@ class MainActivity : Activity() {
             addRow(listOf("Vent", wind.first, wind.second, windSpread?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"), shaded = true)
             panel.addView(table, LinearLayout.LayoutParams(-1, -2))
             panel.addView(label("Écart : différence maximale entre modèles à une même heure.\nPour la pluie : différence entre les cumuls.", 9f, muted).apply { setPadding(0, dp(5), 0, 0) })
-            if (hours == 12L) {
-                panel.addView(label("AROME 15 min n'est pas inclus dans cette synthèse : sa couverture est limitée aux 6 prochaines heures.", 9f, muted).apply {
-                    setPadding(0, dp(6), 0, 0)
-                })
-            }
             comparisonContainer.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
 
@@ -1357,22 +1322,18 @@ class MainActivity : Activity() {
                 validAt != null && !validAt.isBefore(start) && !validAt.isAfter(horizonEnd)
             }
             val t = withinHorizon.mapNotNull { it.temperature?.takeIf { temp -> temp.isFinite() } }
-            val p = if (name == "AROME 15 min") {
-                values.mapNotNull { it.precipitationMmValidated }.takeIf { it.size == 6 }.orEmpty()
-            } else {
-                values.filter { forecast ->
-                    val intervalStart = forecast.precipitationStartInstant
-                    val intervalEnd = forecast.precipitationEndInstant
-                    intervalStart != null && intervalEnd != null &&
-                        !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
-                        intervalStart.isBefore(intervalEnd)
-                }.mapNotNull { it.precipitationMmValidated }
-            }
+            val p = values.filter { forecast ->
+                val intervalStart = forecast.precipitationStartInstant
+                val intervalEnd = forecast.precipitationEndInstant
+                intervalStart != null && intervalEnd != null &&
+                    !intervalStart.isBefore(start) && !intervalEnd.isAfter(horizonEnd) &&
+                    intervalStart.isBefore(intervalEnd)
+            }.mapNotNull { it.precipitationMmValidated }
             val w = withinHorizon.mapNotNull { it.windKmh?.takeIf { speed -> speed.isFinite() && speed >= 0.0 } }
             val temp = if (t.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f / %.1f°", t.minOrNull(), t.maxOrNull())
             val rain = if (p.isEmpty()) "—" else String.format(Locale.FRANCE, "%.1f mm", p.sum())
             val wind = w.maxOrNull()?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"
-            tableRow(listOf(if (name == "AROME 15 min") "AROME 15 min (6h)" else displayModelName(name), temp, rain, wind), shaded = index % 2 == 1)
+            tableRow(listOf(displayModelName(name), temp, rain, wind), shaded = index % 2 == 1)
         }
         comparisonContainer.addView(table, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         comparisonContainer.addView(sectionTitle("Évolution sur 24 h par heure"))
@@ -1386,7 +1347,7 @@ class MainActivity : Activity() {
         matrixScroll.addView(TemperatureMatrixView(sources, start, zone))
         matrixCard.addView(matrixScroll, LinearLayout.LayoutParams(-1, -2))
         matrixCard.addView(justifiedLabel(
-            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts. AROME 15 min : couverture limitée aux 6 premières heures.",
+            "Couleur de fond : température.\nGoutte bleue : pluie prévue ; quantité en mm lorsqu'elle est disponible.\nPour Infoclimat, les gouttes couvrent les 3 heures concernées par le cumul ; elles ne représentent pas trois cumuls horaires distincts.  : couverture limitée aux 6 premières heures.",
             10f, muted
         ).apply { setPadding(dp(2), dp(8), dp(2), 0) })
         comparisonContainer.addView(matrixCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1421,7 +1382,7 @@ class MainActivity : Activity() {
                 val isInfoclimat = name == "Infoclimat"
                 val displayInstant = forecast.precipitationDisplayInstant()
                     ?: return@mapNotNull null
-                val expectedDuration = when (name) { "Infoclimat" -> 10800L; "AROME 15 min" -> forecast.precipitationIntervalSeconds ?: 0L; else -> 3600L }
+                val expectedDuration = if (name == "Infoclimat") 10800L else 3600L
                 if (forecast.precipitationIntervalSeconds != expectedDuration) return@mapNotNull null
                 if (forecast.precipitationMmForDisplay == null && forecast.precipitationProbabilityForDisplay == null) {
                     return@mapNotNull null
