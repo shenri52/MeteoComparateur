@@ -3,6 +3,9 @@ package fr.meteocomparateur
 import android.text.Html
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 internal enum class DepartmentVigilance(val label: String) {
     GREEN("Vert"),
@@ -38,7 +41,10 @@ internal object MeteoFranceVigilanceClient {
      * Reads both official daily bulletins in one request. A missing or unreadable
      * tomorrow section remains null; it must never be copied from today's level.
      */
-    fun fetchCurrentAndNextDayLevels(departmentCode: String): DepartmentVigilanceDays? {
+    fun fetchCurrentAndNextDayLevels(
+        departmentCode: String,
+        expectedToday: LocalDate = LocalDate.now(ZoneId.of("Europe/Paris"))
+    ): DepartmentVigilanceDays? {
         if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
 
         val connection = (URL("https://vigilance.meteofrance.fr/fr/vigilance-accessible")
@@ -56,7 +62,7 @@ internal object MeteoFranceVigilanceClient {
             if (status !in 200..299) return null
             val html = BoundedIo.readText(connection.inputStream, 2L * 1024L * 1024L)
             val plainText = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-            return parseCurrentAndNextDayLevels(plainText, departmentCode)
+            return parseCurrentAndNextDayLevels(plainText, departmentCode, expectedToday)
         } finally {
             connection.disconnect()
         }
@@ -64,12 +70,14 @@ internal object MeteoFranceVigilanceClient {
 
     internal fun parseCurrentDayLevel(
         pageText: String,
-        departmentCode: String
-    ): DepartmentVigilance? = parseCurrentAndNextDayLevels(pageText, departmentCode)?.today
+        departmentCode: String,
+        expectedToday: LocalDate = LocalDate.now(ZoneId.of("Europe/Paris"))
+    ): DepartmentVigilance? = parseCurrentAndNextDayLevels(pageText, departmentCode, expectedToday)?.today
 
     internal fun parseCurrentAndNextDayLevels(
         pageText: String,
-        departmentCode: String
+        departmentCode: String,
+        expectedToday: LocalDate = LocalDate.now(ZoneId.of("Europe/Paris"))
     ): DepartmentVigilanceDays? {
         if (!departmentCode.matches(Regex("(?:[0-9]{2,3}|2A|2B)"))) return null
 
@@ -80,14 +88,57 @@ internal object MeteoFranceVigilanceClient {
 
         val todayStart = headings[0].range.first
         val todayEnd = headings.getOrNull(1)?.range?.first ?: text.length
-        val today = parseDayLevel(text.substring(todayStart, todayEnd), departmentCode)
+        val todayHeading = headingLine(text, todayStart)
+        val today = if (parseHeadingDate(todayHeading, expectedToday) == expectedToday) {
+            parseDayLevel(text.substring(todayStart, todayEnd), departmentCode)
+        } else {
+            null
+        }
 
+        val expectedTomorrow = expectedToday.plusDays(1)
         val tomorrow = headings.getOrNull(1)?.let { heading ->
             val tomorrowEnd = headings.getOrNull(2)?.range?.first ?: text.length
-            parseDayLevel(text.substring(heading.range.first, tomorrowEnd), departmentCode)
+            val tomorrowHeading = headingLine(text, heading.range.first)
+            if (parseHeadingDate(tomorrowHeading, expectedTomorrow) == expectedTomorrow) {
+                parseDayLevel(text.substring(heading.range.first, tomorrowEnd), departmentCode)
+            } else {
+                null
+            }
         }
 
         return DepartmentVigilanceDays(today, tomorrow)
+    }
+
+    private fun headingLine(text: String, start: Int): String {
+        val end = text.indexOf('\n', start).takeIf { it >= 0 } ?: text.length
+        return text.substring(start, end)
+    }
+
+    private fun parseHeadingDate(heading: String, expectedDate: LocalDate): LocalDate? {
+        val match = Regex(
+            "\\b([0-9]{1,2})\\s+([A-Za-zÀ-ÿ]+)(?:\\s+([0-9]{4}))?\\b",
+            RegexOption.IGNORE_CASE
+        ).find(heading) ?: return null
+        val day = match.groupValues[1].toIntOrNull() ?: return null
+        val monthName = match.groupValues[2].lowercase(Locale.FRENCH)
+        val month = when (monthName) {
+            "janvier" -> 1
+            "février", "fevrier" -> 2
+            "mars" -> 3
+            "avril" -> 4
+            "mai" -> 5
+            "juin" -> 6
+            "juillet" -> 7
+            "août", "aout" -> 8
+            "septembre" -> 9
+            "octobre" -> 10
+            "novembre" -> 11
+            "décembre", "decembre" -> 12
+            else -> return null
+        }
+        val year = match.groupValues[3].toIntOrNull() ?: expectedDate.year
+        if (year != expectedDate.year) return null
+        return runCatching { LocalDate.of(year, month, day) }.getOrNull()
     }
 
     private fun parseDayLevel(dayText: String, departmentCode: String): DepartmentVigilance? {
