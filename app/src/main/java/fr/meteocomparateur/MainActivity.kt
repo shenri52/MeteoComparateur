@@ -423,6 +423,7 @@ class MainActivity : Activity() {
         val cachedDate = prefs.getString("vigilance_current_day_date", null)
         val cacheIsFresh = cachedCode == departmentCode &&
             cachedDate == currentVigilanceDate.toString() &&
+            prefs.getString("vigilance_tomorrow_day_date", null) == tomorrowVigilanceDate.toString() &&
             now - cachedAt in 0..15L * 60L * 1000L
 
         if (cacheIsFresh) {
@@ -467,7 +468,7 @@ class MainActivity : Activity() {
     private fun applyOfficialVigilanceUnavailableButton(button: Button, departmentCode: String) {
         button.text = "Niveau officiel indisponible · ouvrir la page du département $departmentCode"
         button.setTextColor(Color.WHITE)
-        button.background = rounded(muted, 12)
+        button.background = rounded(Color.rgb(105, 112, 124), 12)
     }
 
     private fun officialVigilanceForDate(
@@ -534,26 +535,40 @@ class MainActivity : Activity() {
         hours: List<HourComfortRisk>,
         zone: ZoneId
     ): List<Pair<ComfortRiskWindow, List<HourComfortRisk>>> {
-        val groups = mutableListOf<MutableList<HourComfortRisk>>()
-        hours.sortedBy { it.validAt }.forEach { hour ->
-            val current = groups.lastOrNull()
-            val sameLocalDate = current?.last()?.validAt?.atZone(zone)?.toLocalDate() ==
-                hour.validAt.atZone(zone).toLocalDate()
-            if (current != null &&
-                current.last().validAt.plusSeconds(3600L) == hour.validAt &&
-                sameLocalDate &&
-                current.last().comfort != null &&
-                current.last().comfort == hour.comfort
-            ) {
-                current.add(hour)
-            } else {
-                groups.add(mutableListOf(hour))
+        val result = mutableListOf<Pair<ComfortRiskWindow, List<HourComfortRisk>>>()
+        val byLocalDate = hours.sortedBy { it.validAt }
+            .groupBy { it.validAt.atZone(zone).toLocalDate() }
+
+        byLocalDate.values.forEach { dayHours ->
+            val sorted = dayHours.sortedBy { it.validAt }
+            var index = 0
+            while (index < sorted.size) {
+                val remaining = sorted.size - index
+                if (remaining == 1) {
+                    // Rattacher l'heure restante au dernier bloc du même jour pour conserver
+                    // des créneaux d'au moins deux heures sans franchir minuit.
+                    val last = result.lastOrNull()
+                    if (last != null &&
+                        last.second.last().validAt.plusSeconds(3600L) == sorted[index].validAt
+                    ) {
+                        val merged = last.second + sorted[index]
+                        val summary = ComfortRiskAssessment.summarizeWindow(merged)
+                        if (summary != null) {
+                            result.removeAt(result.lastIndex)
+                            result += summary to merged
+                        }
+                    }
+                    index++
+                    continue
+                }
+
+                val blockSize = if (remaining == 3) 3 else 2
+                val group = sorted.subList(index, index + blockSize).toList()
+                ComfortRiskAssessment.summarizeWindow(group)?.let { result += it to group }
+                index += blockSize
             }
         }
-        return groups.filter { it.size >= 2 && it.first().comfort != null }
-            .mapNotNull { group ->
-                ComfortRiskAssessment.summarizeWindow(group)?.let { it to group }
-            }
+        return result
     }
 
     private fun renderComfortRiskSection(panel: LinearLayout) {
