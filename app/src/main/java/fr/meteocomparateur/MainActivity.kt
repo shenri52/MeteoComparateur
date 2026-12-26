@@ -620,7 +620,7 @@ class MainActivity : Activity() {
             windows.forEach { (window, group) ->
                 val windowCard = card()
                 windowCard.addView(title(
-                    "${formatDateTime(window.start, timezone)} – ${formatDateTime(window.endExclusive, timezone)}",
+                    "${formatDateTime(window.start, zone.id)} – ${formatDateTime(window.endExclusive, zone.id)}",
                     13f
                 ).apply { setTextColor(blue) })
                 val scores = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -692,7 +692,7 @@ class MainActivity : Activity() {
                     hour.risk?.takeIf { it.rank >= 3 }?.let { "Risque ${it.rank} · ${it.label}" }
                 ) + hazardNotes.take(2)).joinToString(" / ")
                 panel.addView(label(
-                    "${formatDateTime(hour.validAt, timezone)} · $details",
+                    "${formatDateTime(hour.validAt, zone.id)} · $details",
                     11f, muted
                 ).apply { setPadding(0, 0, 0, dp(3)) })
             }
