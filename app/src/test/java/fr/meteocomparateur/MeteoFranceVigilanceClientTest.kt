@@ -52,6 +52,11 @@ class MeteoFranceVigilanceClientTest {
 
 
     @Test
+    fun doesNotInferGreenForOverseasDepartmentsOutsideTheMainlandLists() {
+        assertNull(MeteoFranceVigilanceClient.parseCurrentDayLevel(page("", ""), "974"))
+    }
+
+    @Test
     fun usesOfficialSpecialWidgetRoutesForReunionAndMayotte() {
         assertEquals("vigilance/reunion", meteoFranceWidgetPath("974"))
         assertEquals("vigilance/mayotte", meteoFranceWidgetPath("976"))
