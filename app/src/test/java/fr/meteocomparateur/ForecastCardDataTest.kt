@@ -91,9 +91,11 @@ class ForecastCardDataTest {
         assertEquals(0.099, metNorway.precipitationMm!!, 0.000001)
         assertEquals(3600L, metNorway.precipitationIntervalSeconds)
 
-        val openMeteo = forecast(amount = 0.099).toComfortRiskInput("Météo-France")!!
+        val openMeteo = forecast(amount = 0.099).copy(description = "Orage avec pluie")
+            .toComfortRiskInput("Météo-France")!!
         assertEquals(WindMeanDefinition.INSTANTANEOUS_AT_10M, openMeteo.windDefinition)
         assertEquals(GustDefinition.PREVIOUS_HOUR_MAX_UNKNOWN_DURATION, openMeteo.gustDefinition)
+        assertEquals("Orage avec pluie", openMeteo.weatherDescription)
 
         val infoclimat = forecast(amount = 0.099).toComfortRiskInput("Infoclimat")!!
         assertEquals(WindMeanDefinition.UNKNOWN, infoclimat.windDefinition)
