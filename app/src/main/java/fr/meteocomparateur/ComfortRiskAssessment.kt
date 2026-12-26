@@ -147,13 +147,61 @@ internal object ComfortRiskAssessment {
         )
     }
 
+    private fun combineModel(
+        provider: String,
+        validAt: Instant,
+        wind: PhenomenonAssessment,
+        temperature: PhenomenonAssessment,
+        rain: PhenomenonAssessment
+    ): ModelComfortRisk {
+        val comfort = listOfNotNull(wind.comfort, temperature.comfort, rain.comfort)
+            .maxByOrNull { it.rank }
+        val risk = listOfNotNull(wind.risk, temperature.risk, rain.risk)
+            .maxByOrNull { it.rank }
+        return ModelComfortRisk(
+            provider = provider,
+            validAt = validAt,
+            comfort = comfort,
+            risk = risk,
+            wind = wind,
+            temperature = temperature,
+            rain = rain,
+            incomplete = wind.incomplete || temperature.incomplete || rain.incomplete
+        )
+    }
+
     fun assessHour(
         validAt: Instant,
         inputs: List<ForecastAssessmentInput>,
         officialVigilance: DepartmentVigilance?
     ): HourComfortRisk {
-        val alignedInputs = inputs.filter { it.validAt == validAt }
-        val models = alignedInputs.map(::assessModel)
+        val slotEnd = validAt.plusSeconds(HOUR_SECONDS)
+        val providers = inputs.map { it.provider }.distinct()
+        val models = providers.map { provider ->
+            val point = inputs.firstOrNull { it.provider == provider && it.validAt == validAt }
+            val wind = point?.let(::assessWind)
+                ?: PhenomenonAssessment(null, null, true, listOf("Prévision de vent horaire indisponible."))
+            val temperature = point?.let(::assessTemperature)
+                ?: PhenomenonAssessment(null, null, true, listOf("Prévision de température horaire indisponible."))
+            val rainScores = inputs.filter { input ->
+                input.provider == provider &&
+                    input.precipitationStartAt != null &&
+                    input.precipitationEndAt != null &&
+                    input.precipitationStartAt.isBefore(slotEnd) &&
+                    input.precipitationEndAt.isAfter(validAt)
+            }.map(::assessRain)
+            val rain = if (rainScores.isEmpty()) {
+                PhenomenonAssessment(null, null, true, listOf("Aucun intervalle de pluie ne couvre cette heure."))
+            } else {
+                PhenomenonAssessment(
+                    comfort = rainScores.mapNotNull { it.comfort }.maxByOrNull { it.rank },
+                    risk = rainScores.mapNotNull { it.risk }.maxByOrNull { it.rank },
+                    incomplete = rainScores.any { it.incomplete },
+                    notes = rainScores.flatMap { it.notes }
+                )
+            }
+            combineModel(provider, validAt, wind, temperature, rain)
+        }
         val comfort = models.mapNotNull { it.comfort }.maxByOrNull { it.rank }
         val modelRisk = models.mapNotNull { it.risk }.maxByOrNull { it.rank }
         val officialRisk = officialVigilance?.toRiskLevel()
@@ -276,8 +324,7 @@ internal object ComfortRiskAssessment {
         val gust = input.gustKmh?.takeIf { it.isFinite() && it >= 0.0 }
         val gustRisk = if (
             gust != null &&
-            gust >= WIND_GUST_DANGER_KMH &&
-            input.gustDefinition != GustDefinition.UNKNOWN
+            gust >= WIND_GUST_DANGER_KMH
         ) {
             RiskLevel.VERY_HIGH
         } else {
@@ -386,23 +433,25 @@ internal object ComfortRiskAssessment {
             rateMmPerHour < 7.6 -> ComfortLevel.UNFAVORABLE
             else -> ComfortLevel.DISCOURAGED
         }
-        val risk = when {
+        val intensityRisk = when {
             rateMmPerHour <= 2.5 -> RiskLevel.VERY_LOW
             rateMmPerHour < 7.6 -> RiskLevel.MODERATE
             rateMmPerHour < 50.0 -> RiskLevel.HIGH
             else -> RiskLevel.VERY_HIGH
         }
+        val risk = if (input.rainPersistent) maxRisk(intensityRisk, RiskLevel.MODERATE) else intensityRisk
         val notes = mutableListOf("Intensité moyenne sur %.1f h : %.1f mm/h.".format(
             java.util.Locale.ROOT,
             intervalSeconds.toDouble() / HOUR_SECONDS.toDouble(),
             rateMmPerHour
         ))
         if (probability == null) notes += "Probabilité de pluie non fournie."
+        if (probability == 0 && amount > 0.0) notes += "Cumul positif malgré une probabilité nulle : signal conservé par prudence."
         if (intervalSeconds > HOUR_SECONDS) notes += "Cumul conservé sur sa période réelle, sans ventilation horaire."
         return PhenomenonAssessment(
             comfort = comfort,
             risk = risk,
-            incomplete = probability == null || intervalSeconds > HOUR_SECONDS,
+            incomplete = probability == null || probability == 0 && amount > 0.0 || intervalSeconds > HOUR_SECONDS,
             notes = notes
         )
     }
