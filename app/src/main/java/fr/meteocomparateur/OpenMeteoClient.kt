@@ -102,7 +102,7 @@ object OpenMeteoClient {
         val address = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=$latitude&longitude=$longitude" +
             "&minutely_15=temperature_2m,wind_speed_10m,precipitation" +
-            "&models=meteofrance_arome_france_15min&forecast_minutely_15=24&timezone=UTC&timeformat=unixtime" +
+            "&models=meteofrance_arome_france_15min&forecast_minutely_15=25&timezone=UTC&timeformat=unixtime" +
             "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
