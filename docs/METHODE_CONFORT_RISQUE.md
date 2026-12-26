@@ -41,6 +41,31 @@ Si le niveau officiel applicable n'est pas disponible ou ne peut pas être inter
 
 Évaluer séparément le vent moyen et les rafales. Pour chaque heure, conserver le maximum des signaux de risque valides, sans substituer une moyenne de modèles au signal le plus défavorable. Distinguer inconfort et danger, et tenir compte de la durée du vent soutenu. Les seuils de MeteoFrance relatifs aux vents violents (vent moyen d'au moins 89 km/h) et aux rafales dangereuses varient selon le contexte et le territoire ; ils constituent des repères de danger météorologique, pas des seuils d'inconfort pour toute activité.
 
+
+
+### Repères documentés et précautions de mesure
+
+Météo-France distingue le vent moyen (moyenne sur 10 minutes, mesurée à 10 m) et la rafale maximale. Un vent moyen atteignant 89 km/h correspond au début de la force 10 Beaufort et est qualifié de vent violent, mais Météo-France précise que le seuil varie selon les régions, notamment sur les littoraux et dans le Sud-Est. Pour les rafales, Météo-France indique environ 100 km/h dans l'intérieur des terres, avec des seuils plus élevés dans certaines régions. Ces valeurs sont des repères de danger, pas des seuils universels pour tous les départements ni des seuils d'inconfort.
+
+Depuis juin 2026, Météo-France qualifie les rafales observées à partir du maximum des moyennes sur 3 secondes. Les rafales fournies par les modèles numériques ne doivent pas être considérées automatiquement comme strictement équivalentes à cette mesure observée : la définition exacte et la méthode de calcul de la variable de rafale de chaque fournisseur doivent être vérifiées. En l'absence de correspondance documentée, comparer ces valeurs à titre indicatif seulement et conserver une marge de prudence.
+
+### Proposition de traitement pour MeteoVerif
+
+- **Confort lié au vent moyen :** utiliser des plages progressives inspirées des forces Beaufort, car le vent soutenu détermine largement la gêne continue. Les limites exactes restent à calibrer et ne sont pas encore validées.
+- **Risque lié au vent moyen :** considérer 89 km/h comme repère fort de danger météorologique, jamais comme un seuil en dessous duquel tout risque serait nul. Le plancher de vigilance départementale continue de s'appliquer.
+- **Risque lié aux rafales :** traiter séparément les pointes, même courtes. Une rafale isolée ne doit pas être diluée dans la moyenne horaire. Le repère d'environ 100 km/h dans l'intérieur des terres est à contextualiser selon la région et la nature de l'épisode.
+- **Durée :** le vent moyen soutenu augmente la durée d'exposition ; une rafale peut toutefois créer un danger bref et immédiat. Les deux contributions doivent être évaluées séparément, puis le niveau le plus défavorable est retenu.
+- **Contexte local :** ne pas inventer une correction littorale, montagnarde ou régionale sans donnée géographique fiable et règle documentée. Le niveau officiel Météo-France prend déjà en compte la sensibilité du territoire ; il reste le plancher.
+- **Données des modèles :** conserver la valeur, l'unité, l'heure et la provenance. Convertir les unités si nécessaire, sans modifier la sémantique de la variable. Une absence de rafales chez un fournisseur ne signifie pas rafales nulles.
+
+**Conséquence pour les seuils :** les repères 89 km/h en vent moyen et environ 100 km/h en rafales intérieures ne suffisent pas à construire seuls les quatre niveaux de risque. Ils permettent de situer la zone de danger fort, mais les niveaux intermédiaires doivent être définis avec prudence, documentés et testés ; les seuils de confort doivent rester distincts.
+
+Sources officielles consultées :
+- Météo-France, « Vent : quels dangers et comment s'en protéger » : https://meteofrance.com/vigilance-et-securite/vent-quels-dangers-et-comment-sen-proteger
+- Vigilance Météo-France, « Dangers météorologiques Vent » : https://vigilance.meteofrance.fr/fr/dangers-meteorologiques-vent
+- Météo-France, « Comment la Vigilance est-elle élaborée ? » : https://meteofrance.com/vigilance-et-securite/comment-la-vigilance-de-meteo-france-est-elle-elaboree
+- Météo-France, « Météo-France adopte une nouvelle référence pour les rafales » (4 juin 2026) : https://meteofrance.fr/missions/observer-prevoir/meteo-france-adopte-une-nouvelle-reference-pour-les-rafales
+
 ### Température
 
 Évaluer chaleur et froid à partir de la température de l'air et, lorsqu'elle est fournie, de la température apparente. L'humidité est utile pour la chaleur ; le vent pour le refroidissement éolien. Tenir compte de la durée d'exposition. Ne pas inventer une température ressentie pour les sources qui ne la fournissent pas ; une formule calculée par MeteoVerif devra être documentée et testée séparément avant utilisation.
