@@ -103,7 +103,7 @@ L'Humidex combine température de l'air et humidité (via le point de rosée). L
 - e = 6,11 × exp(5417,753 × (1/273,15 − 1/Td))
 - T est la température de l'air en °C ; Td est le point de rosée en kelvins ; e est la pression de vapeur en hPa.
 
-Le point de rosée peut être calculé à partir de la température et de l'humidité relative disponibles. L'Humidex ne prend pas en compte le rayonnement solaire ni le vent. Il sert donc d'indicateur de chaleur humide, pas de mesure complète du stress thermique. Les catégories canadiennes grand public fournissent les repères suivants :
+Le point de rosée peut être calculé à partir de la température et de l'humidité relative disponibles. L'implémentation peut calculer directement la pression de vapeur par l'approximation de Magnus : e = (HR / 100) × 6,112 × exp(17,62 × T / (243,12 + T)), avec HR en pourcentage et T en °C. Cette approximation est ensuite injectée dans la formule Humidex ci-dessus. L'Humidex ne prend pas en compte le rayonnement solaire ni le vent. Il sert donc d'indicateur de chaleur humide, pas de mesure complète du stress thermique. Les catégories canadiennes grand public fournissent les repères suivants :
 
 | Niveau | Humidex | Interprétation |
 |---|---:|---|
@@ -170,10 +170,10 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 
 **Traitement des sources et des intervalles :**
 
-- Open-Meteo fournit un cumul de précipitations sur l'heure précédente ; la probabilité correspond à une probabilité de dépasser 0,1 mm sur cette même heure.
-- La documentation MET Norway prévoit des périodes de 1, 6 ou 12 heures selon l'échéance. **L'intégration actuelle de MeteoVerif ne lit toutefois que `next_1_hours` pour la quantité de pluie** ; elle ne consomme pas actuellement la probabilité de pluie MET Norway. Ne pas supposer que les périodes de 6 ou 12 heures sont déjà intégrées.
+- Open-Meteo fournit un cumul de précipitations sur l'heure précédente, pour l'intervalle qui se termine à l'horodatage ; la probabilité correspond à une probabilité de dépasser 0,1 mm sur cette même heure.
+- La documentation MET Norway prévoit des périodes de 1, 6 ou 12 heures selon l'échéance. **L'intégration actuelle de MeteoVerif ne lit toutefois que `next_1_hours` pour la quantité de pluie** ; cet intervalle commence à l'horodatage. Elle ne consomme pas actuellement la probabilité de pluie MET Norway. Ne pas supposer que les périodes de 6 ou 12 heures sont déjà intégrées.
 - Infoclimat / GFS fournit actuellement un cumul sur trois heures. Le conserver comme cumul de trois heures ; ne jamais le répartir artificiellement sur trois heures horaires.
-- Pour comparer les intensités, un cumul peut être rapporté à la durée réelle de son intervalle comme **intensité moyenne de période**. Cette moyenne ne doit jamais être présentée comme une intensité instantanée ni masquer un pic possible.
+- Pour comparer les intensités, un cumul peut être rapporté à la durée réelle de son intervalle comme **intensité moyenne de période**. Cette moyenne ne doit jamais être présentée comme une intensité instantanée ni masquer un pic possible. Le niveau calculé sur un intervalle est associé aux heures réellement couvertes par cet intervalle ; le cumul lui-même n'est jamais ventilé artificiellement sur ces heures.
 - Conserver en parallèle le cumul réel de la période et sa durée. Les cumuls sur 3 h, 6 h ou 12 h ne sont pas interchangeables avec un cumul horaire.
 - La probabilité est une information distincte du cumul. Ne jamais multiplier le cumul par la probabilité et ne jamais assimiler une faible probabilité à une absence de pluie. Une probabilité indisponible doit être signalée comme telle.
 
@@ -181,7 +181,7 @@ Les valeurs de 50 mm/h et 100 mm en une heure correspondent à des épisodes tr�
 
 - Confort : niveau 1 sans pluie notable ; niveau 2 pour une pluie faible ; niveau 3 pour une pluie modérée ; niveau 4 pour une pluie forte ou persistante. La persistance n'est retenue que si au moins deux intervalles consécutifs distincts indiquent des précipitations ; un seul cumul sur trois heures ne prouve pas une pluie continue et ne suffit pas à lui seul à déclencher le critère de persistance.
 - Risque : niveau 1 jusqu'à 2,5 mm/h ; niveau 2 de plus de 2,5 à moins de 7,6 mm/h ; niveau 3 de 7,6 à moins de 50 mm/h ; niveau 4 à partir de 50 mm/h. Appliquer ce classement à l'intensité réellement documentée pour l'intervalle et conserver le cumul de période comme signal distinct.
-- Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important.
+- Un épisode intense isolé peut relever le risque même s'il est bref. Une pluie modérée persistante peut également dégrader le confort et contribuer à un cumul important. Lorsque deux intervalles distincts et contigus indiquent chacun des précipitations mesurables, le risque pluie est relevé au minimum au niveau 2 ; cela signale une persistance météorologique, pas un risque d'inondation.
 - Ne jamais traduire directement ces seuils en « risque d'inondation ». Seule la vigilance officielle fournit le contexte territorial et hydrologique dont MeteoVerif ne dispose pas.
 - Orages, grêle, pluie verglaçante et neige sont des phénomènes distincts. Ne les déduire que si une variable ou un code météo fiable les identifie ; ne pas les inventer à partir du seul cumul de pluie.
 
