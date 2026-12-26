@@ -495,6 +495,18 @@ class ComfortRiskAssessmentTest {
         )
         assertNull(mixed.rain.risk)
         assertEquals(RiskLevel.MODERATE, mixed.phenomena.risk)
+
+        val snowShowers = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Averses de neige", precipitationMm = 8.0)
+        )
+        assertNull(snowShowers.rain.risk)
+        assertEquals(RiskLevel.MODERATE, snowShowers.phenomena.risk)
+
+        val freezingSnow = ComfortRiskAssessment.assessModel(
+            input(weatherDescription = "Neige et verglas", precipitationMm = 8.0)
+        )
+        assertNull(freezingSnow.rain.risk)
+        assertEquals(RiskLevel.VERY_HIGH, freezingSnow.risk)
     }
 
     @Test
