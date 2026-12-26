@@ -7,45 +7,60 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ## Reste à faire — MeteoVerif
 
 ### Version 0.18.6 en préparation
-- Vigilance officielle Météo-France : intégration du widget départemental, du rattachement automatique à la commune et du bouton coloré selon le niveau officiel du jour dans la PR #115 ; revue et contrôles CI à terminer.
-- Finaliser la méthode Confort/Risque et sa présentation sur les prochaines 24 heures.
-- Effectuer un seul cycle de tests complet sur le téléphone HONOR lorsque toutes les évolutions prévues seront intégrées.
+- Finaliser puis intégrer la méthode Confort/Risque sur les prochaines 24 heures.
+- Effectuer un seul cycle de tests complet sur le téléphone HONOR après intégration de toutes les évolutions.
+- Publier la Release 0.18.6 après validation finale.
 
-## Évolution des meilleurs créneaux
+## Évolution à terminer — Meilleurs créneaux
 
-L'algorithme actuel reste strictement inchangé. AROME 15 min est retiré de l'application et ne participe plus à aucun calcul.
+L'algorithme actuel reste strictement inchangé jusqu'à validation complète de la nouvelle méthode. AROME 15 min est retiré de l'application et ne participe plus à aucun calcul.
 
-La nouvelle méthode devra couvrir les prochaines 24 heures et distinguer, pour chaque créneau continu d'au moins deux heures :
+La nouvelle méthode devra couvrir les prochaines 24 heures et distinguer, pour chaque créneau continu d'au moins deux heures, deux évaluations indépendantes :
 
-1. **Confort** : quatre niveaux indépendants, de « Très favorable » à « Déconseillé ».
-2. **Risque** : quatre niveaux indépendants, de « Très faible » à « Élevé ».
-3. **Prudence en cas de doute** : retenir le niveau de confort le moins favorable et le niveau de risque le plus élevé lorsque les modèles divergent ou que les données sont incertaines.
-4. **Vent** : étudier séparément vent moyen et rafales, avec des seuils d'inconfort et de risque.
-5. **Température** : étudier chaleur, froid, température ressentie et durée d'exposition.
-6. **Pluie** : distinguer pluie faible, moyenne et forte, en tenant compte de l'intensité et de la durée.
-7. **Méthode de risque** : s'inspirer des principes de Météo-France et les adapter aux prévisions multi-modèles, sans laisser une moyenne masquer un signal dangereux.
-8. **Validation** : tester les règles sur des situations réelles avant de remplacer l'algorithme actuel.
+1. **Confort** : quatre niveaux, de « Très favorable » à « Déconseillé ».
+2. **Risque** : quatre niveaux, de « Très faible » à « Très élevé ».
 
-Le confort et le risque restent deux évaluations séparées : un bon confort ne peut jamais compenser un risque important ou élevé.
+### Règles de prudence impératives
+
+- **Incertitude ou désaccord entre modèles :** retenir le niveau de confort le moins favorable et le niveau de risque le plus élevé parmi les signaux crédibles. Une donnée manquante ne vaut jamais absence de danger.
+- **Plancher Météo-France :** le niveau de risque MeteoVerif ne doit jamais être inférieur au niveau correspondant à la vigilance officielle Météo-France applicable. Il peut être égal — c'est parfaitement acceptable — ou supérieur si les prévisions multi-modèles et les conditions horaires le justifient. Si le risque calculé par MeteoVerif est inférieur, il est relevé au minimum au niveau de la vigilance officielle.
+- **Vigilance officielle indisponible :** ne pas inventer de niveau Météo-France et ne pas assimiler une absence de donnée à une vigilance verte ; afficher l'indisponibilité et calculer le risque à partir des informations météo disponibles, avec prudence.
+- **Aucun masquage par moyenne :** un signal dangereux crédible d'un modèle ne doit pas être effacé par la moyenne des autres.
+- **Séparation confort/risque :** un bon confort ne peut jamais compenser un risque important ou élevé.
+
+La correspondance précise entre les quatre niveaux de vigilance Météo-France (vert, jaune, orange, rouge) et les quatre niveaux de risque MeteoVerif devra être explicitée et testée. La vigilance officielle est départementale et peut concerner des phénomènes précis ; son application aux créneaux horaires devra conserver cette portée et ne pas prétendre à une précision locale que la source officielle ne fournit pas.
+
+### Phénomènes à intégrer
+
+- **Vent :** évaluer séparément vent moyen et rafales, avec seuils d'inconfort et de risque.
+- **Température :** chaleur, froid, température ressentie et durée d'exposition.
+- **Pluie :** distinguer pluie faible, moyenne et forte selon l'intensité, le cumul et la durée.
+- **Méthode :** s'inspirer des principes de Météo-France et les adapter aux prévisions multi-modèles, sans présenter les estimations de MeteoVerif comme une vigilance officielle.
+
+### Validation avant remplacement
+
+- Définir les seuils chiffrés et les règles de combinaison.
+- Tester les règles sur des situations réelles, y compris les désaccords entre modèles, les données manquantes et les vigilances officielles.
+- Vérifier que le risque final respecte toujours le plancher Météo-France, sans jamais être inférieur ; l'égalité est autorisée.
+- Ne remplacer l'algorithme actuel qu'après validation de l'ensemble des tests.
 
 ## Modifications à contrôler lors du test final
 
-### Contrôles à effectuer par l'assistant avant de te remettre l'APK
-- Vérifier le diff complet, les tests Kotlin/Python, les compilations Debug/Release, l'audit des dépendances et le scan complet de secrets.
-- Vérifier que les coordonnées de la ville sélectionnée sont rattachées au bon département par geo.api.gouv.fr, sans utiliser le champ régional `admin1`.
-- Vérifier que le widget utilise l'adresse officielle du département et que le bouton ouvre la véritable page départementale Météo-France, pas seulement l'adresse technique de la vignette.
-- Vérifier l'interprétation du niveau officiel du jour (vert, jaune, orange ou rouge), la gestion des données indisponibles et l'absence de faux niveau vert.
-- Vérifier dans le code que le changement de ville invalide les anciennes informations départementales, que le cache est limité dans le temps et que la WebView est arrêtée/libérée hors de Synthèse.
-- Vérifier dans le code les corrections d'interface : espacement entre l'état des sources et « En Bref », en-tête « Vent / max » sur deux lignes, titre de section « Modèles et sources écartés » et justification des paragraphes.
-- Pour la future méthode Confort / Risque, vérifier les règles, les tests et le maintien de l'ancien algorithme tant que la nouvelle méthode n'est pas validée.
+### Contrôles à effectuer par l'assistant
+
+- Effectuer la revue complète du code final et vérifier les tests Kotlin/Python, les compilations Debug/Release, l'audit des dépendances et le scan complet des secrets.
+- Vérifier les seuils, les combinaisons multi-modèles, les données manquantes et la règle impérative du plancher Météo-France (risque égal ou supérieur, jamais inférieur).
+- Vérifier que l'indisponibilité de la vigilance officielle n'est jamais interprétée comme un niveau vert.
+- Vérifier que l'ancien algorithme reste inchangé jusqu'à validation et que la nouvelle méthode n'est activée qu'après réussite des tests.
 
 ### Contrôles à effectuer par toi sur le téléphone HONOR
-- **Résumé — espacement** : vérifier que l'espace entre « Sources avec au moins une donnée exploitable » et « En Bref » est réduit et que l'espacement reste équilibré avec les boutons au-dessus.
-- **Évolution sur 24 h — en-tête** : vérifier que « Vent » et « max » sont affichés sur deux lignes, comme l'en-tête Température, sans déformation du tableau ni chevauchement.
-- **À propos — hiérarchie des titres** : vérifier que « Modèles et sources écartés » apparaît comme un véritable titre de section, au même niveau que « Fournisseurs météo et licences ».
-- **À propos — justification** : vérifier que les paragraphes des modèles/sources écartés ont la même justification et le même rendu que les descriptions des fournisseurs, notamment sur les lignes longues et les espaces entre paragraphes.
-- **Vigilance officielle** : vérifier que la vignette et la page ouverte correspondent au département de la ville sélectionnée ; changer de ville pour contrôler que le département est recalculé ; vérifier la couleur du bouton par rapport au niveau officiel du jour et le retour à une couleur neutre si le niveau n'est pas disponible.
-- **Confort / Risque — après intégration ultérieure** : vérifier que l'analyse couvre 24 h et regroupe les périodes continues d'au moins 2 h ; que chaque créneau présente deux cartes distinctes (Confort et Risque), chacune avec quatre niveaux numérotés et libellés ; que le vent moyen, les rafales, la chaleur, le froid, le ressenti, la durée d'exposition et l'intensité/durée des pluies sont bien pris en compte ; que les explications sont compréhensibles et qu'un risque élevé ne peut pas être compensé par un bon confort.
+
+- **Résumé :** vérifier l'espacement entre l'état des sources et « En Bref ».
+- **Évolution sur 24 h :** vérifier que « Vent / max » est affiché sur deux lignes, sans déformation.
+- **À propos :** vérifier le titre « Modèles et sources écartés » et la justification des paragraphes.
+- **Vigilance officielle :** vérifier que la vignette et la page ouverte correspondent au département de la ville sélectionnée ; changer de ville pour vérifier le recalcul ; comparer le niveau et la couleur au site officiel ; vérifier le comportement neutre en cas d'indisponibilité.
+- **Confort/Risque :** vérifier les deux cartes distinctes, les quatre niveaux numérotés et libellés, les explications, les créneaux d'au moins deux heures et la prise en compte du vent, des rafales, de la température, du ressenti et de la pluie.
+- **Plancher Météo-France :** vérifier qu'aucun créneau n'affiche un risque inférieur au niveau officiel applicable ; un risque égal est accepté et un risque supérieur reste possible.
 
 ## Dernière Release publiée
 
@@ -55,11 +70,11 @@ Le confort et le risque restent deux évaluations séparées : un bon confort ne
 - Installation et test sur le téléphone HONOR confirmés OK.
 - [Consulter la Release v0.18.5](https://github.com/shenri52/MeteoVerif/releases/tag/v0.18.5)
 
-## Les étapes à suivre à chaque nouvelle Release
+## Étapes à suivre à chaque nouvelle Release
 
 **A — Assistant**
 1. Terminer les modifications convenues et effectuer une revue complète du code.
-2. Exécuter les tests Kotlin/Python, les compilations Debug/Release, les contrôles de dépendances et le scan complet de secrets.
+2. Exécuter les tests Kotlin/Python, les compilations Debug/Release, l'audit des dépendances et le scan complet de secrets.
 3. Ne fusionner qu'après réussite des contrôles et vérification du diff complet.
 4. Vérifier le build signé sur `main`, le certificat attendu et l'identifiant Android inchangé.
 5. Fournir le **titre exact** et le **tag exact** de la Release.
