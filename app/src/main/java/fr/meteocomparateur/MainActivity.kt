@@ -480,6 +480,9 @@ class MainActivity : Activity() {
                         val resolvedCode = runCatching {
                             DepartmentLookup.findDepartmentCode(latitude, longitude)
                         }.getOrNull()
+                        val resolvedPageSlug = resolvedCode?.let { code ->
+                            runCatching { DepartmentLookup.findDepartmentPageSlug(code) }.getOrNull()
+                        }
                         mainHandler.post {
                             departmentLookupInProgress = false
                             if (isFinishing || isDestroyed) return@post
@@ -491,7 +494,10 @@ class MainActivity : Activity() {
                                 return@post
                             }
                             if (!resolvedCode.isNullOrBlank()) {
-                                prefs.edit().putString("vigilance_department_code", resolvedCode).apply()
+                                prefs.edit()
+                                    .putString("vigilance_department_code", resolvedCode)
+                                    .putString("vigilance_department_page_slug", resolvedPageSlug)
+                                    .apply()
                                 if (bestSlotsContainer.visibility == View.VISIBLE) renderBestSlotsContent()
                             } else {
                                 status.text = "Département indisponible. Vérifiez la connexion puis réessayez."
@@ -551,8 +557,13 @@ class MainActivity : Activity() {
                 setTextColor(Color.WHITE)
                 background = rounded(blue, 12)
                 setOnClickListener {
+                    val departmentSlug = prefs.getString("vigilance_department_page_slug", null)
+                        ?.takeIf { it.matches(Regex("[a-z0-9-]+")) }
+                    val officialPageUrl = departmentSlug?.let {
+                        "https://vigilance.meteofrance.fr/fr/$it"
+                    } ?: widgetUrl
                     runCatching {
-                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(widgetUrl)))
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(officialPageUrl)))
                     }.onFailure {
                         android.widget.Toast.makeText(
                             this@MainActivity,
@@ -1150,7 +1161,7 @@ class MainActivity : Activity() {
             .putString("city", city.displayName()).putLong("geonames_id", city.id)
             .putString("latitude", city.latitude.toString()).putString("longitude", city.longitude.toString())
             .putString("timezone", city.timezone).putString("country", city.country)
-            .remove("vigilance_department_code").apply()
+            .remove("vigilance_department_code").remove("vigilance_department_page_slug").apply()
         selectedCity.text = city.displayName()
         cityInput.setText(city.name)
         cityInput.clearFocus()
@@ -1846,6 +1857,7 @@ class MainActivity : Activity() {
                     .putString("timezone", java.time.ZoneId.systemDefault().id)
                     .putString("country", "France")
                     .remove("vigilance_department_code")
+                    .remove("vigilance_department_page_slug")
                     .apply()
                 selectedCity.text = cityName
                 cityInput.setText(cityName.substringBefore(","))
