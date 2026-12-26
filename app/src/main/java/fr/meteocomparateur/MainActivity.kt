@@ -619,15 +619,15 @@ class MainActivity : Activity() {
                 rank == null -> Color.rgb(105, 112, 124)
                 isRisk -> when (rank) {
                     1 -> Color.rgb(48, 113, 157)
-                    2 -> Color.rgb(74, 96, 166)
-                    3 -> Color.rgb(116, 77, 161)
-                    else -> Color.rgb(153, 57, 117)
+                    2 -> Color.rgb(69, 96, 164)
+                    3 -> Color.rgb(105, 78, 165)
+                    else -> Color.rgb(137, 61, 157)
                 }
                 else -> when (rank) {
-                    1 -> Color.rgb(30, 133, 105)
-                    2 -> Color.rgb(75, 151, 123)
-                    3 -> Color.rgb(169, 132, 60)
-                    else -> Color.rgb(166, 76, 82)
+                    1 -> Color.rgb(24, 138, 111)
+                    2 -> Color.rgb(54, 149, 127)
+                    3 -> Color.rgb(83, 145, 128)
+                    else -> Color.rgb(111, 130, 116)
                 }
             }
             return LinearLayout(this).apply {
