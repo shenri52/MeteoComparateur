@@ -1313,6 +1313,7 @@ class MainActivity : Activity() {
             addRow(listOf("Pluie", rain.first, rain.second, rainSpread?.let { String.format(Locale.FRANCE, "%.1f mm", it) } ?: "—"))
             addRow(listOf("Vent", wind.first, wind.second, windSpread?.let { String.format(Locale.FRANCE, "%.0f km/h", it) } ?: "—"), shaded = true)
             panel.addView(table, LinearLayout.LayoutParams(-1, -2))
+            panel.addView(label("Écart : différence maximale entre modèles à une même heure ; pour la pluie, différence entre les cumuls.", 9f, muted).apply { setPadding(0, dp(5), 0, 0) })
             if (hours == 12L) {
                 panel.addView(label("AROME 15 min : données disponibles uniquement sur les 6 premières heures.", 10f, muted).apply {
                     setPadding(0, dp(6), 0, 0)
