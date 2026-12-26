@@ -987,25 +987,7 @@ class MainActivity : Activity() {
 
             try {
                 val weather = OpenMeteoClient.fetchMinutely15Cached(this, latitude, longitude, timezone, forceRefresh)
-                arome15Forecasts = weather.forecasts.sortedBy { it.validAt }.chunked(4).mapNotNull { quarters ->
-                    if (quarters.size != 4) return@mapNotNull null
-                    val ordered = quarters.sortedBy { it.validAt }
-                    val temperatures = ordered.mapNotNull { it.temperature }
-                    val winds = ordered.mapNotNull { it.windKmh }
-                    val rainValues = ordered.mapNotNull { it.precipitationMm }
-                    val intervalStart = ordered.first().validAt.minusSeconds(900L)
-                    val intervalEnd = ordered.last().validAt
-                    val hour = intervalEnd.truncatedTo(java.time.temporal.ChronoUnit.HOURS)
-                    ForecastCardData(
-                        formatHour(hour, timezone),
-                        temperatures.takeIf { it.size == ordered.size }?.average(),
-                        null,
-                        winds.takeIf { it.size == ordered.size }?.average(),
-                        rainValues.takeIf { it.size == ordered.size }?.sum(),
-                        null, null, "Données AROME 15 min agrégées à l'heure",
-                        hour.toString(), null, intervalEnd.toString(), intervalStart.toString()
-                    )
-                }
+                arome15Forecasts = Minutely15Aggregator.aggregate(weather.forecasts, timezone)
                 if (arome15Forecasts.isEmpty()) arome15Status = "Aucune échéance sur 15 minutes disponible."
             } catch (error: Exception) {
                 arome15Status = "Source indisponible : ${error.message ?: "erreur réseau"}"
