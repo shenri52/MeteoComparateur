@@ -440,7 +440,7 @@ internal object ComfortRiskAssessment {
             return PhenomenonAssessment(null, null, true, listOf("Intensité moyenne de pluie invalide."))
         }
 
-        val comfort = when {
+        val baseComfort = when {
             amount == 0.0 -> ComfortLevel.VERY_FAVORABLE
             input.rainPersistent -> ComfortLevel.DISCOURAGED
             rateMmPerHour < MIN_RAIN_MM -> ComfortLevel.VERY_FAVORABLE
@@ -448,18 +448,31 @@ internal object ComfortRiskAssessment {
             rateMmPerHour < 7.6 -> ComfortLevel.UNFAVORABLE
             else -> ComfortLevel.DISCOURAGED
         }
+        val comfort = if (precipitationKind == PrecipitationKind.UNKNOWN && amount > 0.0) {
+            maxComfort(baseComfort, ComfortLevel.UNFAVORABLE)
+        } else {
+            baseComfort
+        }
         val intensityRisk = when {
             rateMmPerHour <= 2.5 -> RiskLevel.VERY_LOW
             rateMmPerHour < 7.6 -> RiskLevel.MODERATE
             rateMmPerHour < 50.0 -> RiskLevel.HIGH
             else -> RiskLevel.VERY_HIGH
         }
-        val risk = if (input.rainPersistent) maxRisk(intensityRisk, RiskLevel.MODERATE) else intensityRisk
+        val persistentRisk = if (input.rainPersistent) maxRisk(intensityRisk, RiskLevel.MODERATE) else intensityRisk
+        val risk = if (precipitationKind == PrecipitationKind.UNKNOWN && amount > 0.0) {
+            maxRisk(persistentRisk, RiskLevel.MODERATE)
+        } else {
+            persistentRisk
+        }
         val notes = mutableListOf("Intensité moyenne sur %.1f h : %.1f mm/h.".format(
             java.util.Locale.ROOT,
             intervalSeconds.toDouble() / HOUR_SECONDS.toDouble(),
             rateMmPerHour
         ))
+        if (precipitationKind == PrecipitationKind.UNKNOWN && amount > 0.0) {
+            notes += "Type de précipitation non identifié : niveau prudent et évaluation incomplète."
+        }
         if (probability == null) notes += "Probabilité de pluie non fournie."
         if (probability == 0 && amount > 0.0) notes += "Cumul positif malgré une probabilité nulle : signal conservé par prudence."
         if (intervalSeconds > HOUR_SECONDS) notes += "Cumul conservé sur sa période réelle, sans ventilation horaire."
@@ -530,6 +543,9 @@ internal object ComfortRiskAssessment {
     }
 
     private fun maxRisk(a: RiskLevel, b: RiskLevel): RiskLevel =
+        if (a.rank >= b.rank) a else b
+
+    private fun maxComfort(a: ComfortLevel, b: ComfortLevel): ComfortLevel =
         if (a.rank >= b.rank) a else b
 
     private fun Double.powPointOneSix(): Double = Math.pow(this, 0.16)
