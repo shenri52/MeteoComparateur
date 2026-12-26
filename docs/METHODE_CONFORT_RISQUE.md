@@ -240,6 +240,8 @@ La règle numérique est donc : **confort final = niveau le moins favorable ; ri
 - MET Norway (flux ECMWF HRES) : température, humidité, vent moyen, rafales et précipitations par échéance ; pas de température apparente ni de probabilité de pluie dans l'intégration actuelle. La documentation MET Norway définit le vent moyen sur 10 minutes et la rafale comme une moyenne sur 3 secondes.
 - Infoclimat GFS : température, humidité, vent moyen et cumul de pluie sur trois heures ; pas de rafales ni de température apparente dans l'intégration actuelle.
 
+Les descriptions météo issues des codes WMO Open-Meteo et des symboles MET Norway servent aussi à repérer les phénomènes explicitement signalés (orage, grêle, neige ou verglas). La description Infoclimat actuelle (« Cumul de pluie sur 3 h ») décrit le champ de précipitations et n'est pas interprétée comme un code de phénomène ; son cumul est traité comme pluie.
+
 Ces données doivent être vérifiées à chaque échéance et par variable. L'absence d'une donnée chez un fournisseur ne doit pas être compensée par une valeur inventée.
 
 ## Points à vérifier avant activation en Release
