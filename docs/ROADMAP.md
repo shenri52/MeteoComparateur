@@ -7,8 +7,7 @@ Le dépôt utilise le nom MeteoVerif. Les anciennes Releases, leurs tags et leur
 ## Reste à faire — MeteoVerif
 
 ### Version 0.18.6 en préparation
-- Terminer l'intégration de la vigilance officielle Météo-France dans Synthèse.
-- Vérifier le rattachement automatique de la ville sélectionnée à son département et l'affichage du widget.
+- Vigilance officielle Météo-France : intégration du widget départemental, du rattachement automatique à la commune et du bouton coloré selon le niveau officiel du jour dans la PR #115 ; revue et contrôles CI à terminer.
 - Finaliser la méthode Confort/Risque et sa présentation sur les prochaines 24 heures.
 - Effectuer un seul cycle de tests complet sur le téléphone HONOR lorsque toutes les évolutions prévues seront intégrées.
 
