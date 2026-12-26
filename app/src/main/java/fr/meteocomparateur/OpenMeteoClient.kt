@@ -99,7 +99,7 @@ object OpenMeteoClient {
     }
 
     private fun fetchMinutely15(latitude: Double, longitude: Double): Minutely15Snapshot {
-        val address = "https://api.open-meteo.com/v1/forecast" +
+        val address = "https://api.open-meteo.com/v1/meteofrance" +
             "?latitude=$latitude&longitude=$longitude" +
             "&minutely_15=temperature_2m,wind_speed_10m,precipitation" +
             "&models=meteofrance_arome_france_15min&forecast_minutely_15=25&timezone=UTC&timeformat=unixtime" +
